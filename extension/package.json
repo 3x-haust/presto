@@ -1,0 +1,22 @@
+{
+  "name": "presto-extension",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node build.mjs && node --test --test-concurrency=1 test/*.test.ts",
+    "shots": "node build.mjs && node test/shots.ts"
+  },
+  "dependencies": {
+    "tldts": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "1.65.2",
+    "typescript": "^5.9.0"
+  }
+}
