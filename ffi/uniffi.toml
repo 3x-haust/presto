@@ -1,0 +1,8 @@
+[bindings.swift]
+module_name = "PrestoFFI"
+ffi_module_name = "PrestoFFIC"
+ffi_module_filename = "PrestoFFIC"
+
+[bindings.kotlin]
+package_name = "dev.presto.ffi"
+cdylib_name = "presto_ffi"

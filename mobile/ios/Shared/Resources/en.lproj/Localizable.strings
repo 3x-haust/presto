@@ -1,0 +1,66 @@
+"app.name" = "Presto";
+"common.cancel" = "Cancel";
+"common.done" = "Done";
+"common.notNow" = "Not now";
+
+"unlock.title" = "Unlock Presto";
+"unlock.forFill" = "to fill on %@";
+"unlock.forCode" = "to fill a code on %@";
+"unlock.forPasskey" = "to sign in to %@ with a passkey";
+"unlock.forPasskeySave" = "to save a passkey for %@";
+"unlock.forSettings" = "to turn on AutoFill";
+"unlock.password" = "Vault password";
+"unlock.button" = "Unlock";
+"unlock.working" = "Unlocking…";
+"unlock.with" = "Unlock with %@";
+"unlock.usePassword" = "Use vault password";
+"unlock.reason" = "Unlock Presto to fill your password";
+"unlock.wrong" = "Incorrect vault password.";
+"unlock.biometricFailed" = "Face ID did not unlock Presto. Use your vault password or try again.";
+
+"bio.offerTitle" = "Unlock with %@ next time?";
+"bio.offerBody" = "Confirm with %@ to unlock Presto faster next time. Presto still asks for your password every %d days.";
+"bio.enable" = "Turn on";
+"bio.faceID" = "Face ID";
+"bio.touchID" = "Touch ID";
+"bio.opticID" = "Optic ID";
+
+"picker.search" = "Search Presto";
+"picker.thisSite" = "For %@";
+"picker.all" = "All logins";
+"picker.emptyTitle" = "Nothing saved for %@ yet";
+"picker.emptyBody" = "Pick a login below to use it here. Presto will remember it for next time.";
+"picker.noResults" = "No logins match \"%@\"";
+"picker.vaultEmpty" = "Your vault has no logins yet. Add one in the Presto app.";
+"picker.codesAll" = "All codes";
+"picker.secondsLeft" = "%d s";
+"picker.linkTitle" = "Use \"%1$@\" on %2$@?";
+"picker.linkBody" = "This login is saved for another site. Only continue if you trust %@. Presto will remember it for this item.";
+"picker.linkConfirm" = "Use and remember";
+"picker.badge2fa" = "2FA";
+"picker.badgePasskey" = "Passkey";
+
+"passkey.signInTitle" = "Sign in to %@";
+"passkey.signInBody" = "Choose a passkey saved in Presto.";
+"passkey.none" = "No passkey for %@ in Presto.";
+"passkey.saveTitle" = "Save a passkey for %@?";
+"passkey.saveBody" = "Next time you can sign in with %@ instead of a password.";
+"passkey.saveTo" = "Save to";
+"passkey.newLogin" = "New login";
+"passkey.save" = "Save passkey";
+"passkey.exists" = "\"%@\" already has a passkey for this site.";
+"passkey.user" = "Account";
+
+"config.title" = "Presto AutoFill is on";
+"config.body" = "Passwords, passkeys and verification codes from Presto now appear above the keyboard and in the AutoFill sheet.";
+
+"error.noVault" = "Open the Presto app and set up your vault first.";
+"error.noSecretKey" = "This device does not have your secret key yet. Open the Presto app and unlock once.";
+"error.biometricOff" = "Unlock with your vault password.";
+"error.biometricOutOfDate" = "Face ID unlock is out of date. Unlock with your vault password, then turn it back on.";
+"error.passwordCheckDue" = "Password verification is set to every %d days. Enter your vault password.";
+"error.cancelled" = "Cancelled.";
+"error.keychain" = "The keychain refused (%d).";
+"error.otherSite" = "This login is not saved for this site.";
+"error.insecure" = "This site is not secure (http). Presto only fills it over https.";
+"error.generic" = "Something went wrong: %@";

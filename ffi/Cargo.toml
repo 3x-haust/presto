@@ -1,0 +1,34 @@
+[package]
+name = "presto-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Presto bindings for the iOS and Android autofill extensions"
+
+[lib]
+name = "presto_ffi"
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+
+[dependencies]
+presto-core = { path = "../core" }
+indexmap = "2"
+psl = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+uniffi = "0.33"
+url = "2"
+zeroize = "1"
+
+[dev-dependencies]
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }

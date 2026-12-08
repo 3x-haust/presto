@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
+    </queries>
+
+    <application>
+        <service
+            android:name="dev.presto.autofill.PrestoAutofillService"
+            android:exported="true"
+            android:label="@string/presto_service_label"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/presto_autofill_service" />
+        </service>
+
+        <service
+            android:name="dev.presto.autofill.PrestoCredentialService"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/presto_service_label"
+            android:icon="@drawable/presto_icon"
+            android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.credentials.CredentialProviderService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.credentials.provider"
+                android:resource="@xml/presto_credential_provider" />
+        </service>
+
+        <activity
+            android:name="dev.presto.autofill.AuthActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Presto.Sheet" />
+
+        <activity
+            android:name="dev.presto.autofill.CredentialActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Presto.Sheet" />
+    </application>
+</manifest>

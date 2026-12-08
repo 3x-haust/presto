@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="presto_app_name">Presto</string>
+    <string name="presto_service_label">Presto</string>
+    <string name="presto_cancel">Cancel</string>
+    <string name="presto_done">Done</string>
+    <string name="presto_not_now">Not now</string>
+
+    <string name="presto_unlock_title">Unlock Presto</string>
+    <string name="presto_unlock_for_fill">to fill on %1$s</string>
+    <string name="presto_unlock_for_code">to fill a code on %1$s</string>
+    <string name="presto_unlock_for_passkey">to sign in to %1$s with a passkey</string>
+    <string name="presto_unlock_for_passkey_save">to save a passkey for %1$s</string>
+    <string name="presto_unlock_for_save">to save your login for %1$s</string>
+    <string name="presto_unlock_password">Vault password</string>
+    <string name="presto_unlock_button">Unlock</string>
+    <string name="presto_unlock_working">Unlocking…</string>
+    <string name="presto_unlock_biometric">Unlock with fingerprint or face</string>
+    <string name="presto_unlock_biometric_title">Unlock Presto</string>
+    <string name="presto_unlock_use_password">Use vault password</string>
+    <string name="presto_unlock_wrong">Incorrect vault password.</string>
+    <string name="presto_unlock_biometric_failed">Biometric unlock did not open Presto. Use your vault password or try again.</string>
+
+    <string name="presto_bio_offer_title">Unlock with biometrics next time?</string>
+    <string name="presto_bio_offer_body">Confirm with your fingerprint or face to unlock Presto faster next time. Presto still asks for your password every %1$d days.</string>
+    <string name="presto_bio_enable">Turn on</string>
+
+    <string name="presto_picker_search">Search Presto</string>
+    <string name="presto_picker_this_site">For %1$s</string>
+    <string name="presto_picker_all">All logins</string>
+    <string name="presto_picker_codes_all">All codes</string>
+    <string name="presto_picker_empty_title">Nothing saved for %1$s yet</string>
+    <string name="presto_picker_empty_body">Pick a login below to use it here. Presto will remember it for next time.</string>
+    <string name="presto_picker_vault_empty">Your vault has no logins yet. Add one in the Presto app.</string>
+    <string name="presto_picker_link_title">Use “%1$s” on %2$s?</string>
+    <string name="presto_picker_link_body">This login is saved for another site or app. Only continue if you trust %1$s. Presto will remember it for this item.</string>
+    <string name="presto_picker_link_confirm">Use and remember</string>
+    <string name="presto_badge_2fa">2FA</string>
+    <string name="presto_badge_passkey">Passkey</string>
+    <string name="presto_seconds_left">%1$d s</string>
+
+    <string name="presto_suggestion_open">Open Presto</string>
+    <string name="presto_suggestion_open_sub">Search your vault</string>
+    <string name="presto_suggestion_locked">Locked · tap to unlock</string>
+    <string name="presto_suggestion_code">Verification code</string>
+
+    <string name="presto_passkey_sign_in_title">Sign in to %1$s</string>
+    <string name="presto_passkey_save_title">Save a passkey for %1$s?</string>
+    <string name="presto_passkey_save_body">Next time you can sign in with your fingerprint or face instead of a password.</string>
+    <string name="presto_passkey_save_to">Save to</string>
+    <string name="presto_passkey_new_login">New login</string>
+    <string name="presto_passkey_save">Save passkey</string>
+    <string name="presto_passkey_exists">“%1$s” already has a passkey for this site.</string>
+    <string name="presto_passkey_account">Account</string>
+    <string name="presto_password_save_title">Save password for %1$s?</string>
+    <string name="presto_password_save">Save password</string>
+    <string name="presto_password_update">Update password</string>
+
+    <string name="presto_error_no_vault">Open the Presto app and set up your vault first.</string>
+    <string name="presto_error_no_secret">This device does not have your secret key yet. Open the Presto app and unlock once.</string>
+    <string name="presto_error_bio_out_of_date">Biometric unlock is out of date. Unlock with your vault password, then turn it back on.</string>
+    <string name="presto_error_password_due">Password verification is set to every %1$d days. Enter your vault password.</string>
+    <string name="presto_error_other_site">This login is not saved for this site.</string>
+    <string name="presto_error_insecure">This site is not secure (http). Presto only fills it over https.</string>
+    <string name="presto_error_relying_party">This app may not use passkeys for %1$s.</string>
+    <string name="presto_error_generic">Something went wrong: %1$s</string>
+</resources>

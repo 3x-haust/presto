@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="presto_fill">#B8E548</color>
+    <color name="presto_fill_pressed">#9BCB2F</color>
+    <color name="presto_on_fill">#1E3A12</color>
+    <color name="presto_accent">#C9EE6E</color>
+    <color name="presto_accent_soft">#24B8E548</color>
+    <color name="presto_scrim">#8C000000</color>
+    <color name="presto_sheet">#1A1B19</color>
+    <color name="presto_card">#252624</color>
+    <color name="presto_quiet">#30312E</color>
+    <color name="presto_tile">#55554F</color>
+    <color name="presto_text">#EDEDEA</color>
+    <color name="presto_text_secondary">#9A9A94</color>
+    <color name="presto_divider">#343532</color>
+    <color name="presto_danger">#FF7A70</color>
+</resources>

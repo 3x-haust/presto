@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="presto_app_name">Presto</string>
+    <string name="presto_service_label">Presto</string>
+    <string name="presto_cancel">취소</string>
+    <string name="presto_done">완료</string>
+    <string name="presto_not_now">나중에</string>
+
+    <string name="presto_unlock_title">Presto 잠금 해제</string>
+    <string name="presto_unlock_for_fill">%1$s에 채우려면 잠금을 풀어 주세요</string>
+    <string name="presto_unlock_for_code">%1$s에 인증 코드를 채우려면 잠금을 풀어 주세요</string>
+    <string name="presto_unlock_for_passkey">패스키로 %1$s에 로그인하려면 잠금을 풀어 주세요</string>
+    <string name="presto_unlock_for_passkey_save">%1$s 패스키를 저장하려면 잠금을 풀어 주세요</string>
+    <string name="presto_unlock_for_save">%1$s 로그인을 저장하려면 잠금을 풀어 주세요</string>
+    <string name="presto_unlock_password">금고 비밀번호</string>
+    <string name="presto_unlock_button">잠금 해제</string>
+    <string name="presto_unlock_working">여는 중…</string>
+    <string name="presto_unlock_biometric">지문·얼굴로 잠금 해제</string>
+    <string name="presto_unlock_biometric_title">Presto 잠금 해제</string>
+    <string name="presto_unlock_use_password">금고 비밀번호 쓰기</string>
+    <string name="presto_unlock_wrong">금고 비밀번호가 맞지 않아요.</string>
+    <string name="presto_unlock_biometric_failed">생체 인증으로 열지 못했어요. 금고 비밀번호를 쓰거나 다시 해 보세요.</string>
+
+    <string name="presto_bio_offer_title">다음부터 생체 인증으로 열까요?</string>
+    <string name="presto_bio_offer_body">지문이나 얼굴로 확인하면 다음부터 더 빨리 열려요. 비밀번호는 %1$d일마다 한 번씩 물어봐요.</string>
+    <string name="presto_bio_enable">켜기</string>
+
+    <string name="presto_picker_search">Presto에서 찾기</string>
+    <string name="presto_picker_this_site">%1$s에 맞는 로그인</string>
+    <string name="presto_picker_all">모든 로그인</string>
+    <string name="presto_picker_codes_all">모든 인증 코드</string>
+    <string name="presto_picker_empty_title">%1$s에 저장한 로그인이 아직 없어요</string>
+    <string name="presto_picker_empty_body">아래에서 로그인을 고르면 여기에 채우고, 다음부터 기억해요.</string>
+    <string name="presto_picker_vault_empty">금고에 로그인이 아직 없어요. Presto 앱에서 추가해 주세요.</string>
+    <string name="presto_picker_link_title">「%1$s」을(를) %2$s에서 쓸까요?</string>
+    <string name="presto_picker_link_body">다른 사이트나 앱에 저장한 로그인이에요. %1$s을(를) 믿을 때만 계속하세요. 이 항목에 기억해 둘게요.</string>
+    <string name="presto_picker_link_confirm">쓰고 기억하기</string>
+    <string name="presto_badge_2fa">2단계</string>
+    <string name="presto_badge_passkey">패스키</string>
+    <string name="presto_seconds_left">%1$d초</string>
+
+    <string name="presto_suggestion_open">Presto 열기</string>
+    <string name="presto_suggestion_open_sub">금고에서 찾기</string>
+    <string name="presto_suggestion_locked">잠김 · 눌러서 열기</string>
+    <string name="presto_suggestion_code">인증 코드</string>
+
+    <string name="presto_passkey_sign_in_title">%1$s에 로그인</string>
+    <string name="presto_passkey_save_title">%1$s 패스키를 저장할까요?</string>
+    <string name="presto_passkey_save_body">다음부터 비밀번호 대신 지문이나 얼굴로 로그인할 수 있어요.</string>
+    <string name="presto_passkey_save_to">저장할 곳</string>
+    <string name="presto_passkey_new_login">새 로그인</string>
+    <string name="presto_passkey_save">패스키 저장</string>
+    <string name="presto_passkey_exists">「%1$s」에 이 사이트 패스키가 이미 있어요.</string>
+    <string name="presto_passkey_account">계정</string>
+    <string name="presto_password_save_title">%1$s 비밀번호를 저장할까요?</string>
+    <string name="presto_password_save">비밀번호 저장</string>
+    <string name="presto_password_update">비밀번호 바꾸기</string>
+
+    <string name="presto_error_no_vault">먼저 Presto 앱에서 금고를 만들어 주세요.</string>
+    <string name="presto_error_no_secret">이 기기에 비밀 키가 아직 없어요. Presto 앱에서 한 번 잠금을 풀어 주세요.</string>
+    <string name="presto_error_bio_out_of_date">생체 인증 잠금 해제가 오래됐어요. 금고 비밀번호로 연 뒤 다시 켜 주세요.</string>
+    <string name="presto_error_password_due">%1$d일마다 비밀번호를 확인해요. 금고 비밀번호를 입력해 주세요.</string>
+    <string name="presto_error_other_site">이 사이트에 저장한 로그인이 아니에요.</string>
+    <string name="presto_error_insecure">안전하지 않은 사이트(http)예요. Presto는 https에서만 채워요.</string>
+    <string name="presto_error_relying_party">이 앱은 %1$s 패스키를 쓸 수 없어요.</string>
+    <string name="presto_error_generic">문제가 생겼어요: %1$s</string>
+</resources>

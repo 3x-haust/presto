@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Presto.Sheet" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/presto_accent</item>
+        <item name="colorPrimaryContainer">@color/presto_fill</item>
+        <item name="colorOnPrimaryContainer">@color/presto_on_fill</item>
+        <item name="colorOnPrimary">@color/presto_sheet</item>
+        <item name="colorSecondary">@color/presto_accent</item>
+        <item name="colorSurface">@color/presto_card</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/presto_sheet</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+    </style>
+</resources>
