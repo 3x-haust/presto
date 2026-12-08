@@ -3,8 +3,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use presto_core::crypto;
 use presto_core::{Doc, SecretKey, Vault};
+use presto_core::{crypto, sync};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
@@ -18,6 +18,8 @@ pub struct Device {
     pub vault: Option<PathBuf>,
     #[serde(default = "default_lock")]
     pub auto_lock_minutes: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sync: Option<PathBuf>,
 }
 
 fn default_lock() -> u64 {
@@ -84,6 +86,7 @@ impl Home {
                     device_id: presto_core::vault::new_device_id(),
                     vault: None,
                     auto_lock_minutes: default_lock(),
+                    sync: None,
                 };
                 write_private(&cfg, serde_json::to_string_pretty(&d)?.as_bytes())?;
                 d
@@ -156,7 +159,34 @@ impl Home {
             Default::default()
         };
         write_private(&path, vault.doc().to_json().as_bytes())?;
+        if let Some(root) = &self.device.sync {
+            if let Err(e) = sync::push(vault, root, |p, b| {
+                write_private(p, b).map_err(|e| std::io::Error::other(e.to_string()))
+            }) {
+                eprintln!("presto: saved here, but could not write to the sync folder: {e}");
+            }
+        }
         Ok(report)
+    }
+
+    pub fn sync_now(&self, vault: &mut Vault) -> Result<Option<sync::SyncReport>> {
+        let Some(root) = self.device.sync.clone() else {
+            return Ok(None);
+        };
+        let mut report = sync::pull(vault, &root);
+        let path = self.vault_path();
+        {
+            let _lock = self.lock_file()?;
+            if path.exists() {
+                let disk = Doc::from_json(&std::fs::read_to_string(&path)?)?;
+                vault.merge(&disk)?;
+            }
+            write_private(&path, vault.doc().to_json().as_bytes())?;
+        }
+        report.wrote = sync::push(vault, &root, |p, b| {
+            write_private(p, b).map_err(|e| std::io::Error::other(e.to_string()))
+        })?;
+        Ok(Some(report))
     }
 
     fn sk_account(vault_id: &str) -> String {
@@ -222,7 +252,14 @@ impl Home {
         let doc = self.read_doc()?;
         match self.session(&doc)? {
             Some((vk, _)) => match Vault::with_key(doc.clone(), vk, &self.device.device_id) {
-                Ok(v) => Ok(v),
+                Ok(mut v) => {
+                    if self.device.sync.is_some() {
+                        if let Err(e) = self.sync_now(&mut v) {
+                            eprintln!("presto: could not sync: {e:#}");
+                        }
+                    }
+                    Ok(v)
+                }
                 Err(_) => {
                     self.end_session(doc.vault_id())?;
                     bail!("the vault is locked (its key changed); run `presto unlock`")

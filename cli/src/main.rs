@@ -42,7 +42,17 @@ enum Cmd {
         kit: Option<PathBuf>,
     },
     #[command(about = "Use a vault made on another device (e.g. in a synced folder)")]
+    #[command(
+        about = "Sync through a cloud folder (iCloud Drive, Dropbox, Google Drive, OneDrive...)"
+    )]
+    Sync {
+        #[command(subcommand)]
+        action: Option<SyncCmd>,
+        #[arg(long)]
+        json: bool,
+    },
     Join {
+        #[arg(help = "A vault file, or a sync folder that has one")]
         path: PathBuf,
         #[arg(
             long,
@@ -171,6 +181,14 @@ enum Cmd {
     ClearClipboard { seconds: u64 },
 }
 
+#[derive(Subcommand)]
+enum SyncCmd {
+    #[command(about = "Sync this vault through a folder")]
+    Set { folder: PathBuf },
+    #[command(about = "Stop syncing (the files already there stay)")]
+    Off,
+}
+
 #[derive(Args, Default)]
 struct EditArgs {
     #[arg(long = "url", help = "Website (repeat for more)")]
@@ -282,6 +300,7 @@ fn run(cli: Cli) -> Result<()> {
     match cli.cmd {
         Cmd::Init { kit } => init(&mut home, kit),
         Cmd::Join { path, recovery } => join(&mut home, path, recovery),
+        Cmd::Sync { action, json } => sync_cmd(&mut home, action, json),
         Cmd::Unlock { duration } => {
             let doc = home.read_doc()?;
             let sk = home.secret_key(doc.vault_id())?.ok_or_else(|| {
@@ -450,8 +469,31 @@ fn init(home: &mut Home, kit: Option<PathBuf>) -> Result<()> {
 fn join(home: &mut Home, path: PathBuf, recovery: bool) -> Result<()> {
     let path =
         std::fs::canonicalize(&path).with_context(|| format!("no vault at {}", path.display()))?;
-    home.vault_override = Some(path.clone());
-    let doc = home.read_doc()?;
+    let folder = path.is_dir().then(|| path.clone());
+    let doc = match &folder {
+        Some(root) => {
+            let ids = presto_core::sync::vaults_in(root);
+            let id = match ids.as_slice() {
+                [one] => one.clone(),
+                [] => bail!("no Presto vault in {}", root.display()),
+                many => bail!("{} has several vaults: {}", root.display(), many.join(", ")),
+            };
+            if home.vault_path().exists() {
+                let local = home.read_doc()?;
+                if local.vault_id() != id {
+                    bail!(
+                        "this device already has another vault at {}",
+                        home.vault_path().display()
+                    );
+                }
+            }
+            presto_core::sync::first_doc(root, &id)?
+        }
+        None => {
+            home.vault_override = Some(path.clone());
+            home.read_doc()?
+        }
+    };
     let vault = if recovery {
         let words = ask::secret_line(home, "Recovery key (12 words): ")?;
         let rk = RecoveryKey::parse(&words)?;
@@ -466,8 +508,20 @@ fn join(home: &mut Home, path: PathBuf, recovery: bool) -> Result<()> {
         home.keep_secret_key(v.vault_id(), &sk)?;
         v
     };
-    home.device.vault = Some(path);
-    home.save_device()?;
+    let mut vault = vault;
+    match folder {
+        Some(root) => {
+            home.vault_override = None;
+            home.device.vault = None;
+            home.device.sync = Some(root);
+            home.save_device()?;
+            home.sync_now(&mut vault)?;
+        }
+        None => {
+            home.device.vault = Some(path);
+            home.save_device()?;
+        }
+    }
     let until = home.keep_session(&vault, None)?;
     if recovery && home.secret_key(vault.vault_id())?.is_none() {
         println!(
@@ -1321,4 +1375,69 @@ fn show_activity(home: &Home, item: Option<String>, as_json: bool) -> Result<()>
         );
     }
     Ok(())
+}
+
+fn sync_cmd(home: &mut Home, action: Option<SyncCmd>, as_json: bool) -> Result<()> {
+    match action {
+        Some(SyncCmd::Set { folder }) => {
+            std::fs::create_dir_all(&folder)?;
+            let folder = std::fs::canonicalize(&folder)?;
+            let doc = home.read_doc()?;
+            let others = presto_core::sync::vaults_in(&folder);
+            if others.iter().any(|v| v != doc.vault_id())
+                && !others.contains(&doc.vault_id().to_owned())
+            {
+                eprintln!(
+                    "note: {} also holds other vaults; they are left alone",
+                    folder.display()
+                );
+            }
+            home.device.sync = Some(folder.clone());
+            home.save_device()?;
+            let mut vault = home.unlocked()?;
+            home.sync_now(&mut vault)?;
+            println!(
+                "Syncing through {}. Other devices: `presto join {}`.",
+                folder.display(),
+                folder.display()
+            );
+            Ok(())
+        }
+        Some(SyncCmd::Off) => {
+            home.device.sync = None;
+            home.save_device()?;
+            println!("Sync is off. This vault stays on this device only.");
+            Ok(())
+        }
+        None => {
+            let Some(root) = home.device.sync.clone() else {
+                println!("Sync is off. Turn it on with `presto sync set <folder>`.");
+                return Ok(());
+            };
+            let doc = home.read_doc()?;
+            let session = home.session(&doc)?;
+            let Some((vk, _)) = session else {
+                bail!("the vault is locked; run `presto unlock`");
+            };
+            let mut vault = Vault::with_key(doc, vk, &home.device.device_id)?;
+            let report = home.sync_now(&mut vault)?.unwrap_or_default();
+            if as_json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                let m = &report.merged;
+                println!(
+                    "Synced with {} device file(s) in {}: {} added, {} updated, {} deleted.",
+                    report.devices,
+                    root.display(),
+                    m.added,
+                    m.updated,
+                    m.deleted
+                );
+                if !report.unreadable.is_empty() {
+                    println!("Could not read: {}", report.unreadable.join(", "));
+                }
+            }
+            Ok(())
+        }
+    }
 }

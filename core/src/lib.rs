@@ -9,6 +9,7 @@ pub mod io;
 pub mod item;
 pub mod keys;
 pub mod site;
+pub mod sync;
 pub mod totp;
 pub mod vault;
 

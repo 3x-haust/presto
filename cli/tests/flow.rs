@@ -300,3 +300,71 @@ fn generate_prints_and_follows_rules() {
     let w = d.ok(&["generate", "--words", "5"]);
     assert_eq!(w.trim().split('-').count(), 5);
 }
+
+#[test]
+fn devices_sync_through_a_cloud_folder() {
+    let a = Dev::new("sa");
+    let kit = a.home.join("kit.txt");
+    a.ok(&["init", "--kit", kit.to_str().unwrap()]);
+    let sk = read(&kit)
+        .lines()
+        .find_map(|l| l.strip_prefix("Secret key: "))
+        .unwrap()
+        .to_owned();
+    let cloud = a.home.join("cloud");
+    a.ok(&["sync", "set", cloud.to_str().unwrap()]);
+    a.ok(&[
+        "add",
+        "login",
+        "Naver",
+        "--url",
+        "naver.com",
+        "--set",
+        "username=me",
+        "--generate",
+    ]);
+
+    let b = Dev::new("sb");
+    out_ok(
+        b.cmd(&["join", cloud.to_str().unwrap()])
+            .env("PRESTO_TEST_LINE", &sk)
+            .output()
+            .unwrap(),
+        &["join cloud"],
+    );
+    assert_eq!(
+        b.json(&["list", "--json"])["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    b.ok(&["add", "note", "from b", "--notes", "x"]);
+    b.ok(&["rm", "Naver"]);
+
+    let list = a.json(&["list", "--json"]);
+    let titles: Vec<&str> = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, vec!["from b"]);
+
+    let files: Vec<_> = std::fs::read_dir(cloud.join("Presto"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path()
+        .read_dir()
+        .unwrap()
+        .collect();
+    assert_eq!(
+        files.len(),
+        2,
+        "one file per device, nobody overwrites another"
+    );
+    let report = a.json(&["sync", "--json"]);
+    assert_eq!(report["devices"], 2);
+}
