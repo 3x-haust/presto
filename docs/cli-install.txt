@@ -1,0 +1,11 @@
+Presto command line
+
+1. Move both files somewhere on your PATH, for example:
+     sudo mv presto presto-bridge /usr/local/bin/
+2. Create a vault, or join the one from the Presto app:
+     presto init        (new vault)
+     presto join        (vault made in the app)
+3. Connect your browsers to the Presto extension (the Mac app does this on its own):
+     presto install-browser
+
+presto --help lists every command.

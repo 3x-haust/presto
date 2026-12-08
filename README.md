@@ -2,23 +2,46 @@
 
 비밀번호를 안 쳐도 짠 하고 들어가는 무료 오픈소스 비밀번호 관리자.
 
-계획과 진행 상태: [docs/PLAN.md](docs/PLAN.md)
+계획과 진행 상태: [docs/PLAN.md](docs/PLAN.md) · 배포: [docs/RELEASE.md](docs/RELEASE.md)
 
-## 지금 있는 것
-- `core/`: 금고 형식·암호·병합·가져오기 (Rust)
-- `cli/`: `presto` 명령
+## 폴더
+| 폴더 | 내용 |
+|---|---|
+| `core/` | 금고 형식·암호·병합·가져오기 (Rust) |
+| `local/` | 기기 설정·키체인·세션·동기화·기기 연결 (앱과 CLI가 같이 씀) |
+| `bridge/` | 앱 ↔ 브라우저 확장·CLI 연결 |
+| `cli/` | `presto` 명령 |
+| `desktop/` | 앱 (Tauri 2 + Svelte). 맥·iOS·안드로이드가 같은 화면을 씀 |
+| `extension/` | 브라우저 확장 (Chrome·Firefox, MV3) |
+| `ffi/` | 폰 자동 입력이 쓰는 Rust 라이브러리 (uniffi) |
+| `mobile/device/` | 폰 앱의 키체인·생체 인증·클립보드·자동 입력 연결 (Tauri 플러그인) |
+| `mobile/ios/`, `mobile/android/` | 시스템 자동 입력 확장 |
+| `site/` | 소개 사이트 |
 
+## 개발
 ```sh
-cargo run -p presto-cli -- init          # 금고 만들기 (비밀번호 두 번, 복구 키 파일 저장)
-cargo run -p presto-cli -- add login GitHub --url github.com --set username=me --generate
-cargo run -p presto-cli -- list
-cargo run -p presto-cli -- import ~/Downloads/chrome-passwords.csv
-cargo run -p presto-cli -- check
+cd desktop && npm run tauri dev              # 맥 앱
+cd desktop && npm run dev                    # 브라우저에서 화면만 (가짜 데이터)
+cargo run -p presto-cli -- list              # CLI
 ```
 
-에이전트는 `presto list --json` / `show --json`으로 이름·사이트·라벨만 보고, 비밀 값은 받지 못해요.
+폰 앱:
+```sh
+ffi/build-ios.sh && cd desktop && npx tauri ios build --debug --target aarch64-sim
+ffi/build-android.sh && cd desktop && npx tauri android build --debug --target aarch64 --apk
+```
+
+폰은 컴퓨터 앱의 설정 › 동기화 › 기기 추가에 나오는 QR로 같은 금고를 받고, 같은 와이파이에서 맞춰요.
 
 ## 테스트
 ```sh
 cargo test --workspace
+cd desktop && npm run check
+cd extension && npm test
+```
+
+## 정리
+```sh
+scripts/tidy.sh          # 증분 캐시만 지움
+scripts/tidy.sh --all    # 다시 만들 수 있는 빌드 결과 전부
 ```
