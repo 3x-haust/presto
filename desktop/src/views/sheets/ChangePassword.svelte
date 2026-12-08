@@ -28,7 +28,7 @@
   }
 </script>
 
-<Modal title={t('chg.title')} icon="key" {onclose} width={400}>
+<Modal title={t('chg.title')} {onclose} width={400}>
   <p>{t('chg.body')}</p>
   <div>
     <label class="label" for="cp0">{t('chg.current')}</label>

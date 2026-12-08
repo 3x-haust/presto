@@ -3,9 +3,9 @@
   import NewItem from './sheets/NewItem.svelte';
   import { t } from '../lib/i18n';
   import { app, remember, visibleItems } from '../lib/state.svelte';
-  import { mod, tip } from '../lib/util';
+  import { tip } from '../lib/util';
 
-  let { mode, sideButton }: { mode: 'wide' | 'medium' | 'compact'; sideButton: boolean } = $props();
+  let { mode, sideButton, bare = false }: { mode: 'wide' | 'medium' | 'compact'; sideButton: boolean; bare?: boolean } = $props();
 
   let plusBtn = $state<HTMLButtonElement>();
 
@@ -45,41 +45,40 @@
   }
 </script>
 
-<div class="toolbar drag" class:compact={mode === 'compact'}>
+<div class="toolbar drag" class:bare>
   {#if sideButton}
     <button class="btn quiet icon side" onclick={nav} title={mode === 'wide' ? tip(t('nav.showSidebar'), '⌃⌘S') : t('nav.menu')} aria-label={mode === 'wide' ? t('nav.showSidebar') : t('nav.menu')}><Icon name="sidebar" /></button>
   {/if}
-  <label class="search">
-    <Icon name="search" size={15} />
-    <input
-      id="search"
-      type="search"
-      placeholder={t('list.search')}
-      bind:value={app.query}
-      oninput={toItems}
-      onfocus={toItems}
-      autocomplete="off"
-      spellcheck="false"
-      onkeydown={keys}
-    />
-    {#if app.query}
-      <button class="clear" onclick={() => (app.query = '')} aria-label={t('common.clear')} title={t('common.clear')}><Icon name="x" size={11} stroke={2.2} /></button>
-    {:else}
-      <span class="kbd">{mod}F</span>
-    {/if}
-  </label>
-  <button
-    class="btn primary new"
-    class:icon={mode === 'compact'}
-    class:open={app.sheet?.name === 'new-item'}
-    bind:this={plusBtn}
-    onclick={() => (app.sheet = app.sheet?.name === 'new-item' ? null : { name: 'new-item' })}
-    title={tip(t('nav.newItem'), '⌘N')}
-    aria-label={t('nav.newItem')}
-    aria-haspopup="menu"
-  >
-    <Icon name="plus" size={15} stroke={2} />{#if mode !== 'compact'}<span>{t('nav.newItem')}</span>{/if}
-  </button>
+  {#if !bare}
+    <label class="search">
+      <Icon name="search" size={14} />
+      <input
+        id="search"
+        type="search"
+        placeholder={t('list.search')}
+        bind:value={app.query}
+        oninput={toItems}
+        onfocus={toItems}
+        autocomplete="off"
+        spellcheck="false"
+        onkeydown={keys}
+      />
+      {#if app.query}
+        <button class="clear" onclick={() => (app.query = '')} aria-label={t('common.clear')} title={t('common.clear')}><Icon name="x" size={10} stroke={2.4} /></button>
+      {/if}
+    </label>
+    <button
+      class="btn primary icon new"
+      class:open={app.sheet?.name === 'new-item'}
+      bind:this={plusBtn}
+      onclick={() => (app.sheet = app.sheet?.name === 'new-item' ? null : { name: 'new-item' })}
+      title={tip(t('nav.newItem'), '⌘N')}
+      aria-label={t('nav.newItem')}
+      aria-haspopup="menu"
+    >
+      <Icon name="plus" size={16} stroke={2} />
+    </button>
+  {/if}
 </div>
 
 {#if app.sheet?.name === 'new-item' && plusBtn}
@@ -93,13 +92,15 @@
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    padding: 0 var(--sp-4) 0 var(--sp-4);
+    padding: 0 var(--sp-3);
     border-bottom: 1px solid var(--border);
-    background: var(--bg);
+  }
+  .toolbar.bare {
+    border-bottom: 0;
   }
   :global(.inset.side-hidden) .toolbar,
   :global(.inset:not(.wide)) .toolbar {
-    padding-left: 84px;
+    padding-left: 80px;
   }
   .toolbar :global(.btn),
   .search {
@@ -111,19 +112,19 @@
   .search {
     flex: 1;
     min-width: 0;
-    height: 30px;
+    height: 28px;
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 0 6px 0 10px;
-    border-radius: var(--r-lg);
-    background: var(--bg-field);
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    color: var(--fg-3);
+    gap: 6px;
+    padding: 0 5px 0 8px;
+    border-radius: var(--r-md);
+    background: var(--bg-sunken);
+    color: var(--fg-2);
     cursor: text;
     transition: box-shadow var(--dur-fast) var(--ease);
   }
   .search:focus-within {
+    background: var(--bg-field);
     box-shadow:
       inset 0 0 0 1px var(--accent-press),
       var(--focus-ring);
@@ -139,18 +140,14 @@
     color: var(--fg);
   }
   .search input::placeholder {
-    color: var(--fg-3);
+    color: var(--fg-2);
   }
   .search input::-webkit-search-cancel-button {
     display: none;
   }
-  .search .kbd {
-    background: transparent;
-    letter-spacing: 0.04em;
-  }
   .clear {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     display: grid;
     place-items: center;
     padding: 0;
@@ -161,15 +158,6 @@
   }
   .clear:hover {
     background: var(--fg-2);
-  }
-  .new {
-    height: 30px;
-    gap: 5px;
-    padding: 0 var(--sp-3) 0 10px;
-  }
-  .new.icon {
-    width: 30px;
-    padding: 0;
   }
   .new.open {
     background: var(--accent-press);

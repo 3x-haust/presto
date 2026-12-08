@@ -51,7 +51,7 @@
   }
 </script>
 
-<Modal title={done ? t('imp.doneTitle', { n: done.imported }) : t('imp.title')} icon={done ? 'check' : 'download'} tone={done ? 'ok' : 'accent'} {onclose} width={480}>
+<Modal title={done ? t('imp.doneTitle', { n: done.imported }) : t('imp.title')} {onclose} width={480}>
   {#if done}
     <p>{t('imp.doneBody')}</p>
   {:else if !plan}

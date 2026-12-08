@@ -40,11 +40,11 @@
   }
 </script>
 
-<Modal title={done ? t('ek.doneTitle') : t('ek.title')} icon={done ? 'check' : 'users'} tone={done ? 'ok' : 'accent'} {onclose} width={480}>
+<Modal title={done ? t('ek.doneTitle') : t('ek.title')} {onclose} width={480}>
   {#if done}
     <p>{t('ek.doneBody')}</p>
     <ul class="files">
-      {#each done.paths as p}<li><Icon name="file" size={14} /><span class="mono">{p.split('/').pop()}</span></li>{/each}
+      {#each done.paths as p}<li><span class="mono">{p.split('/').pop()}</span></li>{/each}
     </ul>
   {:else}
     <p>{t('ek.body')}</p>
@@ -66,9 +66,6 @@
         </div>
       </div>
     </div>
-    <div class="people" aria-hidden="true">
-      {#each Array(people) as _, i}<span class:need={i < need}><Icon name="user" size={14} /></span>{/each}
-    </div>
     <p class="summary">{t('ek.summary', { need, people })}</p>
     <div>
       <span class="label">{t('ek.words')}</span>
@@ -76,7 +73,7 @@
     </div>
     <div>
       <span class="label">{t('ek.folder')}</span>
-      <button class="btn folder" onclick={choose}><Icon name="folder" /><span class="path">{folder || t('common.chooseFolder')}</span></button>
+      <button class="btn folder" onclick={choose}><span class="path">{folder || t('common.chooseFolder')}</span></button>
     </div>
     {#if error}<p class="error-text">{error}</p>{/if}
   {/if}
@@ -107,25 +104,6 @@
     font-size: var(--text-lg);
     color: var(--fg);
     font-variant-numeric: tabular-nums;
-  }
-  .people {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-1);
-  }
-  .people span {
-    width: 26px;
-    height: 26px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-full);
-    background: var(--bg-group);
-    color: var(--fg-3);
-    transition: background var(--dur) var(--ease);
-  }
-  .people span.need {
-    background: var(--accent-soft);
-    color: var(--accent-text);
   }
   .summary {
     color: var(--fg);

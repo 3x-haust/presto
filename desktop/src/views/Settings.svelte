@@ -11,7 +11,6 @@
   let { section, mode = 'wide' }: { section?: string; mode?: 'wide' | 'medium' | 'compact' } = $props();
 
   const SECTIONS = ['general', 'security', 'agents', 'sync', 'sharing', 'data'] as const;
-  const ICONS: Record<string, string> = { general: 'gear', security: 'lock', agents: 'bot', sync: 'cloud', sharing: 'share', data: 'download' };
   const LOCKS: [number, Key][] = [
     [15, 'set.lock15m'],
     [60, 'set.lock1h'],
@@ -107,7 +106,6 @@
   <nav class="sections" aria-label={t('set.title')}>
     {#each SECTIONS as id}
       <button class="sec" class:on={current === id} aria-current={current === id ? 'page' : undefined} onclick={() => (current = id)}>
-        <Icon name={ICONS[id]} />
         <span>{t(`set.${id}` as Key)}</span>
       </button>
     {/each}
@@ -122,7 +120,7 @@
           {#if current === 'general'}
             <div class="group">
               <div class="row">
-                <div class="text"><b>{t('set.autoLock')}</b><span>{t('set.lockAlso')}</span></div>
+                <div class="text"><b>{t('set.autoLock')}</b></div>
                 <label class="pop">
                   <select value={s.autoLockMinutes} onchange={(e) => run(() => api.setAutoLock(Number((e.target as HTMLSelectElement).value)))} aria-label={t('set.autoLock')}>
                     {#each LOCKS as [m, k]}<option value={m}>{t(k)}</option>{/each}
@@ -165,11 +163,11 @@
             <h2>{t('set.groupRecovery')}</h2>
             <div class="group">
               <div class="row">
-                <div class="text"><b>{t('set.recoveryKey')}</b><span>{t('set.recoveryKeyHint')}</span></div>
+                <div class="text"><b>{t('set.recoveryKey')}</b></div>
                 <button class="btn" onclick={() => (app.sheet = { name: 'new-recovery' })}>{t('set.newKey')}</button>
               </div>
               <div class="row">
-                <div class="text"><b>{t('set.secretKey')}</b><span>{t('set.secretKeyHint')}</span></div>
+                <div class="text"><b>{t('set.secretKey')}</b></div>
                 <button class="btn" onclick={() => (app.sheet = { name: 'secret-key' })}>{t('set.showSecretKey')}</button>
               </div>
               <div class="row">
@@ -224,7 +222,7 @@
                       {/if}
                     {/if}
                   </div>
-                  <button class="btn" disabled={syncBusy} onclick={syncNow}><Icon name="refresh" size={14} />{t('set.syncNow')}</button>
+                  <button class="btn" disabled={syncBusy} onclick={syncNow}>{t('set.syncNow')}</button>
                 </div>
                 <div class="row">
                   <div class="text"><b>{t('set.syncStop')}</b></div>
@@ -236,13 +234,13 @@
           {:else if current === 'sharing'}
             <div class="group">
               <div class="row col">
-                <div class="text"><b>{t('set.shareKey')}</b><span>{t('set.shareKeyHint')}</span></div>
+                <div class="text"><b>{t('set.shareKey')}</b></div>
                 {#if shareKey}
                   <div class="sharekey mono selectable">{shareKey.key}</div>
                   <div class="checkline">
                     <span class="faint">{t('set.shareCheck')}</span><span class="digits mono">{shareKey.check}</span>
                     <span class="grow"></span>
-                    <button class="btn" onclick={() => copyValue(shareKey!.key, false)}><Icon name="copy" size={14} />{t('set.shareCopy')}</button>
+                    <button class="btn" onclick={() => copyValue(shareKey!.key, false, 'share')}>{app.copied === 'share' ? t('common.copied') : t('set.shareCopy')}</button>
                   </div>
                 {/if}
               </div>
@@ -265,14 +263,14 @@
                 <Icon name="chevronRight" size={14} />
               </button>
             </div>
-            <h2 class="danger-title">{t('set.danger')}</h2>
+            <h2>{t('set.danger')}</h2>
             <div class="group">
               <div class="row">
                 <div class="text"><b>{t('set.reset')}</b><span>{t('set.resetHint')}</span></div>
-                <button class="btn danger-outline" onclick={() => (app.sheet = { name: 'reset' })}>{t('set.reset')}…</button>
+                <button class="btn danger" onclick={() => (app.sheet = { name: 'reset' })}>{t('set.reset')}…</button>
               </div>
             </div>
-            <p class="version faint">{t('set.version', { v: __APP_VERSION__ })}<br /><span class="mono">{s.vaultPath}</span></p>
+            <p class="version">{t('set.version', { v: __APP_VERSION__ })}<br /><span class="mono">{s.vaultPath}</span></p>
           {/if}
         </div>
       {/key}
@@ -281,7 +279,7 @@
 </div>
 
 {#if alwaysAsk}
-  <Modal title={t('set.alwaysLocked')} icon="lock" onclose={() => ((alwaysAsk = false), (alwaysPw = ''))} width={400}>
+  <Modal title={t('set.alwaysLocked')} onclose={() => ((alwaysAsk = false), (alwaysPw = ''))} width={400}>
     <p>{t('common.enterPassword')}</p>
     <PasswordInput bind:value={alwaysPw} autofocus onenter={alwaysConfirm} invalid={!!alwaysError} />
     {#if alwaysError}<p class="error-text">{alwaysError}</p>{/if}
@@ -297,7 +295,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: var(--w-list) minmax(0, 1fr);
+    grid-template-columns: 180px minmax(0, 1fr);
   }
   .settings.compact {
     grid-template-columns: minmax(0, 1fr);
@@ -307,7 +305,7 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding: var(--sp-3) var(--sp-2);
+    padding: var(--sp-2);
     border-right: 1px solid var(--border);
     background: var(--bg-list);
     overflow: auto;
@@ -321,11 +319,11 @@
   }
   .sec {
     flex: none;
-    height: 30px;
+    height: var(--size-side-row);
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 0 10px;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-2);
     border: 0;
     border-radius: var(--r-md);
     background: transparent;
@@ -333,18 +331,11 @@
     font-size: var(--text-md);
     text-align: left;
   }
-  .sec :global(svg) {
-    color: var(--fg-2);
-  }
   .sec:hover {
     background: var(--bg-hover);
   }
   .sec.on {
     background: var(--bg-selected);
-    font-weight: var(--w-medium);
-  }
-  .sec.on :global(svg) {
-    color: var(--fg);
   }
   .wrap {
     min-width: 0;
@@ -357,31 +348,27 @@
     animation: fade-in var(--dur) var(--ease-out);
   }
   h1 {
-    margin: 0 0 var(--sp-4);
+    margin: 0 0 var(--sp-6);
     font-size: var(--text-2xl);
     font-weight: var(--w-semibold);
-    letter-spacing: var(--tracking-tight);
+    line-height: var(--lh-tight);
   }
   h2 {
-    margin: var(--sp-6) 0 7px 2px;
-    font-size: var(--text-sm);
-    font-weight: var(--w-regular);
-    color: var(--fg-2);
+    margin: var(--sp-6) 0 var(--sp-2) var(--sp-1);
+    font-size: var(--text-md);
+    font-weight: var(--w-semibold);
+    color: var(--fg);
   }
   h1 + h2 {
     margin-top: 0;
   }
-  .danger-title {
-    color: var(--danger);
-  }
   .group {
     overflow: hidden;
     border-radius: var(--r-xl);
-    background: var(--bg);
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .group + .group {
-    margin-top: var(--sp-3);
+    margin-top: var(--sp-4);
   }
   .row {
     width: 100%;
@@ -389,14 +376,20 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
-    min-height: 52px;
-    padding: 9px var(--sp-3) 9px var(--sp-4);
+    position: relative;
+    min-height: 48px;
+    padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
     border: 0;
     background: transparent;
     color: var(--fg);
     text-align: left;
   }
-  .row + .row {
+  .row + .row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-4);
+    right: 0;
     border-top: 1px solid var(--border);
   }
   .row.col {
@@ -422,7 +415,7 @@
     color: var(--fg);
   }
   .text > span {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--fg-2);
   }
   .text > span.bad {
@@ -449,7 +442,7 @@
     border: 0;
     border-radius: var(--r-md);
     background: var(--bg-elev);
-    box-shadow: var(--shadow-sm);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
     color: var(--fg);
     font-size: var(--text-md);
     font-weight: var(--w-medium);
@@ -459,7 +452,9 @@
   }
   .pop select:focus-visible {
     outline: none;
-    box-shadow: var(--focus-ring);
+    box-shadow:
+      inset 0 0 0 1px var(--border-strong),
+      var(--focus-ring);
   }
   .pop :global(.ud) {
     position: absolute;
@@ -468,38 +463,20 @@
     color: var(--fg-2);
   }
   .keys {
-    padding: 3px 8px;
-    border-radius: var(--r-sm);
-    background: var(--bg-sunken);
     color: var(--fg-2);
-    font-size: var(--text-sm);
-    letter-spacing: 0.04em;
+    font-size: var(--text-md);
     white-space: nowrap;
   }
-  .btn.danger-outline {
-    background: transparent;
-    color: var(--danger);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent);
-  }
-  .btn.danger-outline:hover {
-    background: var(--danger-soft);
-  }
   .foot {
-    margin: 7px 2px 0;
-    font-size: var(--text-xs);
-    color: var(--fg-3);
+    margin: var(--sp-2) var(--sp-1) 0;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
   }
   .sharekey {
-    padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--r-md);
-    background: var(--bg-group);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--fg-2);
     word-break: break-all;
-    max-height: 72px;
-    overflow: hidden;
-    mask-image: linear-gradient(to bottom, #000 70%, transparent);
   }
   .checkline {
     display: flex;
@@ -517,9 +494,9 @@
     letter-spacing: 0.04em;
   }
   .version {
-    margin-top: var(--sp-8);
-    text-align: center;
-    font-size: var(--text-xs);
+    margin: var(--sp-8) var(--sp-1) 0;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
     line-height: 1.6;
   }
   .version .mono {

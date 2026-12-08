@@ -2,16 +2,14 @@
   import { onMount, untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import ItemIcon from '../components/ItemIcon.svelte';
-  import Empty from '../components/Empty.svelte';
   import Menu, { type MenuEntry } from '../components/Menu.svelte';
   import Modal from '../components/Modal.svelte';
   import Strength from '../components/Strength.svelte';
   import TotpRing from '../components/TotpRing.svelte';
-  import Start from './Start.svelte';
   import { api, openSite } from '../lib/api';
   import { fieldLabel, t, type Key } from '../lib/i18n';
   import { SENSITIVE, siteHost } from '../lib/kinds';
-  import { app, copyField, issuesOf, once, refreshItems, startOpen, toast, toastError } from '../lib/state.svelte';
+  import { app, copyField, issuesOf, once, refreshItems, toast, toastError } from '../lib/state.svelte';
   import { ago, date, isMac, kb, tip, typingTarget } from '../lib/util';
   import type { Access, ActivityEntry, Detail, Problem } from '../lib/types';
 
@@ -323,7 +321,7 @@
 
 <svelte:window onkeydown={keys} onkeyup={keyup} oncopy={nativeCopy} />
 
-<div class="bar">
+<div class="bar drag">
   {#if mode === 'compact'}
     <button class="btn quiet back" onclick={() => (app.compactPane = 'list')}><Icon name="chevronLeft" />{t('common.back')}</button>
   {:else if item?.folder}
@@ -332,9 +330,10 @@
   <span class="spacer"></span>
   {#if item}
     {#if item.type === 'login' && site}
-      <button class="btn outline" onclick={() => command('open-fill')} title={tip(t('detail.openFill'), '⌘↩')}>{t('detail.openFill')}</button>
+      <button class="btn" onclick={() => command('open-fill')} title={tip(t('detail.openFill'), '⌘↩')}>{t('detail.openFill')}</button>
     {/if}
-    <button class="btn quiet text" onclick={edit} title={tip(t('common.edit'), '⌘E')}><Icon name="edit" size={15} />{t('common.edit')}</button>
+    <button class="btn" onclick={edit} title={tip(t('common.edit'), '⌘E')}>{t('common.edit')}</button>
+    <span class="gap"></span>
     <button class="btn quiet icon" class:fav={item.favorite} onclick={favorite} title={item.favorite ? t('detail.unfavorite') : t('detail.favorite')} aria-label={t('detail.favorite')} aria-pressed={item.favorite}>
       <Icon name={item.favorite ? 'starFill' : 'star'} />
     </button>
@@ -344,169 +343,136 @@
   {/if}
 </div>
 
-{#snippet field(label: string, key: string, copyTitle: string)}
-  {@const f = item?.fields.find((x) => x.label === label)}
-  {#if f}
-    {@const isShown = shown[f.label] !== undefined}
-    <div class="field" class:flash={flash === key}>
-      <button class="main" onclick={() => !f.empty && copy(f.label)} disabled={f.empty} title={f.empty ? '' : copyTitle}>
-        <span class="label">{fieldLabel(f.label)}</span>
-        {#if flash === key}
-          <span class="value done"><Icon name="check" size={13} stroke={2.2} />{t('common.copied')}</span>
-        {:else if f.secret}
-          {#if isShown}
-            <span class="value mono pw selectable">{#each Array.from(shown[f.label]) as c}<span class={kindOf(c)}>{c}</span>{/each}</span>
-          {:else}
-            <span class="value dots" class:empty={f.empty}>{f.empty ? '—' : '••••••••••'}</span>
-          {/if}
+{#snippet label(text: string, key: string)}
+  <span class="flabel" class:done={flash === key}>{flash === key ? t('common.copied') : text}</span>
+{/snippet}
+
+{#snippet field(f: Detail['fields'][number], copyTitle: string)}
+  {@const isShown = shown[f.label] !== undefined}
+  <div class="field" class:static={f.empty}>
+    <button class="main" onclick={() => !f.empty && copy(f.label)} disabled={f.empty} title={f.empty ? '' : copyTitle}>
+      {@render label(fieldLabel(f.label), f.label)}
+      {#if f.secret && !f.empty}
+        {#if isShown}
+          <span class="value mono pw selectable">{#each Array.from(shown[f.label]) as c}<span class={kindOf(c)}>{c}</span>{/each}</span>
         {:else}
-          <span class="value selectable" class:empty={f.empty}>{f.value || '—'}</span>
+          <span class="value dots">••••••••••••</span>
         {/if}
-      </button>
-      {#if !f.empty}
-        <span class="tools">
-          {#if f.secret && f.strength != null}<Strength score={f.strength} />{/if}
-          {#if f.secret}
-            <button class="tool eye" class:on={isShown} onclick={() => reveal(f.label)} title={isShown ? t('common.hide') : t('common.show')} aria-label={isShown ? t('common.hide') : t('common.show')}><Icon name={isShown ? 'eyeOff' : 'eye'} size={15} /></button>
-          {/if}
-          <button class="tool" onclick={() => copy(f.label)} title={copyTitle} aria-label={t('common.copy')}><Icon name="copy" size={15} /></button>
-        </span>
+      {:else}
+        <span class="value selectable" class:empty={f.empty}>{f.value || '—'}</span>
       {/if}
-    </div>
-  {/if}
+    </button>
+    {#if f.secret && !f.empty && f.strength != null}<span class="strength-at"><Strength score={f.strength} /></span>{/if}
+    {#if !f.empty}
+      <span class="tools">
+        {#if f.secret}
+          <button class="tool eye" class:on={isShown} onclick={() => reveal(f.label)} title={isShown ? t('common.hide') : t('common.show')} aria-label={isShown ? t('common.hide') : t('common.show')}><Icon name={isShown ? 'eyeOff' : 'eye'} size={15} /></button>
+        {/if}
+        <button class="tool" onclick={() => copy(f.label)} title={copyTitle} aria-label={t('common.copy')}><Icon name="copy" size={15} /></button>
+      </span>
+    {/if}
+  </div>
 {/snippet}
 
 <div class="scroll">
   {#if !item}
-    {#if startOpen()}
-      <Start />
-    {:else if app.items.length}
-      <div class="pick">
-        <Empty icon="key" tone="muted" title={t('detail.pick')} />
-        <dl class="cheats">
-          <dt>↑ ↓</dt><dd>{t('keys.move')}</dd>
-          <dt>{kb('⌘C')}</dt><dd>{t('quick.copyPassword')}</dd>
-          <dt>{kb('⇧⌘C')}</dt><dd>{t('keys.copyUser')}</dd>
-          <dt>{kb('⌥⌘C')}</dt><dd>{t('keys.copyCode')}</dd>
-          <dt>{kb('⌘↩')}</dt><dd>{t('detail.openFill')}</dd>
-          <dt>{kb('⌘N')}</dt><dd>{t('nav.newItem')}</dd>
-          <dt>{kb('⇧⌘Space')}</dt><dd>{t('keys.quick')}</dd>
-        </dl>
-      </div>
+    {#if app.items.length}
+      <p class="none">{t('detail.pick')}</p>
     {/if}
   {:else}
     {#key item.id}
       <article>
         <header class="hero">
-          <ItemIcon type={item.type} title={item.title} sites={item.sites} size={64} />
-          <h1 class="selectable">{item.title}</h1>
+          <ItemIcon type={item.type} title={item.title} sites={item.sites} size={56} />
+          <div class="titles">
+            <h1 class="selectable">{item.title}</h1>
+            {#if issue}
+              <p class="issue" class:bad={issue.problem === 'breached' || issue.problem === 'reused' || issue.problem === 'weak'}>
+                {t(`issue.${issue.problem}` as Key)} ·
+                <button class="btn link" onclick={fix}>{t(issue.problem === 'no-site' ? 'issue.addSite' : ['weak', 'reused', 'breached', 'old'].includes(issue.problem) ? 'issue.change' : 'issue.fix')}</button>
+              </p>
+            {/if}
+          </div>
         </header>
 
-        {#if issue}
-          <div class="issue" class:danger={issue.problem === 'breached' || issue.problem === 'reused' || issue.problem === 'weak'}>
-            <Icon name="alert" size={14} />
-            <span>{t(`issue.${issue.problem}` as Key)}</span>
-            <button class="btn link" onclick={fix}>{t(issue.problem === 'no-site' ? 'issue.addSite' : ['weak', 'reused', 'breached', 'old'].includes(issue.problem) ? 'issue.change' : 'issue.fix')}</button>
+        {#if item.fields.length || item.totp || item.passkeys.length || item.sites.length}
+          <div class="box">
+            {#each item.fields as f (f.label)}
+              {@render field(f, f.label === mainField ? tip(t('common.copy'), '⌘C') : f.label === userField ? tip(t('common.copy'), '⇧⌘C') : t('common.copy'))}
+            {/each}
+            {#if item.totp}
+              <div class="field">
+                <button class="main" onclick={() => copy('totp')} title={tip(t('common.copy'), '⌥⌘C')}>
+                  {@render label(t('detail.oneTime'), 'totp')}
+                  <span class="value code">
+                    {#if totp}{@const [a, b] = halves(totp.code)}<span class="digits">{a}<i>•</i>{b}</span>{:else}<span class="digits">•••<i>•</i>•••</span>{/if}
+                    {#if totp}<span class="ttl" class:low={totp.left <= 5}><TotpRing left={totp.left} period={totp.period} size={14} />{totp.left}</span>{/if}
+                  </span>
+                </button>
+                <span class="tools">
+                  <button class="tool" onclick={() => copy('totp')} title={tip(t('common.copy'), '⌥⌘C')} aria-label={t('common.copy')}><Icon name="copy" size={15} /></button>
+                </span>
+              </div>
+            {/if}
+            {#each item.passkeys as pk (pk.credentialId)}
+              <div class="field static">
+                <div class="main">
+                  <span class="flabel">{t('detail.passkey')}</span>
+                  <span class="value">{t('detail.passkeyFor', { user: pk.userName || pk.displayName, site: pk.rpId })}</span>
+                  <span class="sub">{t('detail.created', { date: date(pk.createdAt) })}</span>
+                </div>
+                <span class="tools">
+                  <button class="tool" onclick={() => (passkeyToDelete = pk)} title={t('common.delete')} aria-label={t('common.delete')}><Icon name="trash" size={15} /></button>
+                </span>
+              </div>
+            {/each}
+            {#each item.sites as s}
+              {@const [, host, rest] = urlParts(s)}
+              <div class="field">
+                <button class="main" onclick={() => openSite(s)} title={t('detail.openSite')}>
+                  <span class="flabel">{t('detail.website')}</span>
+                  <span class="value url">{host}<span class="dim">{rest}</span></span>
+                </button>
+                <span class="tools">
+                  <button class="tool" onclick={() => openSite(s)} title={t('detail.openSite')} aria-label={t('detail.openSite')}><Icon name="external" size={15} /></button>
+                </span>
+              </div>
+            {/each}
           </div>
-        {/if}
-
-        {#if item.fields.length || item.totp || item.passkeys.length}
-          <section>
-            <h2>{item.type === 'login' ? t('detail.login') : t('detail.details')}</h2>
-            <div class="box">
-              {#each item.fields as f (f.label)}
-                {@render field(f.label, f.label, f.label === mainField ? tip(t('common.copy'), '⌘C') : f.label === userField ? tip(t('common.copy'), '⇧⌘C') : t('common.copy'))}
-              {/each}
-              {#if item.totp}
-                <div class="field" class:flash={flash === 'totp'}>
-                  <button class="main" onclick={() => copy('totp')} title={tip(t('common.copy'), '⌥⌘C')}>
-                    <span class="label">{t('detail.oneTime')}</span>
-                    {#if flash === 'totp'}
-                      <span class="value done"><Icon name="check" size={13} stroke={2.2} />{t('common.copied')}</span>
-                    {:else}
-                      <span class="value code">
-                        {#if totp}{@const [a, b] = halves(totp.code)}<span class="digits">{a}<i>•</i>{b}</span>{:else}<span class="digits">•••<i>•</i>•••</span>{/if}
-                        {#if totp}<span class="ttl" class:low={totp.left <= 5}><TotpRing left={totp.left} period={totp.period} size={14} />{totp.left}</span>{/if}
-                      </span>
-                    {/if}
-                  </button>
-                  <span class="tools">
-                    <button class="tool" onclick={() => copy('totp')} title={tip(t('common.copy'), '⌥⌘C')} aria-label={t('common.copy')}><Icon name="copy" size={15} /></button>
-                  </span>
-                </div>
-              {/if}
-              {#each item.passkeys as pk (pk.credentialId)}
-                <div class="field">
-                  <div class="main static">
-                    <span class="label">{t('detail.passkey')}</span>
-                    <span class="value">{t('detail.passkeyFor', { user: pk.userName || pk.displayName, site: pk.rpId })}</span>
-                    <span class="sub">{t('detail.created', { date: date(pk.createdAt) })}</span>
-                  </div>
-                  <span class="tools">
-                    <button class="tool" onclick={() => (passkeyToDelete = pk)} title={t('common.delete')} aria-label={t('common.delete')}><Icon name="trash" size={15} /></button>
-                  </span>
-                </div>
-              {/each}
-            </div>
-          </section>
-        {/if}
-
-        {#if item.sites.length}
-          <section>
-            <h2>{t('detail.websites')}</h2>
-            <div class="box">
-              {#each item.sites as s}
-                {@const [scheme, host, rest] = urlParts(s)}
-                <div class="field site">
-                  <button class="main" onclick={() => openSite(s)} title={t('detail.openSite')}>
-                    <span class="value url"><span class="dim">{scheme}</span>{host}<span class="dim">{rest}</span></span>
-                  </button>
-                  <span class="tools">
-                    <button class="tool" onclick={() => openSite(s)} title={t('detail.openSite')} aria-label={t('detail.openSite')}><Icon name="external" size={15} /></button>
-                  </span>
-                </div>
-              {/each}
-            </div>
-          </section>
         {/if}
 
         {#if item.notes}
-          <section>
-            <h2>{t('detail.notes')}</h2>
-            <div class="box">
-              <p class="note selectable">{item.notes}</p>
+          <div class="box">
+            <div class="field static">
+              <div class="main">
+                <span class="flabel">{t('detail.notes')}</span>
+                <p class="note selectable">{item.notes}</p>
+              </div>
             </div>
-          </section>
+          </div>
         {/if}
+
+        <div class="box">
+          <button class="field pick" bind:this={accessBtn} class:open={menu === 'access'} onclick={() => (menu = menu === 'access' ? null : 'access')} aria-haspopup="menu">
+            <span class="main">
+              <span class="flabel">{t('detail.agent')}</span>
+              <span class="value small">{t(`access.${access}` as Key)}</span>
+            </span>
+            <span class="updown"><Icon name="chevronDown" size={12} stroke={2} /></span>
+          </button>
+        </div>
 
         {#if item.tags.length}
-          <section>
-            <h2>{t('detail.tags')}</h2>
-            <div class="tags">
-              {#each item.tags as tg}
-                <button class="chip" onclick={() => ((app.filter = { kind: 'tag', name: tg }), (app.compactPane = 'list'))}><Icon name="tag" size={12} />{tg}</button>
-              {/each}
-            </div>
-          </section>
-        {/if}
-
-        <section>
-          <h2>{t('detail.agent')}</h2>
-          <div class="box">
-            <button class="pickrow" bind:this={accessBtn} class:open={menu === 'access'} onclick={() => (menu = menu === 'access' ? null : 'access')} aria-haspopup="menu">
-              <Icon name="bot" size={16} />
-              <span class="text">
-                <span>{t(`access.${access}` as Key)}</span>
-                <span class="sub">{t(`access.short.${access}` as Key)}</span>
-              </span>
-              <span class="updown"><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.5 5 3-3 3 3M1.5 9l3 3 3-3" /></svg></span>
-            </button>
+          <div class="tags">
+            {#each item.tags as tg}
+              <button class="chip" onclick={() => ((app.filter = { kind: 'tag', name: tg }), (app.compactPane = 'list'))}>{tg}</button>
+            {/each}
           </div>
-        </section>
+        {/if}
 
         <div class="records">
           <button class="disclose" onclick={() => (showRecords = !showRecords)} aria-expanded={showRecords}>
-            <span class="chev" class:open={showRecords}><Icon name="chevronRight" size={12} stroke={2} /></span>
+            <span class="chev" class:open={showRecords}><Icon name="chevronRight" size={11} stroke={2.2} /></span>
             <span>{t('detail.recordsRow', { date: date(item.updatedAt) })}</span>
           </button>
           {#if showRecords}
@@ -514,13 +480,13 @@
               {#if item.passwordLabel}
                 <p class="section-title">{t('detail.history')}</p>
                 {#if item.history.length === 0}
-                  <p class="faint small">{t('detail.historyEmpty')}</p>
+                  <p class="small muted">{t('detail.historyEmpty')}</p>
                 {/if}
                 {#each item.history as h, i}
                   {@const key = `history:${i}`}
                   <div class="hrow">
                     <span class="mono value">{shown[key] ?? '••••••••••'}</span>
-                    <span class="faint small">{t('detail.until', { date: date(h.until) })}</span>
+                    <span class="small muted">{t('detail.until', { date: date(h.until) })}</span>
                     <button class="btn quiet icon" onclick={() => reveal(key)} aria-label={shown[key] ? t('common.hide') : t('common.show')}><Icon name={shown[key] ? 'eyeOff' : 'eye'} size={14} /></button>
                     <button class="btn quiet icon" onclick={() => copy(key)} aria-label={t('common.copy')}><Icon name="copy" size={14} /></button>
                   </div>
@@ -528,19 +494,18 @@
               {/if}
               <p class="section-title">{t('detail.activity')}</p>
               {#if acts.length === 0}
-                <p class="faint small">{t('detail.activityEmpty')}</p>
+                <p class="small muted">{t('detail.activityEmpty')}</p>
               {:else}
                 <ul class="acts">
                   {#each acts as a}
                     <li>
-                      <span class="dot" class:agent={a.by !== 'you'}></span>
                       <span class="what">{actionText(a.action)}{a.by !== 'you' ? ` · ${a.by}` : ''}{a.why ? ` · ${a.why}` : ''}</span>
-                      <span class="faint">{ago(a.at)}</span>
+                      <span class="muted">{ago(a.at)}</span>
                     </li>
                   {/each}
                 </ul>
               {/if}
-              <p class="meta faint">{t('detail.updated', { date: date(item.updatedAt) })} · {t('detail.created', { date: date(item.createdAt) })}</p>
+              <p class="meta muted">{t('detail.updated', { date: date(item.updatedAt) })} · {t('detail.created', { date: date(item.createdAt) })}</p>
             </div>
           {/if}
         </div>
@@ -573,7 +538,7 @@
 {/if}
 
 {#if confirmDelete && item}
-  <Modal title={t('detail.deleteTitle', { title: item.title })} icon="trash" tone="danger" onclose={() => (confirmDelete = false)} width={380}>
+  <Modal title={t('detail.deleteTitle', { title: item.title })} onclose={() => (confirmDelete = false)} width={380}>
     <p>{t('detail.deleteBody')}</p>
     {#snippet footer()}
       <button class="btn" onclick={() => (confirmDelete = false)}>{t('common.cancel')}</button>
@@ -583,7 +548,7 @@
 {/if}
 
 {#if passkeyToDelete}
-  <Modal title={t('detail.passkeyDeleteTitle')} icon="passkey" tone="danger" onclose={() => (passkeyToDelete = null)} width={380}>
+  <Modal title={t('detail.passkeyDeleteTitle')} onclose={() => (passkeyToDelete = null)} width={380}>
     <p>{t('detail.passkeyDeleteBody', { site: passkeyToDelete.rpId })}</p>
     {#snippet footer()}
       <button class="btn" onclick={() => (passkeyToDelete = null)}>{t('common.cancel')}</button>
@@ -595,14 +560,22 @@
 <style>
   .bar {
     flex: none;
-    height: var(--h-bar);
+    height: var(--h-titlebar);
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--sp-2);
     padding: 0 var(--sp-3) 0 var(--sp-4);
+    border-bottom: 1px solid var(--border);
+  }
+  :global(.inset.compact) .bar {
+    padding-left: 80px;
+  }
+  .bar :global(.btn) {
+    -webkit-app-region: no-drag;
   }
   .bar .back {
     margin-left: calc(-1 * var(--sp-2));
+    padding: 0 var(--sp-2) 0 var(--sp-1);
   }
   .bar :global(.btn.open) {
     background: var(--bg-press);
@@ -613,162 +586,98 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     color: var(--fg-2);
     white-space: nowrap;
-  }
-  .where :global(svg) {
-    color: var(--fg-3);
   }
   .spacer {
     flex: 1;
   }
-  .btn.outline {
-    height: 28px;
-    margin-right: var(--sp-2);
-    padding: 0 var(--sp-3);
-    background: transparent;
-    color: var(--accent-text);
-    box-shadow: inset 0 0 0 1px var(--accent-press);
-    font-weight: var(--w-semibold);
-  }
-  .btn.outline:hover {
-    background: var(--accent-soft);
-  }
-  .btn.outline:active {
-    background: color-mix(in srgb, var(--accent-soft) 70%, var(--accent));
-  }
-  .btn.text {
-    height: 28px;
-    gap: 5px;
-    padding: 0 var(--sp-2);
-    color: var(--fg);
+  .gap {
+    width: var(--sp-1);
   }
   .bar .btn.icon {
-    width: 28px;
-    height: 28px;
+    margin-left: -4px;
   }
-  .fav {
-    color: var(--star);
-  }
+  .fav,
   .fav:hover {
-    color: var(--star);
+    color: var(--fg);
   }
   .scroll {
     flex: 1;
     overflow: auto;
-    padding: var(--sp-2) var(--sp-8) var(--sp-10);
+    padding: var(--sp-6) var(--sp-8) var(--sp-10);
   }
-  .pick {
-    height: 86%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--sp-2);
-  }
-  .pick :global(.empty) {
-    padding-bottom: var(--sp-2);
-  }
-  .cheats {
+  .none {
+    height: 80%;
     display: grid;
-    grid-template-columns: auto auto;
-    column-gap: var(--sp-4);
-    row-gap: 6px;
-    margin: 0;
-    font-size: var(--text-sm);
-  }
-  .cheats dt {
-    justify-self: end;
-    color: var(--fg-2);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
-  }
-  .cheats dd {
-    margin: 0;
+    place-items: center;
+    font-size: var(--text-lg);
+    font-weight: var(--w-medium);
     color: var(--fg-3);
   }
   article {
-    max-width: 640px;
+    max-width: 600px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-5);
-    animation: fade-in var(--dur) var(--ease-out);
+    gap: var(--sp-4);
   }
   .hero {
     display: flex;
     align-items: center;
-    gap: var(--sp-5);
-    padding: var(--sp-2) 0 var(--sp-1) var(--sp-1);
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-2);
+  }
+  .titles {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
   h1 {
-    min-width: 0;
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
-    letter-spacing: var(--tracking-tight);
+    font-weight: var(--w-semibold);
     line-height: var(--lh-tight);
     word-break: break-word;
   }
   .issue {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    min-height: 34px;
-    margin-bottom: calc(-1 * var(--sp-1));
-    padding: 0 var(--sp-1) 0 var(--sp-3);
-    border-radius: var(--r-lg);
-    background: var(--warn-soft);
+    font-size: var(--text-md);
     color: var(--warn);
-    font-size: var(--text-sm);
   }
-  .issue.danger {
-    background: var(--danger-soft);
+  .issue.bad {
     color: var(--danger);
   }
-  .issue span {
-    flex: 1;
-    min-width: 0;
-    color: var(--fg);
-  }
   .issue .btn.link {
-    height: 24px;
-    padding: 0 var(--sp-2);
-    color: inherit;
-    font-size: var(--text-sm);
-    font-weight: var(--w-semibold);
-  }
-  section h2 {
-    margin: 0 0 6px 2px;
-    font-size: var(--text-sm);
-    font-weight: var(--w-semibold);
     color: var(--fg);
+    font-size: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
   .box {
-    overflow: hidden;
     border-radius: var(--r-xl);
-    background: var(--bg);
     box-shadow: inset 0 0 0 1px var(--border);
   }
   .field {
     position: relative;
+    width: 100%;
     display: flex;
     align-items: center;
     gap: var(--sp-1);
-    min-height: 54px;
-    padding-right: var(--sp-2);
-    transition: background var(--dur-slow) var(--ease);
+    min-height: 56px;
+    padding: 0 var(--sp-3) 0 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    text-align: left;
   }
-  .field + .field {
+  .field + .field::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-4);
+    right: 0;
     border-top: 1px solid var(--border);
-  }
-  .field:has(> button.main:hover) {
-    background: var(--bg-hover);
-  }
-  .field.flash,
-  .field.flash:has(> button.main:hover) {
-    background: var(--row-selected);
-    transition-duration: var(--dur-fast);
   }
   .main {
     flex: 1;
@@ -778,8 +687,8 @@
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    gap: 2px;
-    padding: 9px var(--sp-2) 9px var(--sp-4);
+    gap: 3px;
+    padding: 10px var(--sp-2) 10px var(--sp-4);
     border: 0;
     background: transparent;
     text-align: left;
@@ -788,41 +697,40 @@
   .main:disabled {
     opacity: 1;
   }
-  .main.static {
-    cursor: default;
+  .field:has(.tools) .main {
+    padding-right: 76px;
   }
-  .main .label {
-    margin: 0;
+  .field:has(.strength-at) .main {
+    padding-right: var(--sp-2);
+  }
+  .flabel {
     font-size: var(--text-sm);
-    font-weight: var(--w-regular);
     color: var(--fg-2);
-    line-height: 1.3;
+    line-height: 16px;
+  }
+  .flabel.done {
+    color: var(--fg);
+    font-weight: var(--w-medium);
   }
   .value {
     max-width: 100%;
-    min-height: 20px;
     font-size: var(--text-lg);
     line-height: 20px;
     white-space: pre-wrap;
     word-break: break-all;
   }
+  .value.small {
+    font-size: var(--text-md);
+  }
   .value.empty {
     color: var(--fg-3);
   }
-  .value.done {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--accent-text);
-    font-weight: var(--w-medium);
-    animation: fade-in var(--dur) var(--ease-out);
-  }
   .sub {
-    font-size: var(--text-xs);
-    color: var(--fg-3);
+    font-size: var(--text-sm);
+    color: var(--fg-2);
   }
   .pw {
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
   }
   .pw .n {
     color: var(--pw-digit);
@@ -832,20 +740,18 @@
   }
   .dots {
     overflow: hidden;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     white-space: nowrap;
-    color: var(--fg);
   }
   .code {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: var(--sp-3);
   }
   .digits {
     font-size: var(--text-lg);
     font-weight: var(--w-medium);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
   }
   .digits i {
     padding: 0 6px;
@@ -855,46 +761,44 @@
   .ttl {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 20px;
-    padding: 0 7px 0 4px;
-    border-radius: var(--r-full);
-    background: var(--bg-sunken);
-    font-size: var(--text-xs);
-    line-height: 1;
+    gap: 5px;
+    font-size: var(--text-sm);
     color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
   .ttl.low {
     color: var(--warn);
   }
-  .url {
-    color: var(--fg);
-    font-size: var(--text-md);
-  }
-  .field.site {
-    min-height: 44px;
-  }
   .url .dim {
-    color: var(--fg-3);
+    color: var(--fg-2);
   }
   .note {
-    padding: 12px var(--sp-4);
     font-size: var(--text-md);
     line-height: var(--lh);
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .small {
-    font-size: var(--text-xs);
-  }
   .tools {
+    position: absolute;
+    top: 50%;
+    right: var(--sp-3);
     display: flex;
     align-items: center;
     gap: 2px;
+    transform: translateY(-50%);
   }
-  .tools :global(.strength) {
-    margin-right: var(--sp-2);
+  .strength-at {
+    flex: none;
+    padding-right: var(--sp-1);
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+  .field:hover .strength-at,
+  .field:focus-within .strength-at,
+  .field:has(.tool.on) .strength-at {
+    opacity: 0;
+  }
+  .field:has(.tool.on) .tool {
+    opacity: 1;
   }
   .tool {
     width: 28px;
@@ -905,64 +809,37 @@
     border: 0;
     border-radius: var(--r-md);
     background: transparent;
-    color: var(--fg-3);
-    opacity: 0.7;
-    transition:
-      opacity var(--dur-fast) var(--ease),
-      color var(--dur-fast) var(--ease),
-      background var(--dur-fast) var(--ease);
-  }
-  .field:hover .tool {
-    opacity: 1;
     color: var(--fg-2);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease);
   }
-  .tool:hover,
-  .field:hover .tool:hover {
-    color: var(--fg);
-    background: var(--bg-press);
-  }
+  .field:hover .tool,
+  .tool:focus-visible,
   .tool.on {
     opacity: 1;
+  }
+  .tool:hover {
     color: var(--fg);
-  }
-  .pickrow {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    min-height: 54px;
-    padding: 9px var(--sp-4);
-    border: 0;
-    background: transparent;
-    color: var(--fg);
-    text-align: left;
-  }
-  .pickrow > :global(svg) {
-    color: var(--fg-2);
-  }
-  .pickrow:hover,
-  .pickrow.open {
     background: var(--bg-hover);
   }
-  .pickrow .text {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
+  .field:not(.static):hover {
+    background: var(--bg-hover);
   }
-  .pickrow .text > span:first-child {
-    font-size: var(--text-md);
-    font-weight: var(--w-medium);
+  .box > .field:first-child {
+    border-top-left-radius: var(--r-xl);
+    border-top-right-radius: var(--r-xl);
+  }
+  .box > .field:last-child {
+    border-bottom-left-radius: var(--r-xl);
+    border-bottom-right-radius: var(--r-xl);
+  }
+  .field.pick.open {
+    background: var(--bg-hover);
   }
   .updown {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border-radius: var(--r-sm);
+    display: flex;
     color: var(--fg-2);
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+    padding-right: var(--sp-1);
   }
   .tags {
     display: flex;
@@ -970,25 +847,21 @@
     gap: 6px;
   }
   .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
     height: 24px;
-    padding: 0 10px 0 8px;
+    padding: 0 var(--sp-2);
     border: 0;
-    border-radius: var(--r-full);
-    background: var(--bg-sunken);
-    color: var(--fg);
+    border-radius: var(--r-md);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    color: var(--fg-2);
     font-size: var(--text-sm);
   }
-  .chip :global(svg) {
-    color: var(--fg-3);
-  }
   .chip:hover {
-    background: var(--bg-press);
+    color: var(--fg);
+    background: var(--bg-hover);
   }
   .records {
-    margin-top: calc(-1 * var(--sp-2));
+    margin-top: var(--sp-1);
   }
   .disclose {
     display: inline-flex;
@@ -996,15 +869,15 @@
     gap: 4px;
     height: 22px;
     padding: 0 6px 0 2px;
+    margin-left: -2px;
     border: 0;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     background: transparent;
-    color: var(--fg-3);
-    font-size: var(--text-xs);
+    color: var(--fg-2);
+    font-size: var(--text-sm);
   }
   .disclose:hover {
-    color: var(--fg-2);
-    background: var(--bg-hover);
+    color: var(--fg);
   }
   .chev {
     display: flex;
@@ -1016,12 +889,14 @@
   .more {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: var(--sp-1) 0 0 var(--sp-5);
-    animation: fade-in var(--dur) var(--ease-out);
+    gap: 4px;
+    padding: var(--sp-2) 0 0 var(--sp-4);
   }
   .more .section-title {
-    padding: var(--sp-2) 0 2px;
+    padding-top: var(--sp-2);
+  }
+  .small {
+    font-size: var(--text-sm);
   }
   .hrow {
     display: flex;
@@ -1037,43 +912,29 @@
     font-size: var(--text-sm);
   }
   .hrow :global(.btn.icon) {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
   }
   .acts {
-    width: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .acts li {
     display: flex;
-    align-items: center;
-    gap: var(--sp-2);
+    gap: var(--sp-3);
     padding: 2px 0;
     font-size: var(--text-sm);
-  }
-  .acts .dot {
-    width: 5px;
-    height: 5px;
-    color: var(--border-strong);
-  }
-  .acts .dot.agent {
-    color: var(--accent-press);
   }
   .acts .what {
     flex: 1;
     min-width: 0;
-    color: var(--fg-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .acts li > .faint {
-    font-size: var(--text-xs);
-  }
   .meta {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     padding-top: var(--sp-2);
   }
   .large-backdrop {
@@ -1084,29 +945,27 @@
     place-items: center;
     padding: var(--sp-6);
     background: var(--bg-backdrop);
-    animation: fade-in var(--dur) var(--ease);
   }
   .large {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     max-width: min(760px, 100%);
-    padding: var(--sp-5) var(--sp-6);
-    border-radius: var(--r-2xl);
+    padding: var(--sp-6);
+    border-radius: var(--r-xl);
     background: var(--bg-elev);
     box-shadow: var(--shadow-lg);
-    animation: pop var(--dur) var(--ease-out);
   }
   .cell {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 34px;
+    width: 36px;
     padding: 2px 0;
   }
   .cell:nth-child(even) {
-    background: var(--bg-group);
-    border-radius: var(--r-sm);
+    background: var(--bg-sunken);
+    border-radius: var(--r-md);
   }
   .cell b {
     font-family: var(--font-mono);
@@ -1116,8 +975,8 @@
   }
   .cell i {
     font-style: normal;
-    font-size: var(--text-2xs);
-    color: var(--fg-3);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
   }
   .cell.n b {
     color: var(--pw-digit);
@@ -1127,7 +986,7 @@
   }
   @media (max-width: 640px) {
     .scroll {
-      padding: var(--sp-2) var(--sp-4) var(--sp-8);
+      padding: var(--sp-4) var(--sp-4) var(--sp-8);
     }
   }
 </style>

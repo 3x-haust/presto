@@ -1,10 +1,9 @@
 <script lang="ts">
-  import Icon from '../components/Icon.svelte';
   import Empty from '../components/Empty.svelte';
   import Segmented from '../components/Segmented.svelte';
   import { api } from '../lib/api';
   import { t, type Key } from '../lib/i18n';
-  import { app, toastError } from '../lib/state.svelte';
+  import { app } from '../lib/state.svelte';
   import { dayLabel, time } from '../lib/util';
   import type { ActivityEntry } from '../lib/types';
 
@@ -20,7 +19,7 @@
         all = r;
         loaded = true;
       })
-      .catch(toastError);
+      .catch(() => (loaded = true));
   });
 
   const days = $derived.by(() => {
@@ -64,21 +63,20 @@
   </header>
 
   {#if loaded && days.length === 0}
-    <Empty icon="clock" tone="muted" title={t('act.empty')} />
+    <Empty title={t('act.empty')} />
   {/if}
 
   {#each days as d (d.day)}
     <section>
       <p class="section-title">{d.day}</p>
-      <div class="card">
+      <div class="box">
         {#each d.list as a}
           <button class="row" onclick={() => open(a)}>
-            <span class="who" class:agent={a.by !== 'you'}><Icon name={a.by === 'you' ? 'user' : 'bot'} size={15} /></span>
             <span class="text">
-              <span class="line"><b>{a.by === 'you' ? t('act.you') : a.by}</b> · {action(a.action)} <span class="title">{a.title}</span></span>
-              {#if a.why}<span class="why">{t('act.why', { why: a.why })}</span>{/if}
+              <span class="title">{a.title}</span>
+              <span class="line">{[a.by === 'you' ? t('act.you') : a.by, action(a.action), a.why].filter(Boolean).join(' · ')}</span>
             </span>
-            <span class="faint when">{time(a.at)}</span>
+            <span class="when">{time(a.at)}</span>
           </button>
         {/each}
       </div>
@@ -90,13 +88,10 @@
   .pagewrap {
     flex: 1;
     overflow: auto;
-    padding: var(--h-titlebar) var(--sp-6) var(--sp-10);
-  }
-  :global(.page .pagebar) + .pagewrap {
-    padding-top: 0;
+    padding: var(--sp-6) var(--sp-6) var(--sp-10);
   }
   .pagewrap > * {
-    max-width: 640px;
+    max-width: 600px;
     margin-left: auto;
     margin-right: auto;
   }
@@ -105,74 +100,72 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
-    margin-bottom: var(--sp-5);
+    margin-bottom: var(--sp-6);
     flex-wrap: wrap;
   }
   h1 {
     font-size: var(--text-2xl);
     font-weight: var(--w-semibold);
-    letter-spacing: var(--tracking-tight);
+    line-height: var(--lh-tight);
   }
   section {
-    margin-bottom: var(--sp-5);
-    animation: rise var(--dur-slow) var(--ease-out) both;
+    margin-bottom: var(--sp-6);
   }
   .section-title {
-    margin: 0 0 6px var(--sp-1);
+    margin: 0 0 var(--sp-2) var(--sp-1);
   }
-  .card {
+  .box {
+    border-radius: var(--r-xl);
+    box-shadow: inset 0 0 0 1px var(--border);
     overflow: hidden;
   }
   .row {
+    position: relative;
     width: 100%;
+    min-height: 48px;
     display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 9px var(--sp-3);
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 7px var(--sp-4);
     border: 0;
     background: transparent;
     text-align: left;
     color: var(--fg);
   }
-  .row + .row {
+  .row + .row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-4);
+    right: 0;
     border-top: 1px solid var(--border);
   }
   .row:hover {
     background: var(--bg-hover);
-  }
-  .who {
-    flex: none;
-    display: flex;
-    padding-top: 1px;
-    color: var(--fg-3);
-  }
-  .who.agent {
-    color: var(--accent-text);
   }
   .text {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-  }
-  .line {
-    color: var(--fg-2);
-  }
-  .line b {
-    color: var(--fg);
-    font-weight: var(--w-semibold);
+    line-height: 1.3;
   }
   .title {
-    color: var(--fg);
     font-weight: var(--w-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .why {
-    font-size: var(--text-xs);
-    color: var(--fg-3);
+  .line {
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .when {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
+    color: var(--fg-2);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }

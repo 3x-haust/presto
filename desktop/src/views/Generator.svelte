@@ -14,25 +14,19 @@
   .pagewrap {
     flex: 1;
     overflow: auto;
-    padding: var(--h-titlebar) var(--sp-6) var(--sp-10);
-  }
-  :global(.page .pagebar) + .pagewrap {
-    padding-top: 0;
+    padding: var(--sp-6) var(--sp-6) var(--sp-10);
   }
   header,
   .body {
-    max-width: 560px;
+    max-width: 600px;
     margin: 0 auto;
   }
   header {
-    margin-bottom: var(--sp-5);
+    margin-bottom: var(--sp-6);
   }
   h1 {
     font-size: var(--text-2xl);
     font-weight: var(--w-semibold);
-    letter-spacing: var(--tracking-tight);
-  }
-  .body {
-    animation: rise var(--dur-slow) var(--ease-out);
+    line-height: var(--lh-tight);
   }
 </style>

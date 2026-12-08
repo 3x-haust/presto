@@ -42,7 +42,7 @@
   .sm button {
     height: 22px;
     padding: 0 var(--sp-2);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
   button:hover {
     color: var(--fg);
@@ -50,6 +50,8 @@
   .active {
     background: var(--bg-elev);
     color: var(--fg);
-    box-shadow: var(--shadow-sm);
+    box-shadow:
+      0 0 0 0.5px var(--border-strong),
+      0 1px 2px rgba(0, 0, 0, 0.06);
   }
 </style>

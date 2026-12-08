@@ -71,10 +71,6 @@
 </script>
 
 <Shell width={step === 2 ? 500 : 400}>
-  <div class="steps" aria-label={t('setup.step', { n: step })}>
-    {#each [1, 2, 3] as s}<span class:on={s <= step}></span>{/each}
-  </div>
-
   {#if step === 1}
     <div class="head">
       <Logo size={52} />
@@ -103,15 +99,13 @@
       <div class="sk-text">
         <span class="label">{t('setup.secretKey')}</span>
         <span class="mono selectable key">{made.secretKey}</span>
-        <span class="hint">{t('set.secretKeyHint')}</span>
       </div>
-      <button class="btn quiet icon" onclick={() => copyValue(made!.secretKey, true)} aria-label={t('common.copy')}><Icon name="copy" /></button>
+      <button class="btn quiet icon" onclick={() => copyValue(made!.secretKey, true, 'secret')} aria-label={t('common.copy')}><Icon name={app.copied === 'secret' ? 'check' : 'copy'} /></button>
     </div>
     <div class="kit">
       <button class="btn" class:saved={kitSaved} onclick={saveKit}>
-        <Icon name={kitSaved ? 'check' : 'download'} />{kitSaved ? t('setup.kitSaved') : t('setup.saveKit')}
+        {kitSaved ? t('setup.kitSaved') : t('setup.saveKit')}
       </button>
-      <span class="hint">{t('setup.kitHint')}</span>
     </div>
     <label class="check">
       <input type="checkbox" bind:checked={understood} />
@@ -124,28 +118,13 @@
       <h1>{t('setup.doneTitle')}</h1>
     </div>
     <div class="col">
-      <button class="btn primary lg block" onclick={() => finish('import')}><Icon name="download" />{t('setup.import')}</button>
+      <button class="btn primary lg block" onclick={() => finish('import')}>{t('setup.import')}</button>
       <button class="btn lg block" onclick={() => finish('empty')}>{t('setup.startEmpty')}</button>
     </div>
   {/if}
 </Shell>
 
 <style>
-  .steps {
-    display: flex;
-    gap: var(--sp-1);
-    justify-content: center;
-  }
-  .steps span {
-    width: 18px;
-    height: 3px;
-    border-radius: var(--r-full);
-    background: var(--border-strong);
-    transition: background var(--dur) var(--ease);
-  }
-  .steps span.on {
-    background: var(--accent);
-  }
   .head {
     display: flex;
     flex-direction: column;
@@ -197,9 +176,6 @@
     align-items: center;
     gap: var(--sp-3);
     flex-wrap: wrap;
-  }
-  .kit .hint {
-    margin: 0;
   }
   .saved {
     color: var(--accent-text);

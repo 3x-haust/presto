@@ -33,7 +33,7 @@
   }
 </script>
 
-<Modal title={t('exp.title')} icon="upload" {onclose} width={460}>
+<Modal title={t('exp.title')} {onclose} width={460}>
   <p>{t('exp.body')}</p>
   <div class="formats" role="radiogroup" aria-label={t('exp.format')}>
     {#each [['csv', t('exp.csv'), t('exp.csvHint')], ['json', t('exp.json'), t('exp.jsonHint')]] as [v, name, hint]}

@@ -123,7 +123,7 @@
 <div class="stage" class:fake={!inTauri}>
   <div class="panel">
     <div class="bar drag">
-      <Icon name="search" size={18} />
+      <Icon name="search" size={16} />
       <input
         bind:this={input}
         bind:value={q}
@@ -137,8 +137,7 @@
 
     {#if locked}
       <div class="locked">
-        <span class="lockbadge"><Icon name="lock" size={28} stroke={1.25} /></span>
-        <p>{t('quick.locked')}</p>
+        <p class="muted">{t('quick.locked')}</p>
         <button class="btn primary" onclick={() => api.showMain()}>{t('quick.openApp')}</button>
       </div>
     {:else if results.length === 0}
@@ -154,7 +153,7 @@
             onclick={() => main(item)}
             onkeydown={() => {}}
           >
-            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={32} fav={item.favorite} />
+            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={32} />
             <span class="text">
               <b>{item.title}</b>
               <span class="faint">{item.subtitle || typeName(item.type)}</span>
@@ -169,7 +168,7 @@
         {/each}
       </ul>
     {/if}
-    {#if note}<div class="note {note.tone}"><Icon name={note.tone === 'ok' ? 'check' : 'alert'} size={14} />{note.text}</div>
+    {#if note}<div class="note {note.tone}">{note.text}</div>
     {:else if !locked && sel}
       <div class="hints">
         <span><span class="kbd">↩</span>{fills ? t('detail.openFill') : sel.hasPassword ? t('quick.copyPassword') : t('quick.copyUser')}</span>
@@ -201,7 +200,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: var(--r-xl);
     background: var(--bg-elev);
     box-shadow: var(--shadow-lg);
     animation: pop var(--dur) var(--ease-out);
@@ -213,7 +212,7 @@
     gap: var(--sp-3);
     height: 52px;
     padding: 0 var(--sp-4);
-    color: var(--fg-3);
+    color: var(--fg-2);
     border-bottom: 1px solid var(--border);
   }
   .bar input {
@@ -222,7 +221,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     color: var(--fg);
     -webkit-app-region: no-drag;
   }
@@ -240,10 +239,10 @@
     --ring: var(--bg-elev);
     display: flex;
     align-items: center;
-    gap: 11px;
-    height: 50px;
-    padding: 0 10px;
-    border-radius: var(--r-lg);
+    gap: var(--sp-3);
+    height: 48px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-md);
   }
   li.on {
     --ring: var(--row-selected);
@@ -257,7 +256,7 @@
     line-height: 1.25;
   }
   .text b {
-    font-weight: var(--w-semibold);
+    font-weight: var(--w-medium);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -280,9 +279,8 @@
     height: 20px;
     margin-left: 2px;
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
     color: var(--fg-2);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
   .hints {
     flex: none;
@@ -293,7 +291,7 @@
     padding: 0 var(--sp-4);
     overflow: hidden;
     border-top: 1px solid var(--border);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--fg-2);
     white-space: nowrap;
   }
@@ -314,10 +312,6 @@
     gap: var(--sp-3);
     padding: var(--sp-8);
   }
-  .lockbadge {
-    display: flex;
-    color: var(--fg-3);
-  }
   .note {
     display: flex;
     align-items: center;
@@ -327,7 +321,7 @@
     border-top: 1px solid var(--border);
   }
   .note.ok {
-    color: var(--accent-text);
+    color: var(--fg);
   }
   .note.error {
     color: var(--danger);

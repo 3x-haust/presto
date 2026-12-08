@@ -4,37 +4,17 @@
   import Empty from '../components/Empty.svelte';
   import { api, failOf } from '../lib/api';
   import { errorText, t, type Key } from '../lib/i18n';
-  import { app, toastError } from '../lib/state.svelte';
+  import { app } from '../lib/state.svelte';
   import type { Finding, Problem } from '../lib/types';
 
   const ORDER: Problem[] = ['breached', 'weak', 'reused', 'expired', 'expiring', 'old', 'duplicate', 'no-site'];
-  const TONE: Record<Problem, string> = {
-    breached: 'danger',
-    weak: 'danger',
-    reused: 'danger',
-    expired: 'danger',
-    expiring: 'warn',
-    old: 'warn',
-    duplicate: 'warn',
-    'no-site': 'muted',
-  };
-  const ICON: Record<Problem, string> = {
-    breached: 'leak',
-    weak: 'key',
-    reused: 'copy',
-    expired: 'clock',
-    expiring: 'clock',
-    old: 'history',
-    duplicate: 'users',
-    'no-site': 'globe',
-  };
-
   let checked = $state(0);
   let findings = $state<Finding[]>([]);
   let breached = $state<Finding[] | null>(null);
   let leakBusy = $state(false);
   let leakError = $state('');
   let loaded = $state(false);
+  let loadError = $state('');
 
   $effect(() => {
     void app.revision;
@@ -45,7 +25,7 @@
         findings = r.findings;
         loaded = true;
       })
-      .catch(toastError);
+      .catch((e) => (loadError = errorText(failOf(e))));
   });
 
   async function leakCheck() {
@@ -89,292 +69,151 @@
 <div class="pagewrap">
   <header>
     <h1>{t('wt.title')}</h1>
+    {#if loaded && checked}
+      <p>{t('wt.checked', { n: checked })}{total ? ` · ${t('wt.fix')} ${total}` : ''}</p>
+    {/if}
   </header>
 
-  {#if loaded}
-    <div class="card summary">
-      <div class="big" class:clear={total === 0}>
-        <span class="num">{total}</span>
-        <span class="lbl">{t('wt.fix')}</span>
-        <span class="faint small">{t('wt.checked', { n: checked })}</span>
-      </div>
-      {#if groups.length}
-        <div class="cats">
-          {#each groups as g}
-            <a class="cat" href={`#wt-${g.problem}`}>
-              <span class="dot {TONE[g.problem]}"></span>
-              <span class="lbl">{t(`wt.${g.problem}` as Key)}</span>
-              <span class="count">{g.list.length}</span>
-            </a>
-          {/each}
-        </div>
-      {/if}
-    </div>
+  {#if loadError}
+    <p class="error-text">{loadError}</p>
+  {/if}
 
-    <div class="card leak">
-      <span class="badge"><Icon name="shieldAlert" size={20} /></span>
-      <div class="leaktext">
-        <b>{t('wt.leakTitle')}</b>
-        <p>{t('wt.leakBody')}</p>
-        {#if leakError}<p class="error-text">{leakError}</p>{/if}
-        {#if breached && breached.length === 0}<p class="okline"><Icon name="check" size={14} stroke={2.2} />{t('wt.leakNone')}</p>{/if}
+  {#if loaded}
+    {#if checked}
+      <div class="box leak">
+        <div class="leaktext">
+          <b>{t('wt.leakTitle')}</b>
+          {#if leakError}<p class="error-text">{leakError}</p>
+          {:else if breached && breached.length === 0}<p>{t('wt.leakNone')}</p>
+          {:else}<p>{t('wt.leakBody')}</p>{/if}
+        </div>
+        <button class="btn" disabled={leakBusy} onclick={leakCheck}>
+          {leakBusy ? t('common.working') : breached ? t('common.tryAgain') : t('wt.leakButton')}
+        </button>
       </div>
-      <button class="btn" disabled={leakBusy} onclick={leakCheck}>
-        {#if leakBusy}<span class="spinner"></span>{/if}{breached ? t('common.tryAgain') : t('wt.leakButton')}
-      </button>
-    </div>
+    {/if}
 
     {#if checked === 0}
-      <Empty icon="shield" tone="muted" title={t('list.empty')} />
+      <Empty title={t('list.empty')} />
     {:else if groups.length === 0}
-      <Empty icon="shieldCheck" tone="ok" title={t('wt.allClear')} />
+      <Empty title={t('wt.allClear')} />
     {:else}
       {#each groups as g (g.problem)}
         <section id={`wt-${g.problem}`}>
-          <div class="ghead">
-            <span class="gicon {TONE[g.problem]}"><Icon name={ICON[g.problem]} size={16} /></span>
-            <h2>{t(`wt.${g.problem}` as Key)} <em>{g.list.length}</em></h2>
-          </div>
-          <div class="card rows">
-            {#each g.list as f}
-              {#if f.items.length > 1}
-                <div class="cluster">
-                  {#each f.items as it}
-                    <button class="row" onclick={() => open(it.id)}>
-                      <ItemIcon type={it.type} title={it.title} sites={sitesOf(it.id)} size={28} />
-                      <span class="text"><b>{it.title}</b><span class="faint">{it.subtitle ?? ''}</span></span>
-                      <Icon name="chevronRight" size={14} />
-                    </button>
-                  {/each}
-                </div>
-              {:else}
-                {#each f.items as it}
-                  <button class="row" onclick={() => open(it.id)}>
-                    <ItemIcon type={it.type} title={it.title} sites={sitesOf(it.id)} size={28} />
-                    <span class="text"><b>{it.title}</b><span class="faint">{it.subtitle ?? ''}</span></span>
-                    <span class="faint small">{detailText(f)}</span>
-                    <Icon name="chevronRight" size={14} />
-                  </button>
-                {/each}
-              {/if}
-            {/each}
-          </div>
+          <h2>{t(`wt.${g.problem}` as Key)} <em>{g.list.length}</em></h2>
+          {#each g.list.filter((f) => f.items.length > 1) as f}
+            <div class="box">
+              {#each f.items as it}
+                {@render row(it, '')}
+              {/each}
+            </div>
+          {/each}
+          {#if g.list.some((f) => f.items.length === 1)}
+            <div class="box">
+              {#each g.list.filter((f) => f.items.length === 1) as f}
+                {@render row(f.items[0], detailText(f))}
+              {/each}
+            </div>
+          {/if}
         </section>
       {/each}
     {/if}
   {/if}
 </div>
 
+{#snippet row(it: Finding['items'][number], extra: string)}
+  <button class="row" onclick={() => open(it.id)}>
+    <ItemIcon type={it.type} title={it.title} sites={sitesOf(it.id)} size={28} />
+    <span class="text"><b>{it.title}</b><span>{it.subtitle ?? ''}</span></span>
+    {#if extra}<span class="extra">{extra}</span>{/if}
+    <Icon name="chevronRight" size={13} />
+  </button>
+{/snippet}
+
 <style>
   .pagewrap {
     flex: 1;
     overflow: auto;
-    padding: var(--h-titlebar) var(--sp-6) var(--sp-10);
-  }
-  :global(.page .pagebar) + .pagewrap {
-    padding-top: 0;
+    padding: var(--sp-6) var(--sp-6) var(--sp-10);
   }
   .pagewrap > * {
-    max-width: 640px;
+    max-width: 600px;
     margin-left: auto;
     margin-right: auto;
   }
   header {
-    margin-bottom: var(--sp-5);
+    margin-bottom: var(--sp-6);
   }
   h1 {
     font-size: var(--text-2xl);
     font-weight: var(--w-semibold);
-    letter-spacing: var(--tracking-tight);
+    line-height: var(--lh-tight);
   }
-  .summary {
-    display: flex;
-    margin-bottom: var(--sp-3);
-    overflow: hidden;
-  }
-  .big {
-    flex: none;
-    width: 168px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    padding: var(--sp-4);
-  }
-  .big .num {
-    color: var(--danger);
-  }
-  .big.clear .num {
-    color: var(--accent-text);
-  }
-  .cats {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    align-content: center;
-    padding: var(--sp-2);
-    border-left: 1px solid var(--border);
-  }
-  .cat {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    height: 30px;
-    padding: 0 var(--sp-2);
-    border-radius: var(--r-md);
-    color: var(--fg);
-    text-decoration: none;
-  }
-  .cat:hover {
-    background: var(--bg-hover);
-  }
-  .cat .lbl {
-    flex: 1;
-    min-width: 0;
-    color: var(--fg);
+  header p {
+    margin-top: var(--sp-1);
     font-size: var(--text-md);
+    color: var(--fg-2);
+  }
+  .box {
+    border-radius: var(--r-xl);
+    box-shadow: inset 0 0 0 1px var(--border);
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
-  .count {
-    color: var(--fg-2);
-    font-variant-numeric: tabular-nums;
-  }
-  .num {
-    font-size: var(--text-3xl);
-    font-weight: var(--w-semibold);
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-  }
-  .lbl {
-    font-size: var(--text-sm);
-    color: var(--fg-2);
-  }
-  .small {
-    font-size: var(--text-xs);
-  }
-  .cat .dot {
-    width: 6px;
-    height: 6px;
-  }
-  .dot.danger {
-    color: var(--danger);
-  }
-  .dot.warn {
-    color: var(--warn);
-  }
-  .dot.muted {
-    color: var(--fg-3);
+  .box + .box {
+    margin-top: var(--sp-2);
   }
   .leak {
     display: flex;
-    gap: var(--sp-3);
+    gap: var(--sp-4);
     align-items: center;
-    padding: var(--sp-3) var(--sp-4);
+    padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
     margin-bottom: var(--sp-6);
-  }
-  @media (max-width: 560px) {
-    .summary {
-      flex-direction: column;
-    }
-    .cats {
-      border-left: 0;
-      border-top: 1px solid var(--border);
-    }
-  }
-  .badge {
-    flex: none;
-    display: flex;
-    color: var(--fg-2);
   }
   .leaktext {
     flex: 1;
     min-width: 0;
   }
   .leaktext b {
-    font-weight: var(--w-semibold);
-    color: var(--fg);
-  }
-  .leaktext p {
-    margin-top: 1px;
-    font-size: var(--text-sm);
-    color: var(--fg-2);
-  }
-  .okline {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-1);
-    color: var(--accent-text) !important;
     font-weight: var(--w-medium);
   }
-  .spinner {
-    width: 12px;
-    height: 12px;
-    border: 2px solid var(--border-strong);
-    border-top-color: var(--fg-2);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
+  .leaktext p {
+    margin-top: 2px;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
   }
   section {
     margin-bottom: var(--sp-6);
   }
-  .ghead {
-    display: flex;
-    gap: var(--sp-2);
-    align-items: center;
-    margin-bottom: var(--sp-2);
-    padding: 0 var(--sp-1);
-  }
-  .gicon {
-    flex: none;
-    display: flex;
-  }
-  .gicon.danger {
-    color: var(--danger);
-  }
-  .gicon.warn {
-    color: var(--warn);
-  }
-  .gicon.muted {
-    color: var(--fg-3);
-  }
   h2 {
+    margin: 0 0 var(--sp-2) var(--sp-1);
     font-size: var(--text-md);
     font-weight: var(--w-semibold);
   }
   h2 em {
     font-style: normal;
     font-weight: var(--w-regular);
-    color: var(--fg-3);
-  }
-  .rows {
-    overflow: hidden;
-  }
-  .cluster + .cluster,
-  .rows > .row + .row,
-  .rows > .row + .cluster,
-  .rows > .cluster + .row,
-  .cluster > .row + .row {
-    border-top: 1px solid var(--border);
-  }
-  .cluster + .cluster,
-  .rows > .row + .cluster,
-  .rows > .cluster + .row {
-    border-top-color: var(--border-strong);
+    color: var(--fg-2);
   }
   .row {
+    position: relative;
     width: 100%;
-    min-height: 44px;
+    height: 48px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px var(--sp-3);
+    gap: var(--sp-3);
+    padding: 0 var(--sp-3);
     border: 0;
     background: transparent;
     color: var(--fg-3);
     text-align: left;
+  }
+  .row + .row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 52px;
+    right: 0;
+    border-top: 1px solid var(--border);
   }
   .row:hover {
     background: var(--bg-hover);
@@ -391,10 +230,14 @@
     color: var(--fg);
   }
   .text span {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--fg-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .extra {
+    font-size: var(--text-sm);
+    color: var(--fg-2);
   }
 </style>

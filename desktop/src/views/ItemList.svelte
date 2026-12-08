@@ -3,9 +3,9 @@
   import ItemIcon from '../components/ItemIcon.svelte';
   import Empty from '../components/Empty.svelte';
   import Menu, { type MenuEntry } from '../components/Menu.svelte';
-  import { KINDS, kind } from '../lib/kinds';
+  import { KINDS } from '../lib/kinds';
   import { t, typeName } from '../lib/i18n';
-  import { app, groupedItems, startOpen } from '../lib/state.svelte';
+  import { app, groupedItems } from '../lib/state.svelte';
 
   let { mode }: { mode: 'wide' | 'medium' | 'compact' } = $props();
 
@@ -59,9 +59,8 @@
 <section class="list">
   <div class="head">
     <button class="cat" class:open={menu === 'cat'} bind:this={catBtn} onclick={() => (menu = menu === 'cat' ? null : 'cat')} aria-haspopup="menu">
-      <Icon name={app.category ? kind(app.category).icon : 'grid'} size={15} />
       <span>{app.category ? typeName(app.category) : t('list.allCategories')}</span>
-      <Icon name="chevronDown" size={12} stroke={2} />
+      <Icon name="chevronDown" size={11} stroke={2.2} />
     </button>
     <button class="btn quiet icon sort" class:open={menu === 'sort'} bind:this={sortBtn} onclick={() => (menu = menu === 'sort' ? null : 'sort')} title={t('list.sortBy')} aria-label={t('list.sortBy')} aria-haspopup="menu">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14M3.5 15.5 7 19l3.5-3.5M13 7h8M13 12h6M13 17h4" /></svg>
@@ -70,11 +69,9 @@
 
   <div class="rows" role="listbox" aria-label={t('nav.all')}>
     {#if app.items.length === 0}
-      <Empty icon="key" title={t('list.empty')}>
-        {#if !startOpen()}
-          <button class="btn primary" onclick={() => (app.sheet = { name: 'import' })}><Icon name="download" />{t('set.import')}</button>
-        {/if}
-        <button class="btn" onclick={() => (app.sheet = { name: 'new-item' })}><Icon name="plus" />{t('nav.newItem')}</button>
+      <Empty title={t('list.empty')}>
+        <button class="btn" onclick={() => (app.sheet = { name: 'import' })}>{t('set.import')}</button>
+        <button class="btn primary" onclick={() => (app.sheet = { name: 'new-item' })}>{t('nav.newItem')}</button>
       </Empty>
     {:else if total === 0}
       {#if app.query}
@@ -84,7 +81,7 @@
       {/if}
     {:else}
       {#each groups as g (g.key)}
-        <h3 class="group"><span>{g.title}</span><em>{g.items.length}</em></h3>
+        {#if g.title}<h3 class="group">{g.title}</h3>{/if}
         {#each g.items as item (item.id)}
           <button
             class="row"
@@ -94,7 +91,7 @@
             aria-selected={app.selected === item.id}
             onclick={() => select(item.id)}
           >
-            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={32} fav={item.favorite} />
+            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={32} />
             <span class="text">
               <span class="title">{item.title}</span>
               <span class="subtitle">{item.subtitle || typeName(item.type)}</span>
@@ -103,7 +100,7 @@
         {/each}
       {/each}
     {/if}
-    {#if app.unreadable}<p class="unreadable"><Icon name="alert" size={14} />{t('list.unreadable', { n: app.unreadable })}</p>{/if}
+    {#if app.unreadable}<p class="unreadable">{t('list.unreadable', { n: app.unreadable })}</p>{/if}
   </div>
 </section>
 
@@ -116,34 +113,33 @@
 
 <style>
   .list {
+    flex: 1;
     min-width: 0;
-    height: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    background: var(--bg-list);
-    border-right: 1px solid var(--border);
   }
   .head {
     flex: none;
-    height: var(--h-bar);
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-2);
-    padding: 0 var(--sp-2) 0 var(--sp-3);
+    padding: 0 var(--sp-2) 0 var(--sp-2);
   }
   .cat {
     min-width: 0;
-    height: 28px;
+    height: 24px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 0 8px 0 7px;
+    gap: 4px;
+    padding: 0 6px 0 var(--sp-2);
     border: 0;
     border-radius: var(--r-md);
     background: transparent;
-    color: var(--fg);
-    font-size: var(--text-md);
+    color: var(--fg-2);
+    font-size: var(--text-sm);
     font-weight: var(--w-medium);
     white-space: nowrap;
   }
@@ -153,13 +149,15 @@
   }
   .cat :global(svg) {
     flex: none;
-    color: var(--fg-2);
   }
   .cat:hover,
   .cat.open {
     background: var(--bg-hover);
+    color: var(--fg);
   }
   .sort {
+    width: 24px;
+    height: 24px;
     color: var(--fg-2);
   }
   .sort.open {
@@ -171,51 +169,31 @@
     padding: 0 var(--sp-2) var(--sp-3);
   }
   .group {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
     margin: 0;
-    padding: 14px 10px 6px;
-    font-size: var(--text-xs);
+    padding: var(--sp-3) var(--sp-2) var(--sp-1);
+    font-size: var(--text-sm);
     font-weight: var(--w-semibold);
     color: var(--fg-2);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
   }
   .group:first-child {
-    padding-top: 4px;
-  }
-  .group span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .group em {
-    font-style: normal;
-    font-weight: var(--w-regular);
-    color: var(--fg-3);
-    font-variant-numeric: tabular-nums;
+    padding-top: var(--sp-1);
   }
   .row {
-    --ring: var(--bg-list);
     width: 100%;
     height: var(--size-row);
     display: flex;
     align-items: center;
-    gap: 11px;
-    padding: 0 10px;
+    gap: var(--sp-3);
+    padding: 0 var(--sp-2);
     border: 0;
-    border-radius: var(--r-lg);
+    border-radius: var(--r-md);
     background: transparent;
     text-align: left;
-    transition: background var(--dur-fast) var(--ease);
   }
   .row:hover {
-    --ring: color-mix(in srgb, var(--bg-list) 95.5%, var(--fg));
     background: var(--bg-hover);
   }
   .row.on {
-    --ring: var(--row-selected);
     background: var(--row-selected);
   }
   .text {
@@ -234,7 +212,7 @@
   }
   .title {
     font-size: var(--text-md);
-    font-weight: var(--w-semibold);
+    font-weight: var(--w-medium);
     color: var(--fg);
   }
   .subtitle {
@@ -242,11 +220,8 @@
     color: var(--fg-2);
   }
   .unreadable {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-1);
     padding: var(--sp-2);
     font-size: var(--text-sm);
-    color: var(--warn);
+    color: var(--fg-2);
   }
 </style>

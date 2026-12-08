@@ -116,6 +116,11 @@
 <div class="bar drag">
   <button class="btn quiet" onclick={cancel}>{t('common.cancel')}</button>
   <span class="spacer"></span>
+  {#if d}
+    <button type="button" class="btn quiet icon" class:fav={d.favorite} onclick={() => (d!.favorite = !d!.favorite)} title={t('detail.favorite')} aria-label={t('detail.favorite')} aria-pressed={d.favorite}>
+      <Icon name={d.favorite ? 'starFill' : 'star'} />
+    </button>
+  {/if}
   <button class="btn primary" onclick={save} disabled={busy || !d} title={`${t('common.save')} (${mod}S)`}>{t('common.save')}</button>
 </div>
 
@@ -123,7 +128,7 @@
   {#if d}
     <form class="editor" onsubmit={(e) => (e.preventDefault(), save())}>
       <div class="hero">
-        <ItemIcon type={d.type} title={d.title} sites={d.sites} size={64} />
+        <ItemIcon type={d.type} title={d.title} sites={d.sites} size={56} />
         <div class="titlebox">
           <input
             bind:this={titleEl}
@@ -136,9 +141,7 @@
           <span class="faint">{typeName(d.type)}</span>
           {#if errors.title}<span class="error-text">{errors.title}</span>{/if}
         </div>
-        <button type="button" class="btn quiet icon" class:fav={d.favorite} onclick={() => (d!.favorite = !d!.favorite)} aria-label={t('detail.favorite')}>
-          <Icon name={d.favorite ? 'starFill' : 'star'} />
-        </button>
+
       </div>
 
       <div class="card group">
@@ -258,7 +261,7 @@
       </div>
 
       <div class="block">
-        <span class="label"><Icon name="bot" size={14} />{t('detail.agent')}</span>
+        <span class="label">{t('detail.agent')}</span>
         <Segmented
           size="sm"
           options={(['always', 'unlocked', 'never'] as const).map((v) => ({
@@ -278,18 +281,18 @@
 <style>
   .bar {
     flex: none;
-    height: var(--h-bar);
+    height: var(--h-titlebar);
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    padding: 0 var(--sp-3);
+    padding: 0 var(--sp-3) 0 var(--sp-2);
+    border-bottom: 1px solid var(--border);
   }
   :global(.inset.compact) .bar {
-    padding-left: 84px;
+    padding-left: 80px;
   }
   .bar :global(.btn) {
     -webkit-app-region: no-drag;
-    height: 28px;
   }
   .spacer {
     flex: 1;
@@ -297,21 +300,20 @@
   .scroll {
     flex: 1;
     overflow: auto;
-    padding: var(--sp-2) var(--sp-8) var(--sp-10);
+    padding: var(--sp-6) var(--sp-8) var(--sp-10);
   }
   .editor {
-    max-width: 640px;
+    max-width: 600px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-    animation: rise var(--dur) var(--ease-out);
   }
   .hero {
     display: flex;
     align-items: center;
-    gap: var(--sp-5);
-    padding: var(--sp-2) 0 var(--sp-1) var(--sp-1);
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-2);
   }
   .titlebox {
     flex: 1;
@@ -326,8 +328,8 @@
     outline: 0;
     background: transparent;
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
-    letter-spacing: var(--tracking-tight);
+    font-weight: var(--w-semibold);
+    line-height: var(--lh-tight);
     color: var(--fg);
   }
   .title:focus-visible {
@@ -339,8 +341,9 @@
   .title.invalid::placeholder {
     color: var(--danger);
   }
-  .fav {
-    color: var(--star);
+  .fav,
+  .fav:hover {
+    color: var(--fg);
   }
   .group {
     overflow: visible;

@@ -4,7 +4,7 @@
   import PasswordInput from '../../components/PasswordInput.svelte';
   import { api, failOf } from '../../lib/api';
   import { errorText, t } from '../../lib/i18n';
-  import { copyValue } from '../../lib/state.svelte';
+  import { app, copyValue } from '../../lib/state.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
   let pw = $state('');
@@ -21,11 +21,11 @@
   }
 </script>
 
-<Modal title={t('sk.title')} icon="key" {onclose} width={420}>
+<Modal title={t('sk.title')} {onclose} width={420}>
   {#if key}
     <div class="key">
       <span class="mono selectable">{key}</span>
-      <button class="btn quiet icon" onclick={() => copyValue(key, true)} aria-label={t('common.copy')}><Icon name="copy" /></button>
+      <button class="btn quiet icon" onclick={() => copyValue(key, true, 'secret')} aria-label={t('common.copy')}><Icon name={app.copied === 'secret' ? 'check' : 'copy'} /></button>
     </div>
     <p>{t('set.secretKeyHint')}</p>
   {:else}

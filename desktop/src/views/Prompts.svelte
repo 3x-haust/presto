@@ -1,6 +1,5 @@
 <script lang="ts">
   import Modal from '../components/Modal.svelte';
-  import Icon from '../components/Icon.svelte';
   import ItemIcon from '../components/ItemIcon.svelte';
   import { api } from '../lib/api';
   import { t } from '../lib/i18n';
@@ -34,47 +33,47 @@
 {#if p}
   {#key p.prompt}
     {#if p.kind === 'agent-ask'}
-      <Modal title={t('ask.agentTitle', { agent: p.agent })} icon="bot" onclose={() => answer(false)} width={420}>
-        <div class="item card">
+      <Modal title={t('ask.agentTitle', { agent: p.agent })} onclose={() => answer(false)} width={400}>
+        <div class="item">
           <ItemIcon type="login" title={p.title} sites={app.items.find((x) => x.id === p.item)?.sites ?? []} size={32} />
-          <b>{p.title}</b>
+          <div class="text">
+            <b>{p.title}</b>
+            {#if p.why}<span>{p.why}</span>{/if}
+          </div>
         </div>
         <p>{t('ask.agentBody', { agent: p.agent, title: p.title })}</p>
-        {#if p.why}
-          <div class="why"><span class="label">{t('ask.why')}</span><p>{p.why}</p></div>
-        {/if}
-        <p class="timer faint">{t('ask.expires', { n: left })}</p>
         {#snippet footer()}
+          <span class="timer">{t('ask.expires', { n: left })}</span>
           <button class="btn" onclick={() => answer(false)}>{t('common.deny')}</button>
           <button class="btn primary" onclick={() => answer(true)}>{t('common.allow')}</button>
         {/snippet}
       </Modal>
     {:else if p.kind === 'save-ask'}
-      <Modal title={p.update ? t('ask.updateTitle') : t('ask.saveTitle')} icon={p.update ? 'refresh' : 'key'} onclose={() => answer(false)} width={400}>
-        <div class="item card">
+      <Modal title={p.update ? t('ask.updateTitle') : t('ask.saveTitle')} onclose={() => answer(false)} width={400}>
+        <div class="item">
           <ItemIcon type="login" title={p.title || siteHost(p.url)} sites={[p.url]} size={32} />
           <div class="text">
             <b>{p.title || siteHost(p.url)}</b>
-            <span class="faint">{p.username}</span>
+            <span>{p.username}</span>
           </div>
         </div>
-        <p class="timer faint">{t('ask.expires', { n: left })}</p>
         {#snippet footer()}
+          <span class="timer">{t('ask.expires', { n: left })}</span>
           <button class="btn" onclick={() => answer(false)}>{t('common.notNow')}</button>
           <button class="btn primary" onclick={() => answer(true)}>{t('common.save')}</button>
         {/snippet}
       </Modal>
     {:else if p.kind === 'passkey-ask'}
-      <Modal title={p.create ? t('ask.passkeyCreate') : t('ask.passkeyUse')} icon="passkey" onclose={() => answer(false)} width={400}>
-        <div class="item card">
-          <span class="pk"><Icon name="passkey" size={20} /></span>
+      <Modal title={p.create ? t('ask.passkeyCreate') : t('ask.passkeyUse')} onclose={() => answer(false)} width={400}>
+        <div class="item">
+          <ItemIcon type="login" title={p.title || p.rpId} sites={[`https://${p.rpId}`]} size={32} />
           <div class="text">
             <b>{p.title || p.rpId}</b>
-            <span class="faint">{p.userName}</span>
+            <span>{p.userName}</span>
           </div>
         </div>
-        <p class="timer faint">{t('ask.expires', { n: left })}</p>
         {#snippet footer()}
+          <span class="timer">{t('ask.expires', { n: left })}</span>
           <button class="btn" onclick={() => answer(false)}>{t('common.cancel')}</button>
           <button class="btn primary" onclick={() => answer(true)}>{p.create ? t('common.save') : t('common.allow')}</button>
         {/snippet}
@@ -88,36 +87,26 @@
     display: flex;
     align-items: center;
     gap: var(--sp-3);
-    padding: var(--sp-3);
-  }
-  .item b {
-    color: var(--fg);
   }
   .text {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    line-height: 1.3;
   }
-  .pk {
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    color: var(--fg-2);
-  }
-  .why {
-    padding: var(--sp-3) var(--sp-4);
-    border-radius: var(--r-xl);
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-  .why .label {
-    margin: 0 0 2px;
-  }
-  .why p {
+  .text b {
+    font-weight: var(--w-medium);
     color: var(--fg);
   }
+  .text span {
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+  }
   .timer {
-    font-size: var(--text-xs);
+    flex: 1;
+    align-self: center;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
 </style>

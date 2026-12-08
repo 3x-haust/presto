@@ -47,6 +47,7 @@ export const app = $state({
   compactPane: 'list' as 'nav' | 'list' | 'detail',
   revision: 0,
   clip: null as { until: number; seconds: number } | null,
+  copied: null as string | null,
   findings: [] as Finding[],
   browser: null as boolean | null,
   sidebarHidden: remembered('sidebarHidden', false),
@@ -77,15 +78,11 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function toast(text: string, tone: 'ok' | 'error' | 'info' = 'ok', extra: { sub?: string; seconds?: number } = {}) {
   clearTimeout(toastTimer);
   app.toast = { text, tone, id: Date.now(), ...extra };
-  toastTimer = setTimeout(() => (app.toast = null), extra.seconds ? 3600 : 2600);
+  toastTimer = setTimeout(() => (app.toast = null), 2600);
 }
 
-function copied(label: string | null, clearsIn: number | null) {
-  const text = label ? t('copy.done', { label }) : t('common.copied');
-  if (clearsIn) {
-    app.clip = { until: Date.now() + clearsIn * 1000, seconds: clearsIn };
-    toast(text, 'ok', { sub: t('copy.clears', { n: clearsIn }), seconds: clearsIn });
-  } else toast(text);
+function copied(_label: string | null, clearsIn: number | null) {
+  if (clearsIn) app.clip = { until: Date.now() + clearsIn * 1000, seconds: clearsIn };
 }
 
 const recent = new Map<string, number>();
@@ -179,10 +176,15 @@ export async function copyField(id: string, field: string) {
   }
 }
 
-export async function copyValue(value: string, secret: boolean) {
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+export async function copyValue(value: string, secret: boolean, key = 'value') {
   try {
     const r = await api.copyText(value, secret);
     copied(null, r.clearsIn);
+    clearTimeout(copiedTimer);
+    app.copied = key;
+    copiedTimer = setTimeout(() => (app.copied = null), 1500);
   } catch (e) {
     toastError(e);
   }
@@ -273,35 +275,10 @@ export function groupedItems(): Group[] {
     }
     return groups;
   }
-  const f = app.filter;
-  const whole =
-    app.query.trim() ? t('list.results') : f.kind === 'favorites' ? t('nav.favorites') : f.kind === 'folder' || f.kind === 'tag' ? f.name : t('nav.all');
-  if (app.query.trim() || f.kind === 'favorites') return [{ key: 'all', title: whole, items: list }];
-  const fav = list.filter((i) => i.favorite);
-  const rest = list.filter((i) => !i.favorite);
-  if (!fav.length || !rest.length) return [{ key: 'all', title: whole, items: list }];
-  return [
-    { key: 'fav', title: t('nav.favorites'), items: fav },
-    { key: 'all', title: whole, items: rest },
-  ];
+  return [{ key: 'all', title: '', items: list }];
 }
 
 export function visibleItems(): Overview[] {
   return groupedItems().flatMap((g) => g.items);
 }
 
-export type StartStep = { key: 'import' | 'ext' | 'touch'; done: boolean };
-
-export function startSteps(): StartStep[] {
-  const bio = app.status?.biometric;
-  const steps: StartStep[] = [
-    { key: 'import', done: app.items.length > 0 },
-    { key: 'ext', done: app.browser === true },
-  ];
-  if (bio?.available) steps.push({ key: 'touch', done: !!bio.enabled });
-  return steps;
-}
-
-export function startOpen(): boolean {
-  return !app.startHidden && startSteps().some((s) => !s.done);
-}

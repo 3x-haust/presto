@@ -179,11 +179,13 @@
   {/if}
 
   <div class="right">
-    <Toolbar {mode} sideButton={mode !== 'wide' || sideHidden} />
     {#if itemsPage}
       <div class="body">
         {#if mode !== 'compact' || app.compactPane !== 'detail'}
-          <ItemList {mode} />
+          <div class="listcol">
+            <Toolbar {mode} sideButton={mode !== 'wide' || sideHidden} />
+            <ItemList {mode} />
+          </div>
         {/if}
         {#if mode !== 'compact' || app.compactPane === 'detail'}
           <section class="detail">
@@ -197,6 +199,7 @@
       </div>
     {:else}
       <section class="page">
+        <Toolbar {mode} sideButton={mode !== 'wide' || sideHidden} bare />
         {#if app.page.kind === 'watchtower'}<Watchtower />
         {:else if app.page.kind === 'activity'}<Activity />
         {:else if app.page.kind === 'generator'}<Generator />
@@ -246,6 +249,17 @@
   .compact .body {
     grid-template-columns: minmax(0, 1fr);
   }
+  .listcol {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-list);
+    border-right: 1px solid var(--border);
+  }
+  .compact .listcol {
+    border-right: 0;
+  }
   .detail,
   .page {
     min-width: 0;
@@ -259,10 +273,7 @@
   .page {
     flex: 1;
   }
-  .page > :global(.pagewrap),
-  .page > :global(.wrap) {
-    padding-top: var(--sp-6);
-  }
+
   .lights {
     position: fixed;
     top: 16px;

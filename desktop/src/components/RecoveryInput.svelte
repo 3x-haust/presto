@@ -45,7 +45,7 @@
   ></textarea>
   <div class="row">
     <button class="btn" type="button" onclick={openFile}>
-      <Icon name="file" />{mode === 'pieces' ? t('forgot.openPiece') : t('forgot.openKit')}
+      {mode === 'pieces' ? t('forgot.openPiece') : t('forgot.openKit')}
     </button>
     <span class="count faint">
       {#if mode === 'pieces'}{t('forgot.piecesCount', { n: pieceCount })}{:else}{wordCount} / 12{/if}

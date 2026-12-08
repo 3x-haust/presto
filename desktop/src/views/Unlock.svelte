@@ -206,7 +206,7 @@
     {#if newSecret}
       <div class="card sk">
         <p>{t('forgot.newSecretKey')}</p>
-        <div class="skrow"><span class="mono selectable">{newSecret}</span><button class="btn quiet icon" onclick={() => copyValue(newSecret!, true)}><Icon name="copy" /></button></div>
+        <div class="skrow"><span class="mono selectable">{newSecret}</span><button class="btn quiet icon" onclick={() => copyValue(newSecret!, true, 'secret')} aria-label={t('common.copy')}><Icon name={app.copied === 'secret' ? 'check' : 'copy'} /></button></div>
       </div>
     {/if}
     <button class="btn primary lg block" onclick={refreshAll}>{t('common.done')}</button>

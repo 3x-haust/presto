@@ -34,7 +34,7 @@
   }
 </script>
 
-<Modal title={t('recv.title')} icon="download" {onclose} width={420}>
+<Modal title={t('recv.title')} {onclose} width={420}>
   {#if info}
     <div class="item card">
       <ItemIcon type={info.type} title={info.title} size={40} />

@@ -116,15 +116,12 @@
         onmouseleave={() => (active = -1)}
         onclick={() => choose(i)}
       >
-        <span class="mark">
-          {#if x.icon}<Icon name={x.icon} size={15} />{:else if x.checked}<Icon name="check" size={13} stroke={2} />{/if}
-        </span>
+        <span class="mark">{#if x.checked}<Icon name="check" size={12} stroke={2.2} />{/if}</span>
         <span class="text">
           <span class="name">{x.label}{#if x.tag}<em>{x.tag}</em>{/if}</span>
           {#if x.sub}<span class="sub">{x.sub}</span>{/if}
         </span>
         {#if x.kbd}<span class="keys">{x.kbd}</span>{/if}
-        {#if x.icon && x.checked !== undefined}<span class="tick">{#if x.checked}<Icon name="check" size={13} stroke={2} />{/if}</span>{/if}
       </button>
     {/if}
   {/each}
@@ -136,8 +133,8 @@
     z-index: 90;
     min-width: 200px;
     max-width: 340px;
-    padding: 5px;
-    border-radius: var(--r-lg);
+    padding: var(--sp-1);
+    border-radius: var(--r-md);
     background: var(--bg-elev);
     box-shadow: var(--shadow-md);
     outline: none;
@@ -159,9 +156,9 @@
     align-items: center;
     gap: 6px;
     min-height: 24px;
-    padding: 3px 10px 3px 4px;
+    padding: 3px var(--sp-3) 3px var(--sp-1);
     border: 0;
-    border-radius: var(--r-sm);
+    border-radius: 4px;
     background: transparent;
     color: var(--fg);
     font-size: var(--text-md);
@@ -188,17 +185,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--fg-2);
-  }
-  .item[aria-checked='true'] .mark:not(:has(+ .text ~ .tick)) {
-    color: var(--accent-text);
-  }
-  .tick {
-    flex: none;
-    width: 14px;
-    margin-left: var(--sp-2);
-    display: flex;
-    color: var(--accent-text);
+    color: var(--fg);
   }
   .text {
     flex: 1;
@@ -220,7 +207,7 @@
     color: var(--fg-3);
   }
   .sub {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--fg-2);
     line-height: 1.35;
     white-space: normal;
@@ -229,13 +216,12 @@
   .keys {
     flex: none;
     margin-left: var(--sp-4);
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     color: var(--fg-3);
-    letter-spacing: 0.04em;
   }
   .sep {
     height: 1px;
-    margin: 5px 6px;
+    margin: var(--sp-1) var(--sp-2);
     background: var(--border);
   }
 </style>

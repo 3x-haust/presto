@@ -9,8 +9,6 @@
     onclose,
     children,
     footer,
-    icon,
-    tone = 'accent',
     dismissable = true,
   }: {
     title?: string;
@@ -38,11 +36,8 @@
     {#if dismissable && onclose}
       <button class="btn quiet icon close" onclick={onclose} aria-label={t('common.close')}><Icon name="x" /></button>
     {/if}
-    {#if icon || title}
-      <header>
-        {#if icon}<span class="badge tone-{tone}"><Icon name={icon} size={28} stroke={1.25} /></span>{/if}
-        {#if title}<h2>{title}</h2>{/if}
-      </header>
+    {#if title}
+      <header><h2>{title}</h2></header>
     {/if}
     <div class="body">{@render children()}</div>
     {#if footer}<footer>{@render footer()}</footer>{/if}
@@ -65,44 +60,25 @@
     width: min(var(--w), 100%);
     max-height: calc(100vh - 2 * var(--sp-6));
     overflow: auto;
-    padding: var(--sp-5);
-    border-radius: var(--r-2xl);
+    padding: var(--sp-6);
+    border-radius: var(--r-xl);
     background: var(--bg-elev);
     box-shadow: var(--shadow-lg);
     animation: pop var(--dur-slow) var(--ease-out);
   }
   .close {
     position: absolute;
-    top: var(--sp-3);
-    right: var(--sp-3);
+    top: var(--sp-4);
+    right: var(--sp-4);
   }
   header {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-    margin-bottom: var(--sp-2);
+    margin-bottom: var(--sp-3);
     padding-right: var(--sp-6);
   }
   h2 {
     font-size: var(--text-lg);
     font-weight: var(--w-semibold);
-    letter-spacing: var(--tracking-tight);
-    line-height: var(--lh-tight);
-  }
-  .badge {
-    display: flex;
-  }
-  .tone-accent {
-    color: var(--fg-2);
-  }
-  .tone-danger {
-    color: var(--danger);
-  }
-  .tone-ok {
-    color: var(--accent-text);
-  }
-  .tone-warn {
-    color: var(--warn);
+    line-height: 22px;
   }
   .body {
     display: flex;
@@ -114,7 +90,7 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--sp-2);
-    margin-top: var(--sp-5);
+    margin-top: var(--sp-6);
     flex-wrap: wrap;
   }
 </style>

@@ -62,7 +62,6 @@
 
 <Modal
   title={step === 'password' ? t('nrk.title') : step === 'keep' ? t('nrk.keepTitle') : t('nrk.checkTitle')}
-  icon={step === 'password' ? 'shield' : undefined}
   onclose={cancel}
   width={step === 'keep' ? 520 : 420}
 >
@@ -72,7 +71,7 @@
   {:else if step === 'keep' && data}
     <p>{t('nrk.keepBody')}</p>
     <WordGrid words={data.words} />
-    <div><button class="btn" onclick={save}><Icon name={saved ? 'check' : 'download'} />{saved ? t('setup.kitSaved') : t('setup.saveKit')}</button></div>
+    <div><button class="btn" onclick={save}>{saved ? t('setup.kitSaved') : t('setup.saveKit')}</button></div>
   {:else if data}
     <p>{t('nrk.checkBody')}</p>
     {#each data.picks as p, i}

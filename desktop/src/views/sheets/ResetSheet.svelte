@@ -26,9 +26,9 @@
   }
 </script>
 
-<Modal title={t('reset.title')} icon="alert" tone="danger" {onclose} width={460}>
+<Modal title={t('reset.title')} {onclose} width={460}>
   <p>{t('reset.body')}</p>
-  <p class="note"><Icon name="info" size={15} />{t('reset.checkOthers')}</p>
+  <p class="note">{t('reset.checkOthers')}</p>
   <div>
     <p class="strong">{t('reset.will')}</p>
     <ul>
@@ -49,15 +49,7 @@
 
 <style>
   .note {
-    display: flex;
-    gap: var(--sp-2);
-    padding: var(--sp-3);
-    border-radius: var(--r-md);
-    background: var(--bg-group);
-    color: var(--fg-2);
-  }
-  .note :global(svg) {
-    margin-top: 2px;
+    color: var(--fg);
   }
   .strong {
     color: var(--fg);

@@ -27,7 +27,7 @@
   }
 </script>
 
-<Modal title={t('bio.offerTitle')} icon="fingerprint" onclose={later} width={380}>
+<Modal title={t('bio.offerTitle')} onclose={later} width={380}>
   {#if error}<p class="error-text">{error}</p>{/if}
   {#snippet footer()}
     <button class="btn" onclick={later}>{t('common.notNow')}</button>

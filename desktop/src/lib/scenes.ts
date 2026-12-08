@@ -132,7 +132,7 @@ export async function play(scene: string) {
     case 'agent-menu':
       app.selected = first;
       await wait(200);
-      await click('.pickrow');
+      await click('.field.pick');
       break;
     case 'more-menu':
       app.selected = first;
@@ -184,11 +184,6 @@ export async function play(scene: string) {
     case 'recent':
       app.sort = 'recent';
       app.selected = first;
-      break;
-    case 'vault-menu':
-      app.selected = first;
-      await wait(150);
-      await click('.sidebar .vault');
       break;
     case 'settings-security':
       app.page = { kind: 'settings', section: 'security' };

@@ -137,6 +137,7 @@ const en = {
 
   'detail.pick': 'No item selected',
   'detail.websites': 'Websites',
+  'detail.website': 'Website',
   'detail.oneTime': 'One-time code',
   'detail.notes': 'Notes',
   'detail.tags': 'Tags',
@@ -214,6 +215,7 @@ const en = {
   'gen.password': 'Password',
   'gen.passphrase': 'Passphrase',
   'gen.length': 'Length',
+  'gen.kind': 'Type',
   'gen.upper': 'A–Z',
   'gen.lower': 'a–z',
   'gen.digits': '0–9',
@@ -645,6 +647,7 @@ const ko: Dict = {
 
   'detail.pick': '선택된 항목 없음',
   'detail.websites': '웹사이트',
+  'detail.website': '웹사이트',
   'detail.oneTime': '일회용 코드',
   'detail.notes': '메모',
   'detail.tags': '태그',
@@ -722,6 +725,7 @@ const ko: Dict = {
   'gen.password': '비밀번호',
   'gen.passphrase': '암호 문구',
   'gen.length': '길이',
+  'gen.kind': '종류',
   'gen.upper': 'A–Z',
   'gen.lower': 'a–z',
   'gen.digits': '0–9',

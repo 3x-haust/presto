@@ -40,7 +40,10 @@
     transition: transform var(--dur) var(--ease);
   }
   .on {
-    background: var(--accent);
+    background: var(--fg);
+  }
+  .on span {
+    background: var(--bg);
   }
   .on span {
     transform: translateX(14px);

@@ -47,7 +47,7 @@
   }
 </script>
 
-<Modal title={t('share.title', { title })} icon="share" {onclose} width={480}>
+<Modal title={t('share.title', { title })} {onclose} width={480}>
   <p>{t('share.body')}</p>
   <div>
     <label class="label" for="sh-key">{t('share.key')}</label>
