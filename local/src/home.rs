@@ -159,12 +159,12 @@ impl Home {
             Default::default()
         };
         write_private(&path, vault.doc().to_json().as_bytes())?;
-        if let Some(root) = &self.device.sync {
-            if let Err(e) = sync::push(vault, root, |p, b| {
+        if let Some(root) = &self.device.sync
+            && let Err(e) = sync::push(vault, root, |p, b| {
                 write_private(p, b).map_err(|e| std::io::Error::other(e.to_string()))
-            }) {
-                eprintln!("presto: saved here, but could not write to the sync folder: {e}");
-            }
+            })
+        {
+            eprintln!("presto: saved here, but could not write to the sync folder: {e}");
         }
         Ok(report)
     }
@@ -253,10 +253,10 @@ impl Home {
         match self.session(&doc)? {
             Some((vk, _)) => match Vault::with_key(doc.clone(), vk, &self.device.device_id) {
                 Ok(mut v) => {
-                    if self.device.sync.is_some() {
-                        if let Err(e) = self.sync_now(&mut v) {
-                            eprintln!("presto: could not sync: {e:#}");
-                        }
+                    if self.device.sync.is_some()
+                        && let Err(e) = self.sync_now(&mut v)
+                    {
+                        eprintln!("presto: could not sync: {e:#}");
                     }
                     Ok(v)
                 }

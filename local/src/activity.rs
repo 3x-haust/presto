@@ -49,14 +49,21 @@ pub fn read(home: &Home) -> Result<Vec<Entry>> {
     Ok(out)
 }
 
-pub fn note(home: &Home, item: &str, title: &str, action: &str, why: Option<&str>) -> Result<()> {
+pub fn note(
+    home: &Home,
+    by: &str,
+    item: &str,
+    title: &str,
+    action: &str,
+    why: Option<&str>,
+) -> Result<()> {
     let mut all = read(home)?;
     all.push(Entry {
         at: now_ms(),
         item: item.to_owned(),
         title: title.to_owned(),
         action: action.to_owned(),
-        by: crate::ask::who(),
+        by: by.to_owned(),
         why: why.map(str::to_owned),
     });
     let start = all.len().saturating_sub(KEPT);

@@ -83,10 +83,10 @@ pub fn pull(vault: &mut Vault, root: &Path) -> SyncReport {
     for (name, doc) in device_docs(root, &vid) {
         report.devices += 1;
         if name == mine {
-            if let Ok(d) = doc {
-                if let Ok(r) = vault.merge(&d) {
-                    add(&mut report.merged, r);
-                }
+            if let Ok(d) = doc
+                && let Ok(r) = vault.merge(&d)
+            {
+                add(&mut report.merged, r);
             }
             continue;
         }

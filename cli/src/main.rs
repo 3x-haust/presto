@@ -1,7 +1,4 @@
-mod activity;
 mod ask;
-mod home;
-mod store;
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -15,7 +12,7 @@ use presto_core::{
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
-use home::{Home, now_ms};
+use presto_local::{activity, home, home::Home, now_ms};
 
 #[derive(Parser)]
 #[command(
@@ -342,7 +339,7 @@ fn run(cli: Cli) -> Result<()> {
             let t = totp::Totp::parse(seed)?;
             let secs = now_ms() / 1000;
             println!("{}  ({}s left)", t.code_at(secs), t.seconds_left(secs));
-            activity::note(&home, &id, &it.title, "totp", None)
+            activity::note(&home, &ask::who(), &id, &it.title, "totp", None)
         }
         Cmd::Add { kind, title, edit } => add(&home, &kind, &title, edit),
         Cmd::Edit {
@@ -760,7 +757,7 @@ fn reveal(home: &Home, query: &str, field: Option<String>) -> Result<()> {
             }
         }
     }
-    activity::note(home, &id, &item.title, "reveal", None)
+    activity::note(home, &ask::who(), &id, &item.title, "reveal", None)
 }
 
 fn copy(home: &Home, query: &str, field: Option<String>) -> Result<()> {
@@ -785,7 +782,7 @@ fn copy(home: &Home, query: &str, field: Option<String>) -> Result<()> {
         "Copied {label} of {}. It is cleared from the clipboard in 30 seconds.",
         item.title
     );
-    activity::note(home, &id, &item.title, "copy", None)
+    activity::note(home, &ask::who(), &id, &item.title, "copy", None)
 }
 
 fn set_clipboard(value: &str) -> Result<()> {
@@ -943,7 +940,14 @@ fn add(home: &Home, kind: &str, title: &str, e: EditArgs) -> Result<()> {
     let id = vault.add(item, now)?;
     home.save(&mut vault)?;
     let item = vault.get(&id)?;
-    activity::note(home, &id, &item.title, "save", e.why.as_deref())?;
+    activity::note(
+        home,
+        &ask::who(),
+        &id,
+        &item.title,
+        "save",
+        e.why.as_deref(),
+    )?;
     println!(
         "{}",
         serde_json::to_string(&json!({ "saved": id, "title": item.title }))?
@@ -984,7 +988,7 @@ fn edit_item(
     let title = item.title.clone();
     vault.update(&id, item, now)?;
     home.save(&mut vault)?;
-    activity::note(home, &id, &title, "save", e.why.as_deref())?;
+    activity::note(home, &ask::who(), &id, &title, "save", e.why.as_deref())?;
     println!(
         "{}",
         serde_json::to_string(&json!({ "saved": id, "title": title, "changed": changed }))?
@@ -1023,7 +1027,7 @@ fn remove(home: &Home, queries: &[String], why: Option<String>) -> Result<()> {
     }
     home.save(&mut vault)?;
     for (id, title) in &doomed {
-        activity::note(home, id, title, "delete", why.as_deref())?;
+        activity::note(home, &ask::who(), id, title, "delete", why.as_deref())?;
     }
     println!(
         "{}",
@@ -1090,6 +1094,7 @@ fn import(home: &Home, file: &std::path::Path, dry_run: bool, as_json: bool) -> 
     home.save(&mut vault)?;
     activity::note(
         home,
+        &ask::who(),
         "-",
         &format!("{count} items from {}", plan.source),
         "import",
@@ -1138,6 +1143,7 @@ fn export(
     home::write_private(file, text.as_bytes())?;
     activity::note(
         home,
+        &ask::who(),
         "-",
         &format!("{} items to {}", items.len(), file.display()),
         "export",
@@ -1262,7 +1268,7 @@ fn run_with(home: &Home, env: &[String], why: Option<String>, command: &[String]
         cmd.env(name, value.as_str());
     }
     for (_, _, id, what) in &vars {
-        activity::note(home, id, what, "run", why.as_deref())?;
+        activity::note(home, &ask::who(), id, what, "run", why.as_deref())?;
     }
     let status = cmd
         .status()

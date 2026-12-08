@@ -1211,8 +1211,8 @@ dependencies = [
  "clap",
  "dirs",
  "presto-core",
+ "presto-local",
  "rpassword",
- "security-framework",
  "serde",
  "serde_json",
  "zeroize",
@@ -1246,6 +1246,19 @@ dependencies = [
  "x25519-dalek",
  "zeroize",
  "zxcvbn",
+]
+
+[[package]]
+name = "presto-local"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "dirs",
+ "presto-core",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "zeroize",
 ]
 
 [[package]]

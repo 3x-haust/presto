@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader, Write};
 use anyhow::{Result, bail};
 use zeroize::Zeroizing;
 
-use crate::home::Home;
+use presto_local::Home;
 
 pub fn agent() -> Option<String> {
     if let Ok(name) = std::env::var("PRESTO_AGENT")
