@@ -167,7 +167,22 @@ enum Cmd {
     #[command(about = "Make a new recovery key; the old one stops working")]
     RecoveryKey,
     #[command(about = "Forgot the password: open with the recovery key and set a new one")]
-    Recover,
+    Recover {
+        #[arg(
+            long,
+            help = "Use emergency pieces from trusted people instead of the recovery key"
+        )]
+        pieces: bool,
+    },
+    #[command(about = "Split the recovery key into pieces for trusted people (a person only)")]
+    EmergencyKit {
+        #[arg(long, default_value_t = 3, help = "How many people get a piece")]
+        people: u8,
+        #[arg(long, default_value_t = 2, help = "How many pieces open the vault")]
+        need: u8,
+        #[arg(long, help = "Folder for the piece files (default: Downloads)")]
+        out: Option<PathBuf>,
+    },
     #[command(about = "What was used, when, by whom and why (this device)")]
     Activity {
         item: Option<String>,
@@ -384,7 +399,8 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::Run { env, why, command } => run_with(&home, &env, why, &command),
         Cmd::Passwd => passwd(&home),
         Cmd::RecoveryKey => new_recovery(&home),
-        Cmd::Recover => recover(&home),
+        Cmd::Recover { pieces } => recover(&home, pieces),
+        Cmd::EmergencyKit { people, need, out } => emergency_kit(&home, people, need, out),
         Cmd::Activity { item, json } => show_activity(&home, item, json),
         Cmd::Fill { item, why } => {
             let agent = ask::agent();
@@ -1368,10 +1384,21 @@ fn new_recovery(home: &Home) -> Result<()> {
     Ok(())
 }
 
-fn recover(home: &Home) -> Result<()> {
+fn recover(home: &Home, pieces: bool) -> Result<()> {
     let doc = home.read_doc()?;
-    let words = ask::secret_line(home, "Recovery key (12 words, or paste the kit): ")?;
-    let rk = RecoveryKey::parse(&words)?;
+    let rk = if pieces {
+        let first = ask::secret_line(home, "Piece 1 (PS-...): ")?;
+        let need = presto_core::shamir::Share::decode(&first)?.need;
+        let mut all = vec![first];
+        for i in 2..=need {
+            all.push(ask::secret_line(home, &format!("Piece {i}: "))?);
+        }
+        let refs: Vec<&str> = all.iter().map(|p| p.as_str()).collect();
+        presto_core::shamir::recovery_from(&refs)?
+    } else {
+        let words = ask::secret_line(home, "Recovery key (12 words, or paste the kit): ")?;
+        RecoveryKey::parse(&words)?
+    };
     let mut vault = Vault::recover(doc, &rk, &home.device.device_id)?;
     let (sk, fresh) = match home.secret_key(vault.vault_id())? {
         Some(sk) => (sk, false),
@@ -1550,5 +1577,45 @@ fn install_browser(bridge: Option<PathBuf>) -> Result<()> {
             done.join(", ")
         );
     }
+    Ok(())
+}
+
+fn emergency_kit(home: &Home, people: u8, need: u8, out: Option<PathBuf>) -> Result<()> {
+    if ask::agent().is_some() {
+        bail!("making emergency pieces is for a person only");
+    }
+    let doc = home.read_doc()?;
+    let words = ask::secret_line(home, "Your recovery key (12 words): ")?;
+    let rk = RecoveryKey::parse(&words)?;
+    Vault::recover(doc.clone(), &rk, &home.device.device_id)?;
+    let shares = presto_core::shamir::split_recovery(&rk, need, people)?;
+    let dir = out.unwrap_or_else(|| {
+        if home.store.is_test() {
+            home.dir.clone()
+        } else {
+            dirs::download_dir().unwrap_or_else(|| home.dir.clone())
+        }
+    });
+    for s in &shares {
+        let text = format!(
+            "Presto emergency piece {x} of {people}\n\n\
+             Someone trusts you with a piece of their Presto vault.\n\
+             {need} pieces together can open it, for example if they lose access or cannot.\n\
+             One piece alone reveals nothing. Keep it private and offline.\n\
+             To use it, the pieces are typed into `presto recover --pieces` on their device.\n\n\
+             Vault: {vault}\n\
+             Piece: {piece}\n",
+            x = s.x,
+            vault = doc.vault_id(),
+            piece = s.encode().as_str(),
+        );
+        let path = dir.join(format!("presto-emergency-piece-{}-of-{people}.txt", s.x));
+        home::write_private(&path, text.as_bytes())?;
+        println!("{}", path.display());
+    }
+    println!(
+        "Give one file to each of {people} people you trust. Any {need} of them together can open the vault."
+    );
+    println!("If you make a new recovery key later, these pieces stop working.");
     Ok(())
 }

@@ -117,6 +117,20 @@ impl RecoveryKey {
         Ok(RecoveryKey(words))
     }
 
+    pub fn entropy(&self) -> Result<Zeroizing<Vec<u8>>> {
+        let m = Mnemonic::parse_in_normalized(Language::English, &self.0)
+            .map_err(|_| Error::InvalidRecovery)?;
+        Ok(Zeroizing::new(m.to_entropy()))
+    }
+
+    pub fn from_entropy(entropy: &[u8]) -> Result<Self> {
+        let m = Mnemonic::from_entropy_in(Language::English, entropy)
+            .map_err(|_| Error::InvalidRecovery)?;
+        Ok(RecoveryKey(Zeroizing::new(
+            m.words().collect::<Vec<_>>().join(" "),
+        )))
+    }
+
     pub fn phrase(&self) -> &str {
         &self.0
     }

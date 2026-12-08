@@ -30,6 +30,18 @@ fn test_answer(home: &Home) -> Option<bool> {
         .map(|v| v == "yes")
 }
 
+fn test_line(home: &Home) -> Option<Zeroizing<String>> {
+    if !home.store.is_test() {
+        return None;
+    }
+    if let Ok(all) = std::env::var("PRESTO_TEST_LINES") {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let i = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        return all.lines().nth(i).map(|l| Zeroizing::new(l.to_owned()));
+    }
+    std::env::var("PRESTO_TEST_LINE").ok().map(Zeroizing::new)
+}
+
 fn tty() -> Option<std::fs::File> {
     std::fs::OpenOptions::new()
         .read(true)
@@ -72,10 +84,8 @@ pub fn new_password(home: &Home) -> Result<Zeroizing<String>> {
 }
 
 pub fn line(home: &Home, prompt: &str) -> Result<Zeroizing<String>> {
-    if home.store.is_test()
-        && let Ok(v) = std::env::var("PRESTO_TEST_LINE")
-    {
-        return Ok(Zeroizing::new(v));
+    if let Some(v) = test_line(home) {
+        return Ok(v);
     }
     let Some(mut t) = tty() else {
         bail!("this needs a person at a terminal");
@@ -88,10 +98,8 @@ pub fn line(home: &Home, prompt: &str) -> Result<Zeroizing<String>> {
 }
 
 pub fn secret_line(home: &Home, prompt: &str) -> Result<Zeroizing<String>> {
-    if home.store.is_test()
-        && let Ok(v) = std::env::var("PRESTO_TEST_LINE")
-    {
-        return Ok(Zeroizing::new(v));
+    if let Some(v) = test_line(home) {
+        return Ok(v);
     }
     if tty().is_none() {
         bail!("this needs a person at a terminal");

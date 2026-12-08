@@ -368,3 +368,51 @@ fn devices_sync_through_a_cloud_folder() {
     let report = a.json(&["sync", "--json"]);
     assert_eq!(report["devices"], 2);
 }
+
+#[test]
+fn emergency_pieces_open_the_vault() {
+    let d = Dev::new("em");
+    let kit = d.home.join("kit.txt");
+    d.ok(&["init", "--kit", kit.to_str().unwrap()]);
+    let words = read(&kit).lines().last().unwrap().to_owned();
+    let out = out_ok(
+        d.cmd(&["emergency-kit", "--people", "3", "--need", "2"])
+            .env("PRESTO_TEST_LINE", &words)
+            .output()
+            .unwrap(),
+        &["kit"],
+    );
+    let files: Vec<&str> = out.lines().filter(|l| l.ends_with(".txt")).collect();
+    assert_eq!(files.len(), 3);
+    let piece = |f: &str| {
+        read(Path::new(f))
+            .lines()
+            .find_map(|l| l.strip_prefix("Piece: "))
+            .unwrap()
+            .to_owned()
+    };
+    let p1 = piece(files[0]);
+    let p3 = piece(files[2]);
+    let agent = d
+        .cmd(&["emergency-kit"])
+        .env("PRESTO_AGENT", "x")
+        .output()
+        .unwrap();
+    assert!(err(&agent).contains("person only"));
+    out_ok(
+        d.cmd(&["recover", "--pieces"])
+            .env("PRESTO_TEST_LINES", format!("{p1}\n{p3}\n"))
+            .env("PRESTO_TEST_NEW_PASSWORD", "after the pieces")
+            .output()
+            .unwrap(),
+        &["recover --pieces"],
+    );
+    d.ok(&["lock"]);
+    out_ok(
+        d.cmd(&["unlock"])
+            .env("PRESTO_TEST_PASSWORD", "after the pieces")
+            .output()
+            .unwrap(),
+        &["unlock"],
+    );
+}
