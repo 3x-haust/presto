@@ -1,4 +1,4 @@
-import { app } from './state.svelte';
+import { app, remember } from './state.svelte';
 import { mockEmit } from './mock';
 import { lang, t } from './i18n';
 
@@ -30,7 +30,7 @@ export async function play(scene: string) {
     case 'reveal':
       app.selected = first;
       await wait(150);
-      await click('.field .btn.sm');
+      await click('.field .eye');
       await click('.disclose');
       break;
     case 'card':
@@ -123,6 +123,57 @@ export async function play(scene: string) {
       app.selected = first;
       await wait(50);
       window.dispatchEvent(new CustomEvent('presto-mock-drop'));
+      break;
+    case 'copied':
+      app.selected = first;
+      await wait(200);
+      document.querySelectorAll<HTMLElement>('.field .main')[1]?.click();
+      break;
+    case 'agent-menu':
+      app.selected = first;
+      await wait(200);
+      await click('.pickrow');
+      break;
+    case 'more-menu':
+      app.selected = first;
+      await wait(200);
+      await click('.bar .btn[aria-haspopup="menu"]');
+      break;
+    case 'plus-menu':
+      app.selected = first;
+      await wait(100);
+      await click('.list header .btn.primary');
+      break;
+    case 'issue':
+      select('Google');
+      break;
+    case 'large-type':
+      app.selected = first;
+      await wait(200);
+      await click('.bar .btn[aria-haspopup="menu"]');
+      await wait(100);
+      await click('.menu .item');
+      break;
+    case 'records':
+      app.selected = first;
+      await wait(200);
+      await click('.disclose');
+      break;
+    case 'revealed-pw':
+      app.selected = first;
+      await wait(200);
+      await click('.field .eye');
+      break;
+    case 'folded':
+      remember('folded', ['kinds']);
+      app.selected = first;
+      break;
+    case 'side-hidden':
+      remember('sidebarHidden', true);
+      app.selected = first;
+      break;
+    case 'pick':
+      remember('startHidden', true);
       break;
     case 'forgot':
       await click('button', t('unlock.forgot'));

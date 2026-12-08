@@ -12,7 +12,7 @@
   import Icon from '../components/Icon.svelte';
   import { inTauri, on, onFileDrop, pickFile } from '../lib/api';
   import { t } from '../lib/i18n';
-  import { app, lockNow, visibleItems } from '../lib/state.svelte';
+  import { app, lockNow, refreshBrowser, remember, visibleItems } from '../lib/state.svelte';
   import { cmdKey, isMac, typingTarget } from '../lib/util';
 
   let width = $state(window.innerWidth);
@@ -21,6 +21,25 @@
   const fakeChrome = !inTauri && new URLSearchParams(location.search).get('chrome') !== '0';
   const inset = (inTauri && isMac) || fakeChrome;
   const itemsPage = $derived(app.page.kind === 'items');
+  const sideHidden = $derived(mode === 'wide' && app.sidebarHidden);
+
+  function toggleSidebar() {
+    if (mode === 'wide') remember('sidebarHidden', !app.sidebarHidden);
+    else app.compactPane = app.compactPane === 'nav' ? 'list' : 'nav';
+  }
+
+  $effect(() => {
+    const side = mode === 'wide' && !app.sidebarHidden ? 208 : 0;
+    const list = itemsPage && mode !== 'compact' ? 280 : 0;
+    const left = side + list;
+    document.documentElement.style.setProperty('--toast-x', mode === 'compact' ? '50%' : `${left + (width - left) / 2}px`);
+    return () => document.documentElement.style.removeProperty('--toast-x');
+  });
+
+  function itemCommand(name: string) {
+    if (app.page.kind !== 'items') return;
+    window.dispatchEvent(new CustomEvent('presto-command', { detail: name }));
+  }
 
   async function openShareFile() {
     const p = await pickFile([{ name: 'Presto share', extensions: ['prestoshare'] }]);
@@ -58,6 +77,25 @@
           app.page = { kind: 'items' };
           document.getElementById('search')?.focus();
           break;
+        case 'generator':
+          app.page = { kind: 'generator' };
+          break;
+        case 'watchtower':
+          app.page = { kind: 'watchtower' };
+          break;
+        case 'activity':
+          app.page = { kind: 'activity' };
+          break;
+        case 'sidebar':
+          toggleSidebar();
+          break;
+        case 'open-fill':
+        case 'copy-password':
+        case 'copy-username':
+        case 'copy-code':
+        case 'edit':
+          itemCommand(p.action);
+          break;
       }
     }).then((off) => offs.push(off));
     onFileDrop(handleDrop).then((off) => offs.push(off));
@@ -78,6 +116,10 @@
     }
     const resize = () => (width = window.innerWidth);
     window.addEventListener('resize', resize);
+    refreshBrowser();
+    const focus = () => refreshBrowser();
+    window.addEventListener('focus', focus);
+    offs.push(() => window.removeEventListener('focus', focus));
     return () => {
       offs.forEach((f) => f());
       window.removeEventListener('resize', resize);
@@ -95,9 +137,12 @@
     } else if (cmd && e.key.toLowerCase() === 'n') {
       e.preventDefault();
       app.sheet = { name: 'new-item' };
-    } else if (cmd && e.shiftKey && e.key.toLowerCase() === 'l') {
+    } else if (cmd && !e.altKey && e.code === 'KeyL') {
       e.preventDefault();
       lockNow();
+    } else if (cmd && e.ctrlKey && e.code === 'KeyS' && isMac) {
+      e.preventDefault();
+      toggleSidebar();
     } else if (cmd && e.key === ',') {
       e.preventDefault();
       app.page = { kind: 'settings' };
@@ -120,16 +165,16 @@
 
 <svelte:window onkeydown={keys} />
 
-<div class="main {mode}" class:inset class:items={itemsPage} data-pane={app.compactPane}>
+<div class="main {mode}" class:inset class:items={itemsPage} class:side-hidden={sideHidden} data-pane={app.compactPane}>
   {#if fakeChrome}
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
   {/if}
 
-  {#if mode === 'wide'}
-    <Sidebar />
+  {#if mode === 'wide' && !app.sidebarHidden}
+    <Sidebar {mode} />
   {:else if app.compactPane === 'nav'}
     <div class="drawer-backdrop" role="presentation" onclick={() => (app.compactPane = 'list')}></div>
-    <div class="drawer"><Sidebar /></div>
+    <div class="drawer"><Sidebar {mode} /></div>
   {/if}
 
   {#if itemsPage}
@@ -147,9 +192,9 @@
     {/if}
   {:else}
     <section class="page">
-      {#if mode !== 'wide'}
+      {#if mode !== 'wide' || sideHidden}
         <div class="pagebar drag">
-          <button class="btn quiet icon" onclick={() => (app.compactPane = 'nav')} aria-label={t('nav.menu')}><Icon name="sidebar" /></button>
+          <button class="btn quiet icon" onclick={toggleSidebar} aria-label={sideHidden ? t('nav.showSidebar') : t('nav.menu')} title={sideHidden ? t('nav.showSidebar') : t('nav.menu')}><Icon name="sidebar" /></button>
         </div>
       {/if}
       {#if app.page.kind === 'watchtower'}<Watchtower />
@@ -182,6 +227,12 @@
   .main.wide.items {
     grid-template-columns: var(--w-sidebar) var(--w-list) minmax(0, 1fr);
   }
+  .main.wide.side-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main.wide.side-hidden.items {
+    grid-template-columns: var(--w-list) minmax(0, 1fr);
+  }
   .main.medium {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -209,6 +260,9 @@
   }
   .inset .pagebar {
     padding-left: 84px;
+  }
+  .pagebar :global(.btn) {
+    -webkit-app-region: no-drag;
   }
   .lights {
     position: fixed;

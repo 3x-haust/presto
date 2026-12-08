@@ -36,7 +36,7 @@
     {#if p.kind === 'agent-ask'}
       <Modal title={t('ask.agentTitle', { agent: p.agent })} icon="bot" onclose={() => answer(false)} width={420}>
         <div class="item card">
-          <ItemIcon type="login" title={p.title} size={32} />
+          <ItemIcon type="login" title={p.title} sites={app.items.find((x) => x.id === p.item)?.sites ?? []} size={32} />
           <b>{p.title}</b>
         </div>
         <p>{t('ask.agentBody', { agent: p.agent, title: p.title })}</p>
@@ -52,7 +52,7 @@
     {:else if p.kind === 'save-ask'}
       <Modal title={p.update ? t('ask.updateTitle') : t('ask.saveTitle')} icon={p.update ? 'refresh' : 'key'} onclose={() => answer(false)} width={400}>
         <div class="item card">
-          <ItemIcon type="login" title={p.title || siteHost(p.url)} size={32} />
+          <ItemIcon type="login" title={p.title || siteHost(p.url)} sites={[p.url]} size={32} />
           <div class="text">
             <b>{p.title || siteHost(p.url)}</b>
             <span class="faint">{p.username}</span>

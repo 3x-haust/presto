@@ -1,6 +1,6 @@
 import { api, failOf, on } from './api';
-import { errorText, t } from './i18n';
-import type { Overview, Prompt, Status } from './types';
+import { errorText, fieldLabel, t } from './i18n';
+import type { Finding, Overview, Prompt, Status } from './types';
 
 export type Filter =
   | { kind: 'all' }
@@ -42,18 +42,59 @@ export const app = $state({
   editing: null as { id: string | null; type: string } | null,
   sheet: null as Sheet | null,
   prompts: [] as Prompt[],
-  toast: null as { text: string; tone: 'ok' | 'error' | 'info'; id: number } | null,
+  toast: null as Toast | null,
   showUnlockPulse: 0,
   compactPane: 'list' as 'nav' | 'list' | 'detail',
   revision: 0,
+  clip: null as { until: number; seconds: number } | null,
+  findings: [] as Finding[],
+  browser: null as boolean | null,
+  sidebarHidden: remembered('sidebarHidden', false),
+  folded: remembered('folded', [] as string[]),
+  startHidden: remembered('startHidden', false),
 });
+
+export type Toast = { text: string; sub?: string; tone: 'ok' | 'error' | 'info'; id: number; seconds?: number };
+
+function remembered<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(`presto.${key}`);
+    return v === null ? fallback : (JSON.parse(v) as T);
+  } catch {
+    return fallback;
+  }
+}
+
+export function remember(key: 'sidebarHidden' | 'folded' | 'startHidden', value: unknown) {
+  (app as Record<string, unknown>)[key] = value;
+  try {
+    localStorage.setItem(`presto.${key}`, JSON.stringify(value));
+  } catch {}
+}
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function toast(text: string, tone: 'ok' | 'error' | 'info' = 'ok') {
+export function toast(text: string, tone: 'ok' | 'error' | 'info' = 'ok', extra: { sub?: string; seconds?: number } = {}) {
   clearTimeout(toastTimer);
-  app.toast = { text, tone, id: Date.now() };
-  toastTimer = setTimeout(() => (app.toast = null), 2600);
+  app.toast = { text, tone, id: Date.now(), ...extra };
+  toastTimer = setTimeout(() => (app.toast = null), extra.seconds ? 3600 : 2600);
+}
+
+function copied(label: string | null, clearsIn: number | null) {
+  const text = label ? t('copy.done', { label }) : t('common.copied');
+  if (clearsIn) {
+    app.clip = { until: Date.now() + clearsIn * 1000, seconds: clearsIn };
+    toast(text, 'ok', { sub: t('copy.clears', { n: clearsIn }), seconds: clearsIn });
+  } else toast(text);
+}
+
+const recent = new Map<string, number>();
+
+export function once(key: string, fn: () => void, ms = 300) {
+  const now = Date.now();
+  if (now - (recent.get(key) ?? 0) < ms) return;
+  recent.set(key, now);
+  fn();
 }
 
 export function toastError(e: unknown) {
@@ -79,6 +120,7 @@ export async function refreshItems() {
     app.items = r.items;
     app.unreadable = r.unreadable;
     app.revision++;
+    refreshFindings();
     if (app.selected && !r.items.some((i) => i.id === app.selected)) app.selected = null;
   } catch (e) {
     const f = failOf(e);
@@ -93,10 +135,43 @@ export async function refreshAll() {
   await refreshItems();
 }
 
-export async function copyField(id: string, field: string, label?: string) {
+let findingsTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function refreshFindings() {
+  clearTimeout(findingsTimer);
+  findingsTimer = setTimeout(async () => {
+    if (!app.status || app.status.locked || !app.items.length) {
+      app.findings = [];
+      return;
+    }
+    try {
+      app.findings = (await api.check()).findings;
+    } catch {
+      app.findings = [];
+    }
+  }, 200);
+}
+
+export async function refreshBrowser() {
+  try {
+    app.browser = await api.browserConnected();
+  } catch {
+    app.browser = false;
+  }
+}
+
+export function issuesOf(id: string): Finding[] {
+  return app.findings.filter((f) => f.items.some((i) => i.id === id));
+}
+
+export function issueCount(): number {
+  return app.findings.length;
+}
+
+export async function copyField(id: string, field: string) {
   try {
     const r = await api.itemCopy(id, field);
-    toast(r.clearsIn ? t('detail.clears', { n: r.clearsIn }) : label ? `${t('common.copied')} · ${label}` : t('common.copied'));
+    copied(field === 'totp' ? t('detail.oneTime') : field.startsWith('history:') ? t('detail.oldPassword') : fieldLabel(r.label), r.clearsIn);
     return true;
   } catch (e) {
     toastError(e);
@@ -107,7 +182,7 @@ export async function copyField(id: string, field: string, label?: string) {
 export async function copyValue(value: string, secret: boolean) {
   try {
     const r = await api.copyText(value, secret);
-    toast(r.clearsIn ? t('detail.clears', { n: r.clearsIn }) : t('common.copied'));
+    copied(null, r.clearsIn);
   } catch (e) {
     toastError(e);
   }
@@ -120,6 +195,7 @@ export function lockedUI() {
   app.query = '';
   app.sheet = null;
   app.page = { kind: 'items' };
+  app.findings = [];
 }
 
 export async function lockNow() {
@@ -179,4 +255,20 @@ export function visibleItems(): Overview[] {
     app.sort === 'recent' ? b.updatedAt - a.updatedAt : a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
   );
   return list;
+}
+
+export type StartStep = { key: 'import' | 'ext' | 'touch'; done: boolean };
+
+export function startSteps(): StartStep[] {
+  const bio = app.status?.biometric;
+  const steps: StartStep[] = [
+    { key: 'import', done: app.items.length > 0 },
+    { key: 'ext', done: app.browser === true },
+  ];
+  if (bio?.available) steps.push({ key: 'touch', done: !!bio.enabled });
+  return steps;
+}
+
+export function startOpen(): boolean {
+  return !app.startHidden && startSteps().some((s) => !s.done);
 }

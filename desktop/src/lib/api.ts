@@ -123,6 +123,7 @@ export const api = {
   promptAnswer: (prompt: number, allow: boolean) => call('prompt_answer', { prompt, allow }),
   showMain: () => call('show_main'),
   hideQuick: () => call('hide_quick'),
+  browserConnected: () => call<boolean>('browser_connected'),
 };
 
 type Filter = { name: string; extensions: string[] };

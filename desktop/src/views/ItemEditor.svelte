@@ -123,7 +123,7 @@
   {#if d}
     <form class="editor" onsubmit={(e) => (e.preventDefault(), save())}>
       <div class="hero">
-        <ItemIcon type={d.type} title={d.title} size={48} />
+        <ItemIcon type={d.type} title={d.title} sites={d.sites} size={48} />
         <div class="titlebox">
           <input
             bind:this={titleEl}
@@ -261,14 +261,12 @@
         <span class="label"><Icon name="bot" size={14} />{t('detail.agent')}</span>
         <Segmented
           size="sm"
-          options={[
-            { value: 'default', label: t('access.default', { v: t(`access.${defaultAccess}` as Key) }) },
-            { value: 'always', label: t('access.always') },
-            { value: 'unlocked', label: t('access.unlocked') },
-            { value: 'never', label: t('access.never') },
-          ]}
-          value={d.access ?? 'default'}
-          onchange={(v) => (d!.access = v === 'default' ? null : (v as Draft['access']))}
+          options={(['always', 'unlocked', 'never'] as const).map((v) => ({
+            value: v,
+            label: v === defaultAccess ? `${t(`access.${v}` as Key)} · ${t('access.isDefault')}` : t(`access.${v}` as Key),
+          }))}
+          value={d.access ?? defaultAccess}
+          onchange={(v) => (d!.access = v === defaultAccess ? null : (v as Draft['access']))}
         />
         <p class="hint">{t(`access.${d.access ?? defaultAccess}Hint` as Key)}</p>
       </div>

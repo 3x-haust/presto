@@ -1,3 +1,4 @@
+import { brandTile } from "../shared/brand";
 import { esc, icons, initial, mark } from "../shared/icons";
 import { lang, t, typeName } from "../shared/i18n";
 import type { MenuData, PasskeyInfo, Summary } from "../shared/types";
@@ -23,7 +24,8 @@ function head(host: string): string {
 function itemRow(i: Summary): string {
   const sub = i.username || typeName(i.type);
   const tileIcon = i.type === "card" ? icons.card : i.type === "identity" || i.type === "national_id" ? icons.person : esc(initial(i.title));
-  return `<button class="row" data-item="${esc(i.id)}"><span class="tile small">${tileIcon}</span><span class="text"><span class="title">${esc(i.title)}</span><span class="sub">${esc(sub)}</span></span>${i.totp && data?.mode === "otp" ? `<span class="aside">${icons.clock}</span>` : ""}</button>`;
+  const tile = brandTile(i.sites, true) ?? `<span class="tile small">${tileIcon}</span>`;
+  return `<button class="row" data-item="${esc(i.id)}">${tile}<span class="text"><span class="title">${esc(i.title)}</span><span class="sub">${esc(sub)}</span></span>${i.totp && data?.mode === "otp" ? `<span class="aside">${icons.clock}</span>` : ""}</button>`;
 }
 
 function passkeyRow(p: PasskeyInfo): string {

@@ -45,3 +45,18 @@ export function until(at: number): string {
   if (d >= 3_600_000) return t('time.forHours', { n: Math.round(d / 3_600_000) });
   return t('time.forMinutes', { n: Math.max(1, Math.round(d / 60_000)) });
 }
+
+export function kb(keys: string): string {
+  if (isMac) return keys;
+  return keys
+    .replace(/⌃/g, 'Ctrl+')
+    .replace(/⌘/g, 'Ctrl+')
+    .replace(/⇧/g, 'Shift+')
+    .replace(/⌥/g, 'Alt+')
+    .replace(/↩/g, 'Enter')
+    .replace(/⌫/g, 'Backspace');
+}
+
+export function tip(label: string, keys: string): string {
+  return `${label}  ${kb(keys)}`;
+}

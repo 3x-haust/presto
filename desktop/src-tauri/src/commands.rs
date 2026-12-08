@@ -101,3 +101,16 @@ pub fn show_main(app: tauri::AppHandle) {
 pub fn hide_quick(app: tauri::AppHandle) {
     crate::hide_quick(&app);
 }
+
+#[tauri::command]
+pub fn browser_connected(app: tauri::AppHandle) -> bool {
+    #[cfg(unix)]
+    {
+        use tauri::Manager;
+        if let Some(server) = app.try_state::<presto_bridge::server::Server>() {
+            return server.broadcast(serde_json::json!({ "event": "ping" })) > 0;
+        }
+    }
+    let _ = app;
+    false
+}

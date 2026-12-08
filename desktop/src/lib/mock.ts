@@ -285,6 +285,7 @@ const handlers: Record<string, (a: any) => any> = {
     return { offerBiometric: state.bio && !state.bioEnabled && !state.bioOffered };
   },
   unlock_biometric: () => {
+    if (params.get('touch') === 'wait') fail('biometric-cancelled');
     state.locked = false;
     return {};
   },
@@ -507,6 +508,7 @@ const handlers: Record<string, (a: any) => any> = {
   },
   show_main: () => ({}),
   hide_quick: () => ({}),
+  browser_connected: () => params.get('ext') === 'on',
 };
 
 export const backend = {

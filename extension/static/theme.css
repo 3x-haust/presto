@@ -18,6 +18,7 @@
   --on-accent: #1e3a12;
   --tile: #a3a39d;
   --tile-fg: #ffffff;
+  --tile-ring: rgba(0, 0, 0, 0.08);
   --ok: #9bcb2f;
   --warn: #c98a12;
   --off: #c4c4be;
@@ -51,6 +52,7 @@
     --on-accent: #1e3a12;
     --tile: #545651;
     --tile-fg: #ededea;
+    --tile-ring: rgba(255, 255, 255, 0.14);
     --ok: #b8e548;
     --warn: #e9a640;
     --off: #5a5c57;
@@ -73,6 +75,9 @@ input { font: inherit; color: inherit; }
 }
 .tile.small { width: 26px; height: 26px; border-radius: 6px; font-size: 14px; }
 .tile svg { width: 16px; height: 16px; }
+.tile.brand { background: var(--b); color: #fff; box-shadow: inset 0 0 0 0.5px var(--tile-ring); }
+.tile.brand.light { color: #1c1c1a; }
+.tile.brand svg { fill: currentColor; }
 
 .row {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px;

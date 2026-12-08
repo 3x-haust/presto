@@ -85,6 +85,11 @@
   --accent-soft: #ecf6d2;
   --tile: #a3a39d;
   --tile-fg: #ffffff;
+  --tile-ring: rgba(0, 0, 0, 0.08);
+  --row-selected: #ecf6d2;
+  --toast-ok: #b8e548;
+  --pw-digit: #3f6b12;
+  --pw-symbol: #b25b1e;
   --spark: #6b6b66;
   --ok: #3f6b12;
   --ok-soft: #ecf6d2;
@@ -141,6 +146,11 @@
     --accent-soft: rgba(184, 229, 72, 0.13);
     --tile: #545651;
     --tile-fg: #ededea;
+    --tile-ring: rgba(255, 255, 255, 0.14);
+    --row-selected: rgba(255, 255, 255, 0.09);
+    --toast-ok: #3f6b12;
+    --pw-digit: #c9ee6e;
+    --pw-symbol: #f0965a;
     --spark: #a6a6a0;
     --ok: #c9ee6e;
     --ok-soft: rgba(184, 229, 72, 0.13);

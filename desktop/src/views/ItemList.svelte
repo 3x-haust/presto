@@ -3,8 +3,9 @@
   import ItemIcon from '../components/ItemIcon.svelte';
   import Empty from '../components/Empty.svelte';
   import { t, typeName } from '../lib/i18n';
-  import { app, visibleItems } from '../lib/state.svelte';
-  import { mod } from '../lib/util';
+  import Menu, { type MenuEntry } from '../components/Menu.svelte';
+  import { app, remember, startOpen, visibleItems } from '../lib/state.svelte';
+  import { kb, mod, tip } from '../lib/util';
 
   let { mode }: { mode: 'wide' | 'medium' | 'compact' } = $props();
 
@@ -24,6 +25,29 @@
     return t('nav.all');
   });
 
+  let plusBtn = $state<HTMLButtonElement>();
+  let plusOpen = $state(false);
+  const sideButton = $derived(mode !== 'wide' || app.sidebarHidden);
+
+  const plusItems = $derived<MenuEntry[]>([
+    { label: t('plus.login'), icon: 'key', onselect: () => newItem('login') },
+    { label: t('plus.other'), icon: 'plus', kbd: kb('⌘N'), onselect: () => (app.sheet = { name: 'new-item' }) },
+    'sep',
+    { label: t('plus.generate'), icon: 'wand', onselect: () => (app.page = { kind: 'generator' }) },
+    { label: t('plus.import'), icon: 'download', onselect: () => (app.sheet = { name: 'import' }) },
+  ]);
+
+  function newItem(type: string) {
+    app.page = { kind: 'items' };
+    app.editing = { id: null, type };
+    app.compactPane = 'detail';
+  }
+
+  function nav() {
+    if (mode === 'wide') remember('sidebarHidden', false);
+    else app.compactPane = 'nav';
+  }
+
   function select(id: string) {
     app.selected = id;
     app.editing = null;
@@ -33,8 +57,8 @@
 
 <section class="list">
   <header class="drag">
-    {#if mode !== 'wide'}
-      <button class="btn quiet icon" onclick={() => (app.compactPane = 'nav')} aria-label={t('nav.menu')}><Icon name="sidebar" /></button>
+    {#if sideButton}
+      <button class="btn quiet icon" onclick={nav} title={mode === 'wide' ? tip(t('nav.showSidebar'), '⌃⌘S') : t('nav.menu')} aria-label={mode === 'wide' ? t('nav.showSidebar') : t('nav.menu')}><Icon name="sidebar" /></button>
     {/if}
     <div class="search">
       <Icon name="search" size={14} />
@@ -60,7 +84,7 @@
       />
       {#if !app.query}<span class="kbd">{mod}F</span>{/if}
     </div>
-    <button class="btn primary icon" onclick={() => (app.sheet = { name: 'new-item' })} title={`${t('nav.newItem')} (${mod}N)`} aria-label={t('nav.newItem')}><Icon name="plus" stroke={2} /></button>
+    <button class="btn primary icon" bind:this={plusBtn} onclick={() => (plusOpen = !plusOpen)} title={tip(t('nav.newItem'), '⌘N')} aria-label={t('nav.newItem')} aria-haspopup="menu"><Icon name="plus" stroke={2} /></button>
   </header>
 
   <div class="sub">
@@ -73,7 +97,9 @@
   <div class="rows" role="listbox" aria-label={heading}>
     {#if app.items.length === 0}
       <Empty icon="key" title={t('list.emptyTitle')} body={t('list.emptyBody')}>
-        <button class="btn primary" onclick={() => (app.sheet = { name: 'import' })}><Icon name="download" />{t('set.import')}</button>
+        {#if !startOpen()}
+          <button class="btn primary" onclick={() => (app.sheet = { name: 'import' })}><Icon name="download" />{t('set.import')}</button>
+        {/if}
         <button class="btn" onclick={() => (app.sheet = { name: 'new-item' })}><Icon name="plus" />{t('nav.newItem')}</button>
       </Empty>
     {:else if list.length === 0}
@@ -92,7 +118,7 @@
           aria-selected={app.selected === item.id}
           onclick={() => select(item.id)}
         >
-          <ItemIcon type={item.type} title={item.title} size={28} />
+          <ItemIcon type={item.type} title={item.title} sites={item.sites} size={28} />
           <span class="text">
             <span class="title">{item.title}</span>
             <span class="subtitle">{item.subtitle || typeName(item.type)}</span>
@@ -105,6 +131,10 @@
   </div>
   <footer class="faint">{list.length === 1 ? t('list.count1') : t('list.count', { n: list.length })}</footer>
 </section>
+
+{#if plusOpen && plusBtn}
+  <Menu anchor={plusBtn} items={plusItems} align="end" onclose={() => (plusOpen = false)} />
+{/if}
 
 <style>
   .list {
@@ -123,7 +153,8 @@
     gap: var(--sp-2);
     padding: 0 var(--sp-3);
   }
-  :global(.inset:not(.wide)) header {
+  :global(.inset:not(.wide)) header,
+  :global(.inset.side-hidden) header {
     padding-left: 84px;
   }
   .search {
@@ -203,6 +234,7 @@
   .row {
     width: 100%;
     height: var(--size-row);
+    transition: background var(--dur-fast) var(--ease);
     display: flex;
     align-items: center;
     gap: 10px;
@@ -216,7 +248,7 @@
     background: var(--bg-hover);
   }
   .row.on {
-    background: var(--accent-soft);
+    background: var(--row-selected);
   }
   .text {
     flex: 1;

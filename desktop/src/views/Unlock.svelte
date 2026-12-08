@@ -23,6 +23,7 @@
   let newSecret = $state<string | null>(null);
   let resetting = $state(false);
   let bioTried = $state(false);
+  let bioError = $state('');
 
   const bio = $derived(app.status?.biometric);
   const canBio = $derived(!!bio?.enabled && !bio?.due);
@@ -52,13 +53,13 @@
 
   async function touchId() {
     busy = true;
-    error = '';
+    bioError = '';
     try {
       await api.unlockBiometric(t('unlock.touchIdReason'));
       await refreshAll();
     } catch (e) {
       const f = failOf(e);
-      if (f.code !== 'biometric-cancelled') fail(errorText(f));
+      if (f.code !== 'biometric-cancelled') bioError = errorText(f);
       await refreshAll();
       input?.focus();
     }
@@ -120,14 +121,16 @@
       <h1>{t('unlock.title')}</h1>
       <p class="muted">{t('unlock.body')}</p>
     </div>
+    {#if canBio}
+      <button type="button" class="btn primary lg block bio" disabled={busy} onclick={touchId}><Icon name="fingerprint" size={18} stroke={1.6} />{t('unlock.touchId')}</button>
+      {#if bioError}<p class="error-text center-text">{bioError}</p>{/if}
+      <p class="or">{t('unlock.orPassword')}</p>
+    {/if}
     <form class="form bare" class:shake onsubmit={(e) => (e.preventDefault(), unlock())}>
       <PasswordInput bind:value={pw} bind:el={input} placeholder={t('common.passwordPlaceholder')} autofocus={!canBio} invalid={!!error} clearOnBlur />
       {#if error}<p class="error-text">{error}</p>{/if}
       {#if bio?.enabled && bio.due}<p class="hint">{t('unlock.due', { n: bio.verifyDays })}</p>{/if}
-      <button class="btn primary lg block" disabled={!pw || busy}>{busy ? t('unlock.unlocking') : t('unlock.button')}</button>
-      {#if canBio}
-        <button type="button" class="btn lg block" disabled={busy} onclick={touchId}><Icon name="fingerprint" size={18} />{t('unlock.touchId')}</button>
-      {/if}
+      <button class="btn lg block" class:primary={!canBio} disabled={!pw || busy}>{busy && pw ? t('unlock.unlocking') : t('unlock.button')}</button>
     </form>
     <button class="btn link center forgot" onclick={() => ((step = 'recover'), (error = ''))}>{t('unlock.forgot')}</button>
   {:else if step === 'recover'}
@@ -219,6 +222,29 @@
   }
   .center {
     align-self: center;
+  }
+  .center-text {
+    margin-top: calc(-1 * var(--sp-2));
+    text-align: center;
+  }
+  .bio {
+    margin-top: var(--sp-2);
+  }
+  .or {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-top: calc(-1 * var(--sp-1));
+    font-size: var(--text-xs);
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .or::before,
+  .or::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-strong);
   }
   .forgot {
     color: var(--fg-2);

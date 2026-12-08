@@ -140,8 +140,24 @@ fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         &MenuItem::with_id(app, "menu:import", t("가져오기…", "Import…"), true, None::<&str>)?,
         &MenuItem::with_id(app, "menu:export", t("내보내기…", "Export…"), true, None::<&str>)?,
         &PredefinedMenuItem::separator(app)?,
-        &MenuItem::with_id(app, "menu:lock", t("잠그기", "Lock"), true, Some("CmdOrCtrl+Shift+L"))?,
+        &MenuItem::with_id(app, "menu:lock", t("잠그기", "Lock"), true, Some("CmdOrCtrl+L"))?,
         &PredefinedMenuItem::close_window(app, None)?,
+    ])?;
+    let copy_password = format!("{} ({})", t("비밀번호 복사", "Copy Password"), if cfg!(target_os = "macos") { "⌘C" } else { "Ctrl+C" });
+    let item = Submenu::with_items(app, t("항목", "Item"), true, &[
+        &MenuItem::with_id(app, "menu:open-fill", t("열고 채우기", "Open and Fill"), true, Some("CmdOrCtrl+Enter"))?,
+        &MenuItem::with_id(app, "menu:copy-password", copy_password, true, None::<&str>)?,
+        &MenuItem::with_id(app, "menu:copy-username", t("아이디 복사", "Copy Username"), true, Some("CmdOrCtrl+Shift+C"))?,
+        &MenuItem::with_id(app, "menu:copy-code", t("일회용 코드 복사", "Copy One-Time Code"), true, Some("CmdOrCtrl+Alt+C"))?,
+        &PredefinedMenuItem::separator(app)?,
+        &MenuItem::with_id(app, "menu:edit", t("편집", "Edit"), true, Some("CmdOrCtrl+E"))?,
+        &MenuItem::with_id(app, "menu:generator", t("비밀번호 만들기", "Generate Password"), true, None::<&str>)?,
+    ])?;
+    let view = Submenu::with_items(app, t("보기", "View"), true, &[
+        &MenuItem::with_id(app, "menu:sidebar", t("사이드바 보기·가리기", "Show or Hide Sidebar"), true, Some("Ctrl+CmdOrCtrl+S"))?,
+        &PredefinedMenuItem::separator(app)?,
+        &MenuItem::with_id(app, "menu:watchtower", t("보안 점검", "Security Check"), true, None::<&str>)?,
+        &MenuItem::with_id(app, "menu:activity", t("활동 기록", "Activity"), true, None::<&str>)?,
     ])?;
     let edit = Submenu::with_items(app, t("편집", "Edit"), true, &[
         &PredefinedMenuItem::undo(app, None)?,
@@ -158,7 +174,7 @@ fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         &PredefinedMenuItem::minimize(app, None)?,
         &MenuItem::with_id(app, "menu:quick", t("빠른 찾기", "Quick Access"), true, None::<&str>)?,
     ])?;
-    Menu::with_items(app, &[&app_menu, &file, &edit, &window])
+    Menu::with_items(app, &[&app_menu, &file, &edit, &item, &view, &window])
 }
 
 #[cfg(desktop)]
@@ -250,6 +266,7 @@ pub fn run() {
             commands::prompt_answer,
             commands::show_main,
             commands::hide_quick,
+            commands::browser_connected,
         ])
         .menu(app_menu)
         .on_menu_event(|app, event| {

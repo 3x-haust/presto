@@ -5,7 +5,7 @@
   import { api, failOf, inTauri, on, openSite } from '../lib/api';
   import { errorText, t, typeName } from '../lib/i18n';
   import { app, refreshAll } from '../lib/state.svelte';
-  import { isMac } from '../lib/util';
+  import { isMac, kb, tip } from '../lib/util';
   import type { Overview } from '../lib/types';
 
   let q = $state('');
@@ -63,9 +63,9 @@
 
   async function copy(item: Overview, field: 'password' | 'username' | 'totp') {
     try {
-      await api.itemCopy(item.id, field);
-      note = { text: t('common.copied'), tone: 'ok' };
-      setTimeout(hide, 350);
+      const r = await api.itemCopy(item.id, field);
+      note = { text: r.clearsIn ? `${t('common.copied')} · ${t('copy.clears', { n: r.clearsIn })}` : t('common.copied'), tone: 'ok' };
+      setTimeout(hide, 650);
     } catch (e) {
       note = { text: errorText(failOf(e)), tone: 'error' };
     }
@@ -74,6 +74,11 @@
   function open(item: Overview) {
     if (item.sites[0]) openSite(item.sites[0]);
     hide();
+  }
+
+  function main(item: Overview) {
+    if (item.type === 'login' && item.sites[0]) open(item);
+    else copy(item, item.hasPassword ? 'password' : 'username');
   }
 
   function keys(e: KeyboardEvent) {
@@ -87,6 +92,7 @@
       if (e.key === 'Enter') api.showMain();
       return;
     }
+    const cmd = isMac ? e.metaKey : e.ctrlKey;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       index = Math.min(results.length - 1, index + 1);
@@ -95,14 +101,21 @@
       index = Math.max(0, index - 1);
     } else if (e.key === 'Enter' && sel) {
       e.preventDefault();
-      if (e.metaKey || e.ctrlKey) open(sel);
-      else if (e.shiftKey) copy(sel, 'username');
+      if (e.shiftKey) copy(sel, 'username');
       else if (e.altKey) copy(sel, 'totp');
-      else copy(sel, sel.hasPassword ? 'password' : 'username');
+      else main(sel);
+    } else if (cmd && e.code === 'KeyC' && sel) {
+      const box = input;
+      if (!e.shiftKey && !e.altKey && box && box.selectionStart !== box.selectionEnd) return;
+      e.preventDefault();
+      if (e.shiftKey) copy(sel, 'username');
+      else if (e.altKey) {
+        if (sel.totp) copy(sel, 'totp');
+      } else copy(sel, sel.hasPassword ? 'password' : 'username');
     }
   }
 
-  const k = isMac ? { cmd: '⌘', shift: '⇧', alt: '⌥', enter: '↩' } : { cmd: 'Ctrl+', shift: 'Shift+', alt: 'Alt+', enter: 'Enter' };
+  const fills = $derived(!!sel && sel.type === 'login' && !!sel.sites[0]);
 </script>
 
 <svelte:window onkeydown={keys} />
@@ -138,30 +151,35 @@
             aria-selected={i === index}
             class:on={i === index}
             onmousemove={() => (index = i)}
-            onclick={() => copy(item, item.hasPassword ? 'password' : 'username')}
+            onclick={() => main(item)}
             onkeydown={() => {}}
           >
-            <ItemIcon type={item.type} title={item.title} size={28} />
+            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={28} />
             <span class="text">
               <b>{item.title}</b>
               <span class="faint">{item.subtitle || typeName(item.type)}</span>
             </span>
             {#if i === index}
               <span class="acts">
-                {#if item.hasPassword}<button class="btn quiet sm" onclick={(e) => (e.stopPropagation(), copy(item, 'password'))}>{t('quick.copyPassword')} <span class="kbd">{k.enter}</span></button>{/if}
-                {#if item.subtitle && item.type === 'login'}<button class="btn quiet sm" onclick={(e) => (e.stopPropagation(), copy(item, 'username'))}>{t('quick.copyUser')} <span class="kbd">{k.shift}{k.enter}</span></button>{/if}
-                {#if item.totp}<button class="btn quiet sm" onclick={(e) => (e.stopPropagation(), copy(item, 'totp'))}>{t('quick.copyCode')} <span class="kbd">{k.alt}{k.enter}</span></button>{/if}
-                {#if item.sites[0]}<button class="btn quiet icon" title={t('quick.openSite')} onclick={(e) => (e.stopPropagation(), open(item))}><Icon name="external" /></button>{/if}
+                {#if item.hasPassword && item.type === 'login' && item.sites[0]}<button class="btn quiet icon" title={tip(t('quick.copyPassword'), '⌘C')} aria-label={t('quick.copyPassword')} onclick={(e) => (e.stopPropagation(), copy(item, 'password'))}><Icon name="copy" size={15} /></button>{/if}
+                <span class="kbd enter">↩</span>
               </span>
             {/if}
           </li>
         {/each}
       </ul>
     {/if}
-    {#if note}<div class="note {note.tone}"><Icon name={note.tone === 'ok' ? 'check' : 'alert'} size={14} />{note.text}</div>{/if}
+    {#if note}<div class="note {note.tone}"><Icon name={note.tone === 'ok' ? 'check' : 'alert'} size={14} />{note.text}</div>
+    {:else if !locked && sel}
+      <div class="hints">
+        <span><span class="kbd">↩</span>{fills ? t('detail.openFill') : sel.hasPassword ? t('quick.copyPassword') : t('quick.copyUser')}</span>
+        {#if sel.hasPassword}<span><span class="kbd">{kb('⌘C')}</span>{fills ? t('quick.copyPassword') : t('quick.copy')}</span>{/if}
+        {#if sel.type === 'login' && sel.subtitle}<span><span class="kbd">{kb('⇧⌘C')}</span>{t('quick.copyUser')}</span>{/if}
+        {#if sel.totp}<span><span class="kbd">{kb('⌥⌘C')}</span>{t('quick.copyCode')}</span>{/if}
+      </div>
+    {/if}
   </div>
 </div>
-
 <style>
   .stage {
     height: 100%;
@@ -169,8 +187,8 @@
   }
   .stage.fake {
     display: grid;
-    place-items: start center;
-    padding: 80px 20px;
+    place-items: center;
+    padding: 20px;
     background: var(--bg-sunken);
   }
   .fake .panel {
@@ -227,7 +245,7 @@
     border-radius: var(--r-md);
   }
   li.on {
-    background: var(--accent-soft);
+    background: var(--row-selected);
   }
   .text {
     flex: 1;
@@ -254,19 +272,35 @@
     gap: 2px;
     animation: fade-in var(--dur-fast) var(--ease);
   }
-  .btn.sm {
-    height: 26px;
-    padding: 0 var(--sp-2);
+  .acts .kbd.enter {
+    min-width: 22px;
+    height: 20px;
+    margin-left: 2px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    color: var(--fg-2);
     font-size: var(--text-xs);
-    gap: var(--sp-1);
   }
-  .acts .kbd {
-    font-size: 10px;
+  .hints {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    height: 32px;
+    padding: 0 var(--sp-4);
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
+    white-space: nowrap;
   }
-  @media (max-width: 520px) {
-    .acts .btn.sm .kbd {
-      display: none;
-    }
+  .hints > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .hints .kbd {
+    letter-spacing: 0.04em;
   }
   .locked {
     flex: 1;

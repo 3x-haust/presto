@@ -66,6 +66,10 @@
   });
   const total = $derived(groups.reduce((n, g) => n + g.list.length, 0));
 
+  function sitesOf(id: string): string[] {
+    return app.items.find((x) => x.id === id)?.sites ?? [];
+  }
+
   function open(id: string) {
     app.page = { kind: 'items' };
     app.filter = { kind: 'all' };
@@ -141,7 +145,7 @@
                 <div class="cluster">
                   {#each f.items as it}
                     <button class="row" onclick={() => open(it.id)}>
-                      <ItemIcon type={it.type} title={it.title} size={28} />
+                      <ItemIcon type={it.type} title={it.title} sites={sitesOf(it.id)} size={28} />
                       <span class="text"><b>{it.title}</b><span class="faint">{it.subtitle ?? ''}</span></span>
                       <Icon name="chevronRight" size={14} />
                     </button>
@@ -150,7 +154,7 @@
               {:else}
                 {#each f.items as it}
                   <button class="row" onclick={() => open(it.id)}>
-                    <ItemIcon type={it.type} title={it.title} size={28} />
+                    <ItemIcon type={it.type} title={it.title} sites={sitesOf(it.id)} size={28} />
                     <span class="text"><b>{it.title}</b><span class="faint">{it.subtitle ?? ''}</span></span>
                     <span class="faint small">{detailText(f)}</span>
                     <Icon name="chevronRight" size={14} />
