@@ -124,8 +124,25 @@ site/        랜딩 페이지 + 서명한 긴급 설정 파일
 - 세션(VK)·비밀 키·활동 기록 키는 맥 키체인. 테스트는 PRESTO_INSECURE_TEST_STORE=1 파일 저장소
 - 테스트: 코어 41개 + CLI 흐름 3개 통과
 
+### 1단계-나: 보안 핵심부 (2026-12-08)
+- 동기화 폴더: `<폴더>/Presto/<금고 id>/<기기 id>.presto`, 기기마다 자기 파일만 씀, 열 때·저장할 때 병합 (`presto sync set|off|now`)
+- presto-local: 기기 설정·키체인·세션·활동 기록을 앱과 CLI가 같이 씀
+- 연결(bridge): 앱이 여는 0600 소켓 + 브라우저용 `presto-bridge`(네이티브 메시징). 프로토콜은 docs/bridge.md
+  - 확장: match·search·fill·generate·save·패스키(list·create·get), 다른 사이트면 거절
+  - 에이전트 대신 로그인: `presto fill <항목> --why` → 사람 승인 → 열린 탭이 그 사이트일 때만 확장이 채움, 값은 에이전트에 안 감
+  - 연결 상대 확인: 경로 + 출시 빌드는 팀 ID 코드 서명(audit token)
+  - `presto install-browser`: Chrome·Brave·Edge·Arc·Vivaldi·Firefox 연결
+- 승인은 Touch ID(없으면 맥 암호 창 → 확인 창). 터미널 y/N 없앰(프로그램이 스스로 답할 수 있어서)
+- 비상 접근: 복구 키를 Shamir로 나눠 믿는 사람들에게(`presto emergency-kit`, `recover --pieces`)
+- 패스키: ES256, 로그인 항목에 붙음, rpId는 페이지 주소와 맞을 때만
+- 항목 공유: 금고마다 공유 키(X25519+ML-KEM-768, 금고 키에서 만듦), `share-key`·`share`·`receive`, 확인 숫자
+- 유출 확인: `check --breach`(Have I Been Pwned, 해시 앞 5글자만 보냄)
+- always 항목: `always-while-locked on`이면 잠겨도 에이전트가 승인 받고 씀(키체인에 항목 키만)
+- 랜딩 사이트(site/): 한·영, 메인·보안 페이지, 추적·쿠키·외부 글꼴 없음
+
+### 만드는 중 (에이전트)
+- 컴퓨터 앱(desktop/, Tauri 2), 브라우저 확장(extension/, MV3), 모바일 자동 입력(ffi/ + mobile/ iOS·안드로이드)
+
 ### 다음
-- 동기화 폴더: 클라우드 폴더 안에 `Presto/<금고 id>/<기기 id>.presto`를 기기마다 따로 쓰고, 다른 기기 파일을 읽어 병합(같은 파일을 두 기기가 덮어쓰지 않음 → 충돌 사본이 안 생김)
-- 맥 Touch ID 승인(LocalAuthentication): 지금의 터미널 비밀번호·확인 창 자리를 대신함
-- always 항목의 잠긴 상태 사용(키체인 캐시)
-- 컴퓨터 앱(Tauri) + 브라우저 확장 + 에이전트 대신 로그인
+- Tauri 모바일 앱(컴퓨터 앱 화면 재사용)에 iOS·안드로이드 자동 입력 붙이기
+- 재현 가능한 빌드, 서명·공증, 스토어 등록, 외부 보안 감사
