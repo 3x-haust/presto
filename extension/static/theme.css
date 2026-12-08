@@ -1,31 +1,32 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff;
-  --surface: #ebebe8;
-  --group: #f6f6f4;
-  --page: #f2f2f0;
-  --hover: rgba(28, 28, 26, 0.05);
-  --active: #ecf6d2;
-  --line: #e6e6e1;
-  --text: #1c1c1a;
+  --surface: rgba(0, 0, 0, 0.065);
+  --group: #f5f5f3;
+  --page: #f5f5f3;
+  --hover: rgba(0, 0, 0, 0.04);
+  --active: rgba(0, 0, 0, 0.065);
+  --line: #e6e6e2;
+  --line-strong: #d4d4cf;
+  --text: #1d1d1b;
   --muted: #6b6b66;
-  --faint: #9a9a94;
+  --faint: #8e8e88;
   --accent: #b8e548;
-  --accent-hover: #addb3c;
-  --accent-press: #9bcb2f;
-  --accent-text: #3f6b12;
-  --accent-soft: #ecf6d2;
+  --accent-hover: #afdc3f;
+  --accent-press: #a6d33a;
+  --accent-text: #1d1d1b;
+  --accent-soft: rgba(0, 0, 0, 0.065);
   --on-accent: #1e3a12;
   --tile: #a3a39d;
   --tile-fg: #ffffff;
   --tile-ring: rgba(0, 0, 0, 0.08);
-  --ok: #9bcb2f;
-  --warn: #c98a12;
+  --ok: #6b6b66;
+  --warn: #9a5a00;
   --off: #c4c4be;
-  --danger: #d23b32;
-  --focus: rgba(155, 203, 47, 0.45);
+  --danger: #d0362c;
+  --focus: rgba(166, 211, 58, 0.5);
   --btn: #ffffff;
-  --btn-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 0.5px 1.5px rgba(0, 0, 0, 0.08);
+  --btn-edge: inset 0 0 0 1px var(--line-strong);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Segoe UI", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.4;
@@ -34,32 +35,33 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #262825;
-    --surface: #333532;
-    --group: #2c2e2b;
-    --page: #1a1b19;
-    --hover: rgba(255, 255, 255, 0.06);
-    --active: rgba(184, 229, 72, 0.14);
-    --line: #3a3c38;
+    --bg: #1c1c1b;
+    --surface: rgba(255, 255, 255, 0.085);
+    --group: #262625;
+    --page: #232322;
+    --hover: rgba(255, 255, 255, 0.05);
+    --active: rgba(255, 255, 255, 0.085);
+    --line: #313130;
+    --line-strong: #41413f;
     --text: #ededea;
-    --muted: #a6a6a0;
-    --faint: #74746f;
+    --muted: #a3a39e;
+    --faint: #7d7d78;
     --accent: #b8e548;
-    --accent-hover: #c4ec5c;
-    --accent-press: #9bcb2f;
-    --accent-text: #c9ee6e;
-    --accent-soft: rgba(184, 229, 72, 0.14);
+    --accent-hover: #c2ea57;
+    --accent-press: #a6d33a;
+    --accent-text: #ededea;
+    --accent-soft: rgba(255, 255, 255, 0.085);
     --on-accent: #1e3a12;
     --tile: #545651;
     --tile-fg: #ededea;
     --tile-ring: rgba(255, 255, 255, 0.14);
-    --ok: #b8e548;
-    --warn: #e9a640;
+    --ok: #a3a39e;
+    --warn: #e0a04a;
     --off: #5a5c57;
-    --danger: #ff6a5f;
+    --danger: #ff6b60;
     --focus: rgba(184, 229, 72, 0.35);
-    --btn: #3a3c38;
-    --btn-edge: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 0.5px 1.5px rgba(0, 0, 0, 0.4);
+    --btn: #262625;
+    --btn-edge: inset 0 0 0 1px var(--line-strong);
   }
 }
 
@@ -88,16 +90,16 @@ input { font: inherit; color: inherit; }
 .row.sel, .row:focus-visible { background: var(--active); }
 .row .text { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
 .row .title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .sub { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .aside { color: var(--faint); display: flex; align-items: center; gap: 6px; font-size: 11px; }
-.row .hint { opacity: 0; color: var(--accent-text); font-weight: 500; font-size: 11px; transition: opacity .1s; }
+.row .hint { opacity: 0; color: var(--muted); font-weight: 500; font-size: 11px; transition: opacity .1s; }
 .row:hover .hint, .row.sel .hint, .row:focus-visible .hint { opacity: 1; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 26px; padding: 0 12px; border-radius: 6px; border: 0; cursor: default; white-space: nowrap;
-  background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 13px;
-  box-shadow: inset 0 0 0 0.5px rgba(30, 58, 18, 0.18);
+  background: var(--accent); color: var(--on-accent); font-weight: 500; font-size: 13px;
+  box-shadow: inset 0 0 0 1px rgba(30, 58, 18, 0.1);
 }
 .btn:hover { background: var(--accent-hover); }
 .btn:active { background: var(--accent-press); }
@@ -110,11 +112,8 @@ input { font: inherit; color: inherit; }
 .dot.warn { background: var(--warn); }
 
 .state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 28px 24px; }
-.state .glyph { display: grid; place-items: center; color: var(--faint); margin-bottom: 8px; }
-.state .glyph svg { width: 34px; height: 34px; stroke-width: 1.3; }
-.state .glyph.accent { color: var(--faint); }
-.state h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.state h2 { margin: 0; font-size: 15px; font-weight: 500; color: var(--muted); }
 .state .btn { margin-top: 12px; }
 .state p { margin: 0; color: var(--muted); font-size: 12px; max-width: 240px; text-wrap: pretty; word-break: keep-all; }
 
-.label { color: var(--faint); font-size: 11px; font-weight: 600; padding: 10px 8px 4px; }
+.label { color: var(--muted); font-size: 12px; font-weight: 600; padding: 10px 8px 4px; }

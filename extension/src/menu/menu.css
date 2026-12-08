@@ -13,7 +13,7 @@ body { overflow: hidden; }
 .inline-state { display: flex; align-items: center; gap: 10px; padding: 4px 6px 6px 8px; }
 .inline-state .text { flex: 1; min-width: 0; line-height: 1.3; }
 .inline-state .title { font-weight: 500; }
-.inline-state .sub { color: var(--muted); font-size: 11px; }
+.inline-state .sub { color: var(--muted); font-size: 12px; }
 .err { color: var(--danger); font-size: 11px; padding: 4px 8px 6px; }
 .note { color: var(--muted); font-size: 11px; padding: 4px 8px 6px; }
 .card-body { display: flex; gap: 10px; padding: 6px 8px 12px; align-items: flex-start; }
@@ -23,7 +23,7 @@ body { overflow: hidden; }
 .actions { display: flex; gap: 8px; padding: 0 8px 8px; }
 .actions .btn { flex: 1; }
 .wait { display: flex; align-items: center; gap: 8px; padding: 4px 8px 8px; color: var(--muted); font-size: 12px; }
-.wait .dot { background: var(--accent-press); animation: pulse 1.1s ease-in-out infinite; }
+.wait .dot { background: var(--muted); animation: pulse 1.1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .foot { padding: 4px 0 0; border-top: 1px solid var(--line); margin-top: 4px; }
 .foot .row { color: var(--muted); }

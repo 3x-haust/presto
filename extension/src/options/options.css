@@ -13,8 +13,8 @@ h2 { margin: 18px 0 6px 2px; color: var(--muted); font-size: 12px; font-weight: 
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: default; }
 .switch span { position: absolute; inset: 0; border-radius: 10px; background: var(--off); transition: background .15s; pointer-events: none; }
 .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 0 0 0.5px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.2); }
-.switch input:checked + span { background: var(--accent); }
-.switch input:checked + span::after { transform: translateX(13px); }
+.switch input:checked + span { background: var(--text); }
+.switch input:checked + span::after { transform: translateX(13px); background: var(--bg); }
 .switch input:focus-visible + span { box-shadow: 0 0 0 3px var(--focus); }
 .seg { display: inline-flex; background: var(--surface); border-radius: 6px; padding: 2px; flex: none; }
 .seg button { border: 0; background: transparent; height: 22px; padding: 0 10px; border-radius: 5px; cursor: default; color: var(--muted); font-size: 12px; font-weight: 500; }

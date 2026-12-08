@@ -54,10 +54,9 @@ function row(i: Summary): string {
   const sub = i.username || typeName(i.type);
   const tile = brandTile(i.sites) ?? `<span class="tile">${glyph(i)}</span>`;
   const id = esc(i.id);
-  const fill = matchIds.has(i.id) ? `<button class="pill" data-act="fill" data-id="${id}" tabindex="-1">${esc(t("fill"))}</button>` : "";
   const copy = i.username ? `<button class="ib" data-act="copy" data-id="${id}" tabindex="-1" title="${esc(t("copyUser"))}" aria-label="${esc(t("copyUser"))}">${icons.copy}</button>` : "";
   const more = `<button class="ib" data-act="more" data-id="${id}" tabindex="-1" title="${esc(t("more"))}" aria-label="${esc(t("more"))}" aria-haspopup="menu">${icons.more}</button>`;
-  return `<div class="row${i.id === selected ? " sel" : ""}" data-item="${id}" role="option" tabindex="-1" aria-selected="${i.id === selected}">${tile}<span class="text"><span class="title">${esc(i.title)}</span><span class="sub">${esc(sub)}</span></span><span class="acts">${fill}${copy}${more}</span></div>`;
+  return `<div class="row${i.id === selected ? " sel" : ""}" data-item="${id}" role="option" tabindex="-1" aria-selected="${i.id === selected}">${tile}<span class="text"><span class="title">${esc(i.title)}</span><span class="sub">${esc(sub)}</span></span><span class="acts">${copy}${more}</span></div>`;
 }
 
 function section(title: string, list: Summary[]): string {
@@ -65,20 +64,19 @@ function section(title: string, list: Summary[]): string {
   return `<div class="label"><span>${esc(title)}</span><span class="n">${list.length}</span></div>${list.map(row).join("")}`;
 }
 
-function state(glyphHtml: string, title: string, hint = "", button = "", accent = false): string {
-  return `<div class="state"><div class="glyph${accent ? " accent" : ""}">${glyphHtml}</div><h2>${esc(title)}</h2>${hint ? `<p>${esc(hint)}</p>` : ""}${button}</div>`;
+function state(_glyph: string, title: string, hint = "", button = "", _accent = false): string {
+  return `<div class="state"><h2>${esc(title)}</h2>${hint ? `<p>${esc(hint)}</p>` : ""}${button}</div>`;
 }
 
 function renderFoot(v: View | null): void {
   if (!v) {
-    foot.innerHTML = `<span class="dot"></span><span class="grow">${esc(t("connecting"))}</span>`;
+    foot.innerHTML = `<span class="grow">${esc(t("connecting"))}</span>`;
     return;
   }
   const ready = v.state === "ready";
-  const dot = ready ? (v.locked ? "warn" : "ok") : "";
   const label = ready ? (v.locked ? t("statusLocked") : t("statusReady")) : t("statusClosed");
-  const lockBtn = ready && !v.locked ? `<button id="lock">${icons.lock}${esc(t("lock"))}</button>` : "";
-  foot.innerHTML = `<span class="dot ${dot}"></span><span class="grow">${esc(label)}</span>${lockBtn}`;
+  const lockBtn = ready && !v.locked ? `<button id="lock">${esc(t("lock"))}</button>` : "";
+  foot.innerHTML = `<span class="grow">${esc(label)}</span>${lockBtn}`;
 }
 
 function solo(html: string): void {
@@ -127,14 +125,13 @@ function renderDetail(): void {
   const site = siteOf(i);
   const isMatch = matchIds.has(i.id);
   const tile = brandTile(i.sites, "big") ?? `<span class="tile big">${glyph(i)}</span>`;
-  const done = `<span class="fval done">${icons.check}${esc(t("copied"))}</span>`;
   const userRow = i.username
-    ? `<button class="field" data-act="copy" data-id="${esc(i.id)}" title="${esc(t("copyUser"))}"><span class="flabel">${esc(t("username"))}</span>${flash === "user" ? done : `<span class="fval">${esc(i.username)}</span>`}</button>`
+    ? `<button class="field" data-act="copy" data-id="${esc(i.id)}" title="${esc(t("copyUser"))}"><span class="flabel${flash === "user" ? " done" : ""}">${esc(flash === "user" ? t("copied") : t("username"))}</span><span class="fval">${esc(i.username)}</span></button>`
     : `<div class="field"><span class="flabel">${esc(t("kind"))}</span><span class="fval">${esc(typeName(i.type))}</span></div>`;
   const siteRow = site
-    ? `<div class="box loose"><button class="field" data-act="open" data-id="${esc(i.id)}" title="${esc(t("openSite"))}"><span class="flabel">${esc(t("website"))}</span><span class="fval link">${esc(hostOf(site))}</span></button></div>`
+    ? `<div class="box loose"><button class="field" data-act="open" data-id="${esc(i.id)}" title="${esc(t("openSite"))}"><span class="flabel">${esc(t("website"))}</span><span class="fval">${esc(hostOf(site))}</span></button></div>`
     : "";
-  detail.innerHTML = `<div class="dbar"><button class="btn${isMatch ? "" : " line"}" data-act="fill" data-id="${esc(i.id)}">${esc(t("fill"))}</button><button class="ib" data-act="more" data-id="${esc(i.id)}" title="${esc(t("more"))}" aria-label="${esc(t("more"))}" aria-haspopup="menu">${icons.more}</button></div><div class="dhead">${tile}<h1>${esc(i.title)}</h1></div><div class="box">${userRow}</div>${siteRow}`;
+  detail.innerHTML = `<div class="dbar"><button class="btn${isMatch ? "" : " quiet"}" data-act="fill" data-id="${esc(i.id)}">${esc(t("fill"))}</button><button class="ib" data-act="more" data-id="${esc(i.id)}" title="${esc(t("more"))}" aria-label="${esc(t("more"))}" aria-haspopup="menu">${icons.more}</button></div><div class="dhead">${tile}<h1>${esc(i.title)}</h1></div><div class="box">${userRow}</div>${siteRow}`;
 }
 
 function select(id: string, focus = false): void {
@@ -154,9 +151,9 @@ function select(id: string, focus = false): void {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-function toast(text: string, ok = false): void {
+function toast(text: string, _ok = false): void {
   const el = $("toast");
-  el.innerHTML = `${ok ? icons.check : ""}${esc(text)}`;
+  el.textContent = text;
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (el.hidden = true), 2200);
@@ -232,9 +229,9 @@ function openPop(anchor: HTMLElement, id: string): void {
   closePop();
   const i = shown.find((x) => x.id === id);
   if (!i) return;
-  const entries: string[] = [`<button data-menu="fill" data-id="${esc(id)}" role="menuitem">${icons.key}${esc(t("fill"))}</button>`];
-  if (i.username) entries.push(`<button data-menu="copy" data-id="${esc(id)}" role="menuitem">${icons.copy}${esc(t("copyUser"))}</button>`);
-  if (siteOf(i)) entries.push(`<button data-menu="open" data-id="${esc(id)}" role="menuitem">${icons.external}${esc(t("openSite"))}</button>`);
+  const entries: string[] = [`<button data-menu="fill" data-id="${esc(id)}" role="menuitem">${esc(t("fill"))}</button>`];
+  if (i.username) entries.push(`<button data-menu="copy" data-id="${esc(id)}" role="menuitem">${esc(t("copyUser"))}</button>`);
+  if (siteOf(i)) entries.push(`<button data-menu="open" data-id="${esc(id)}" role="menuitem">${esc(t("openSite"))}</button>`);
   pop.innerHTML = entries.join("");
   pop.hidden = false;
   popFor = anchor;

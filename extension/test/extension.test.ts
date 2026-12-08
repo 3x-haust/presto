@@ -68,7 +68,7 @@ test("popup lists this site first and fills the tab", async () => {
   assert.ok(titles.includes("Shinhan Visa"));
   await popup.fill("#q", "한국");
   await popup.waitForFunction(() => document.querySelectorAll(".row").length === 1);
-  await popup.locator(".row", { hasText: "한국 사이트" }).locator('[data-act="fill"]').click();
+  await popup.locator(".row", { hasText: "한국 사이트" }).dblclick();
   await page.waitForFunction(() => (window as any).state.mb_password);
   assert.deepEqual(await state(page), { mb_id: "hong", mb_password: "비밀-번호-3" });
   const stored = await env.sw.evaluate(() => chrome.storage.local.get(null));
@@ -144,7 +144,7 @@ test("cross-site iframe is never filled", async () => {
   const tab = await env.tabId(page);
   const popup = await env.context.newPage();
   await popup.goto(`chrome-extension://${EXT_ID}/popup.html?tab=${tab}`);
-  await popup.locator(".row", { hasText: "ada@presto-test.com" }).locator('[data-act="fill"]').click();
+  await popup.locator(".row", { hasText: "ada@presto-test.com" }).dblclick();
   await page.waitForFunction(() => (window as any).state.p);
   assert.equal(await page.inputValue("#u"), "ada@presto-test.com");
   assert.equal(await frame.inputValue("#fu"), "");
