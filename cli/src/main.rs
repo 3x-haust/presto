@@ -207,6 +207,28 @@ enum Cmd {
         #[arg(long, help = "Path to presto-bridge (default: next to this program)")]
         bridge: Option<PathBuf>,
     },
+    #[command(
+        about = "Print this vault's sharing key; give it to people who want to share items with you"
+    )]
+    ShareKey,
+    #[command(
+        about = "Seal one item for another person's vault (a person only); they open it with presto receive"
+    )]
+    Share {
+        item: String,
+        #[arg(long, help = "Their sharing key (PP1-...) or a file holding it")]
+        to: String,
+        #[arg(long, help = "Your name as they will see it")]
+        from: String,
+        #[arg(long, help = "Where to write the share file")]
+        out: PathBuf,
+    },
+    #[command(about = "Add an item someone shared with you")]
+    Receive {
+        file: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
     #[command(hide = true, name = "__clear-clipboard")]
     ClearClipboard { seconds: u64 },
 }
@@ -402,6 +424,91 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::Recover { pieces } => recover(&home, pieces),
         Cmd::EmergencyKit { people, need, out } => emergency_kit(&home, people, need, out),
         Cmd::Activity { item, json } => show_activity(&home, item, json),
+        Cmd::ShareKey => {
+            let vault = home.unlocked()?;
+            let public = presto_core::share::identity(&vault)?.public();
+            println!("{}", presto_core::share::encode_public(&public)?);
+            eprintln!("Check: {}", presto_core::share::fingerprint(&public)?);
+            Ok(())
+        }
+        Cmd::Share {
+            item,
+            to,
+            from,
+            out,
+        } => {
+            let vault = home.unlocked()?;
+            let id = vault.find(&item)?;
+            let it = vault.get(&id)?;
+            let key_text = if std::path::Path::new(&to).is_file() {
+                std::fs::read_to_string(&to)?
+            } else {
+                to
+            };
+            let public = presto_core::share::decode_public(&key_text)?;
+            let check = presto_core::share::fingerprint(&public)?;
+            ask::person(
+                &home,
+                vault.doc(),
+                &format!("Sharing \"{}\" with the key {check}", it.title),
+            )?;
+            let me = presto_core::share::identity(&vault)?;
+            let text = presto_core::share::seal_item(&me, &from, &public, &it)?;
+            home::write_private(&out, text.as_bytes())?;
+            let _ = presto_local::activity::note(
+                &home,
+                &ask::who(),
+                &id,
+                &it.title,
+                "share",
+                Some(&check),
+            );
+            println!("Sealed \"{}\" for {check} in {}", it.title, out.display());
+            println!("Only that vault can open it. Send the file any way you like.");
+            Ok(())
+        }
+        Cmd::Receive { file, json } => {
+            let mut vault = home.unlocked()?;
+            let text = std::fs::read_to_string(&file)?;
+            let me = presto_core::share::identity(&vault)?;
+            let got = presto_core::share::open_item(&me, &text)?;
+            let sender = presto_core::share::decode_public(&got.from_key)?;
+            let check = presto_core::share::fingerprint(&sender)?;
+            ask::approve(
+                &home,
+                &format!(
+                    "Add \"{}\" shared by {} (key {check})?",
+                    got.item.title, got.from
+                ),
+            )?;
+            let mut item = got.item.clone();
+            if !item.tags.iter().any(|t| t == "shared") {
+                item.tags.push("shared".into());
+            }
+            let now = presto_local::now_ms();
+            let id = vault.add(item, now)?;
+            home.save(&mut vault)?;
+            let title = got.item.title.clone();
+            let _ = presto_local::activity::note(
+                &home,
+                &ask::who(),
+                &id,
+                &title,
+                "receive",
+                Some(&got.from),
+            );
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string(
+                        &json!({"id": id, "title": title, "from": got.from, "check": check})
+                    )?
+                );
+            } else {
+                println!("Added \"{title}\" from {} (key {check})", got.from);
+            }
+            Ok(())
+        }
         Cmd::Fill { item, why } => {
             let agent = ask::agent();
             let mut client = presto_bridge::client::Client::connect(&home.dir, agent.as_deref())?;

@@ -416,3 +416,56 @@ fn emergency_pieces_open_the_vault() {
         &["unlock"],
     );
 }
+
+#[test]
+fn share_an_item_with_another_vault() {
+    let a = Dev::new("sha");
+    let b = Dev::new("shb");
+    a.ok(&["init"]);
+    b.ok(&["init"]);
+    a.ok(&[
+        "add",
+        "login",
+        "Netflix",
+        "--url",
+        "https://netflix.com",
+        "--set",
+        "username=family",
+        "--set",
+        "password=movie-night-42",
+    ]);
+    let key = b.ok(&["share-key"]).trim().to_owned();
+    assert!(key.starts_with("PP1-"));
+    let file = a.home.join("netflix.prestoshare");
+    let agent = a.agent(&[
+        "share",
+        "Netflix",
+        "--to",
+        &key,
+        "--from",
+        "Mom",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(err(&agent).contains("person only"));
+    a.ok(&[
+        "share",
+        "Netflix",
+        "--to",
+        &key,
+        "--from",
+        "Mom",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(!read(&file).contains("movie-night"));
+    let wrong = a
+        .cmd(&["receive", file.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(err(&wrong).contains("not shared with this vault"));
+    let got = b.json(&["receive", file.to_str().unwrap(), "--json"]);
+    assert_eq!(got["from"], "Mom");
+    let shown = b.json(&["show", "Netflix", "--json"]);
+    assert!(shown.to_string().contains("shared"), "{shown}");
+}
