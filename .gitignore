@@ -2,10 +2,4 @@
 *.presto.tmp
 .DS_Store
 /docs/shots/
-
-# Local research files
-/docs/research/**/*.jpg
-/docs/research/**/*.png
-/docs/research/**/*.webp
-/docs/research/**/*.json
-/docs/research/**/*.txt
+/dist/
