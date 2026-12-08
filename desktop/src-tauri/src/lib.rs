@@ -2,7 +2,7 @@ pub mod app;
 mod commands;
 pub mod prefs;
 
-#[cfg(unix)]
+#[cfg(all(unix, desktop))]
 mod host;
 #[cfg(target_os = "macos")]
 mod system;
@@ -10,27 +10,38 @@ mod system;
 use std::sync::Arc;
 use std::time::Duration;
 
+#[cfg(desktop)]
 use serde_json::json;
+#[cfg(desktop)]
+use tauri::WindowEvent;
+#[cfg(desktop)]
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+#[cfg(desktop)]
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
+#[allow(unused_imports)]
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 use crate::app::AppCore;
 
 pub fn show_main(app: &AppHandle) {
+    #[cfg(desktop)]
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
     }
+    let _ = app;
 }
 
 pub fn hide_quick(app: &AppHandle) {
+    #[cfg(desktop)]
     if let Some(w) = app.get_webview_window("quick") {
         let _ = w.hide();
     }
+    let _ = app;
 }
 
+#[cfg(desktop)]
 fn toggle_quick(app: &AppHandle) {
     let Some(w) = app.get_webview_window("quick") else {
         return;
@@ -45,14 +56,28 @@ fn toggle_quick(app: &AppHandle) {
     }
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, desktop))]
 fn start_bridge(app: &AppHandle, core: Arc<AppCore>) {
     let Ok(home) = core.home() else { return };
     let mut trusted = Vec::new();
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
     {
-        trusted.push(dir.join("presto-bridge"));
+        let bundled = dir.join("presto-bridge");
+        if exe.to_string_lossy().contains(".app/Contents/MacOS/") && bundled.exists() {
+            let bridge = bundled.clone();
+            std::thread::spawn(move || {
+                if let Some(user) = std::env::var_os("HOME")
+                    && let Err(e) = presto_bridge::install::install_native_hosts(
+                        std::path::Path::new(&user),
+                        &bridge,
+                    )
+                {
+                    eprintln!("presto: browser connection not installed: {e}");
+                }
+            });
+        }
+        trusted.push(bundled);
     }
     #[cfg(debug_assertions)]
     trusted.push(
@@ -74,12 +99,63 @@ fn start_bridge(app: &AppHandle, core: Arc<AppCore>) {
     }
 }
 
+#[cfg(desktop)]
+fn start_peers(app: &AppHandle, core: Arc<AppCore>) {
+    let Ok(home) = core.home() else {
+        return;
+    };
+    let emitter = app.clone();
+    let c = core.clone();
+    let server = presto_local::peers::Server::new(
+        home.dir,
+        Arc::new(move |event, payload| {
+            if event == "peer-sync" {
+                let c = c.clone();
+                std::thread::spawn(move || c.peer_arrived());
+            } else {
+                let _ = emitter.emit("peers", payload);
+            }
+        }),
+    );
+    server.start_if_paired();
+    core.set_peer_server(server);
+}
+
+#[cfg(desktop)]
 fn tray(app: &AppHandle) -> tauri::Result<()> {
     let ko = sys_locale_ko();
-    let open = MenuItem::with_id(app, "open", if ko { "Presto 열기" } else { "Open Presto" }, true, None::<&str>)?;
-    let quick = MenuItem::with_id(app, "quick", if ko { "빠른 찾기" } else { "Quick Access" }, true, Some("CmdOrCtrl+Shift+Space"))?;
-    let lock = MenuItem::with_id(app, "lock", if ko { "잠그기" } else { "Lock" }, true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", if ko { "Presto 끝내기" } else { "Quit Presto" }, true, None::<&str>)?;
+    let open = MenuItem::with_id(
+        app,
+        "open",
+        if ko { "Presto 열기" } else { "Open Presto" },
+        true,
+        None::<&str>,
+    )?;
+    let quick = MenuItem::with_id(
+        app,
+        "quick",
+        if ko { "빠른 찾기" } else { "Quick Access" },
+        true,
+        Some("CmdOrCtrl+Shift+Space"),
+    )?;
+    let lock = MenuItem::with_id(
+        app,
+        "lock",
+        if ko { "잠그기" } else { "Lock" },
+        true,
+        None::<&str>,
+    )?;
+    let quit = MenuItem::with_id(
+        app,
+        "quit",
+        if ko {
+            "Presto 끝내기"
+        } else {
+            "Quit Presto"
+        },
+        true,
+        None::<&str>,
+    )?;
     let sep = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&open, &quick, &sep, &lock, &sep2, &quit])?;
@@ -105,6 +181,7 @@ fn tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+#[cfg(desktop)]
 fn sys_locale_ko() -> bool {
     std::env::var("LANG")
         .map(|l| l.starts_with("ko"))
@@ -118,68 +195,205 @@ fn sys_locale_ko() -> bool {
             .unwrap_or(false)
 }
 
+#[cfg(desktop)]
 fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let ko = sys_locale_ko();
     let t = |k: &'static str, e: &'static str| if ko { k } else { e };
     let about = PredefinedMenuItem::about(app, Some(t("Presto 정보", "About Presto")), None)?;
-    let settings = MenuItem::with_id(app, "menu:settings", t("설정…", "Settings…"), true, Some("CmdOrCtrl+,"))?;
-    let app_menu = Submenu::with_items(app, "Presto", true, &[
-        &about,
-        &PredefinedMenuItem::separator(app)?,
-        &settings,
-        &PredefinedMenuItem::separator(app)?,
-        &PredefinedMenuItem::hide(app, None)?,
-        &PredefinedMenuItem::hide_others(app, None)?,
-        &PredefinedMenuItem::show_all(app, None)?,
-        &PredefinedMenuItem::separator(app)?,
-        &PredefinedMenuItem::quit(app, None)?,
-    ])?;
-    let file = Submenu::with_items(app, t("파일", "File"), true, &[
-        &MenuItem::with_id(app, "menu:new", t("새 항목", "New Item"), true, Some("CmdOrCtrl+N"))?,
-        &MenuItem::with_id(app, "menu:open-share", t("공유받은 항목 열기…", "Open Shared Item…"), true, Some("CmdOrCtrl+O"))?,
-        &MenuItem::with_id(app, "menu:import", t("가져오기…", "Import…"), true, None::<&str>)?,
-        &MenuItem::with_id(app, "menu:export", t("내보내기…", "Export…"), true, None::<&str>)?,
-        &PredefinedMenuItem::separator(app)?,
-        &MenuItem::with_id(app, "menu:lock", t("잠그기", "Lock"), true, Some("CmdOrCtrl+L"))?,
-        &PredefinedMenuItem::close_window(app, None)?,
-    ])?;
-    let copy_password = format!("{} ({})", t("비밀번호 복사", "Copy Password"), if cfg!(target_os = "macos") { "⌘C" } else { "Ctrl+C" });
-    let item = Submenu::with_items(app, t("항목", "Item"), true, &[
-        &MenuItem::with_id(app, "menu:open-fill", t("열고 채우기", "Open and Fill"), true, Some("CmdOrCtrl+Enter"))?,
-        &MenuItem::with_id(app, "menu:copy-password", copy_password, true, None::<&str>)?,
-        &MenuItem::with_id(app, "menu:copy-username", t("아이디 복사", "Copy Username"), true, Some("CmdOrCtrl+Shift+C"))?,
-        &MenuItem::with_id(app, "menu:copy-code", t("일회용 코드 복사", "Copy One-Time Code"), true, Some("CmdOrCtrl+Alt+C"))?,
-        &PredefinedMenuItem::separator(app)?,
-        &MenuItem::with_id(app, "menu:edit", t("편집", "Edit"), true, Some("CmdOrCtrl+E"))?,
-        &MenuItem::with_id(app, "menu:generator", t("비밀번호 만들기", "Generate Password"), true, None::<&str>)?,
-    ])?;
-    let view = Submenu::with_items(app, t("보기", "View"), true, &[
-        &MenuItem::with_id(app, "menu:sidebar", t("사이드바 보기·가리기", "Show or Hide Sidebar"), true, Some("Ctrl+CmdOrCtrl+S"))?,
-        &PredefinedMenuItem::separator(app)?,
-        &MenuItem::with_id(app, "menu:watchtower", t("보안 점검", "Security Check"), true, None::<&str>)?,
-        &MenuItem::with_id(app, "menu:activity", t("활동 기록", "Activity"), true, None::<&str>)?,
-    ])?;
-    let edit = Submenu::with_items(app, t("편집", "Edit"), true, &[
-        &PredefinedMenuItem::undo(app, None)?,
-        &PredefinedMenuItem::redo(app, None)?,
-        &PredefinedMenuItem::separator(app)?,
-        &PredefinedMenuItem::cut(app, None)?,
-        &PredefinedMenuItem::copy(app, None)?,
-        &PredefinedMenuItem::paste(app, None)?,
-        &PredefinedMenuItem::select_all(app, None)?,
-        &PredefinedMenuItem::separator(app)?,
-        &MenuItem::with_id(app, "menu:find", t("찾기", "Find"), true, Some("CmdOrCtrl+F"))?,
-    ])?;
-    let window = Submenu::with_items(app, t("윈도우", "Window"), true, &[
-        &PredefinedMenuItem::minimize(app, None)?,
-        &MenuItem::with_id(app, "menu:quick", t("빠른 찾기", "Quick Access"), true, None::<&str>)?,
-    ])?;
+    let settings = MenuItem::with_id(
+        app,
+        "menu:settings",
+        t("설정…", "Settings…"),
+        true,
+        Some("CmdOrCtrl+,"),
+    )?;
+    let app_menu = Submenu::with_items(
+        app,
+        "Presto",
+        true,
+        &[
+            &about,
+            &PredefinedMenuItem::separator(app)?,
+            &settings,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, None)?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::quit(app, None)?,
+        ],
+    )?;
+    let file = Submenu::with_items(
+        app,
+        t("파일", "File"),
+        true,
+        &[
+            &MenuItem::with_id(
+                app,
+                "menu:new",
+                t("새 항목", "New Item"),
+                true,
+                Some("CmdOrCtrl+N"),
+            )?,
+            &MenuItem::with_id(
+                app,
+                "menu:open-share",
+                t("공유받은 항목 열기…", "Open Shared Item…"),
+                true,
+                Some("CmdOrCtrl+O"),
+            )?,
+            &MenuItem::with_id(
+                app,
+                "menu:import",
+                t("가져오기…", "Import…"),
+                true,
+                None::<&str>,
+            )?,
+            &MenuItem::with_id(
+                app,
+                "menu:export",
+                t("내보내기…", "Export…"),
+                true,
+                None::<&str>,
+            )?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(
+                app,
+                "menu:lock",
+                t("잠그기", "Lock"),
+                true,
+                Some("CmdOrCtrl+L"),
+            )?,
+            &PredefinedMenuItem::close_window(app, None)?,
+        ],
+    )?;
+    let copy_password = format!(
+        "{} ({})",
+        t("비밀번호 복사", "Copy Password"),
+        if cfg!(target_os = "macos") {
+            "⌘C"
+        } else {
+            "Ctrl+C"
+        }
+    );
+    let item = Submenu::with_items(
+        app,
+        t("항목", "Item"),
+        true,
+        &[
+            &MenuItem::with_id(
+                app,
+                "menu:open-fill",
+                t("열고 채우기", "Open and Fill"),
+                true,
+                Some("CmdOrCtrl+Enter"),
+            )?,
+            &MenuItem::with_id(app, "menu:copy-password", copy_password, true, None::<&str>)?,
+            &MenuItem::with_id(
+                app,
+                "menu:copy-username",
+                t("아이디 복사", "Copy Username"),
+                true,
+                Some("CmdOrCtrl+Shift+C"),
+            )?,
+            &MenuItem::with_id(
+                app,
+                "menu:copy-code",
+                t("일회용 코드 복사", "Copy One-Time Code"),
+                true,
+                Some("CmdOrCtrl+Alt+C"),
+            )?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(
+                app,
+                "menu:edit",
+                t("편집", "Edit"),
+                true,
+                Some("CmdOrCtrl+E"),
+            )?,
+            &MenuItem::with_id(
+                app,
+                "menu:generator",
+                t("비밀번호 만들기", "Generate Password"),
+                true,
+                None::<&str>,
+            )?,
+        ],
+    )?;
+    let view = Submenu::with_items(
+        app,
+        t("보기", "View"),
+        true,
+        &[
+            &MenuItem::with_id(
+                app,
+                "menu:sidebar",
+                t("사이드바 보기·가리기", "Show or Hide Sidebar"),
+                true,
+                Some("Ctrl+CmdOrCtrl+S"),
+            )?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(
+                app,
+                "menu:watchtower",
+                t("보안 점검", "Security Check"),
+                true,
+                None::<&str>,
+            )?,
+            &MenuItem::with_id(
+                app,
+                "menu:activity",
+                t("활동 기록", "Activity"),
+                true,
+                None::<&str>,
+            )?,
+        ],
+    )?;
+    let edit = Submenu::with_items(
+        app,
+        t("편집", "Edit"),
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, None)?,
+            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, None)?,
+            &PredefinedMenuItem::copy(app, None)?,
+            &PredefinedMenuItem::paste(app, None)?,
+            &PredefinedMenuItem::select_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(
+                app,
+                "menu:find",
+                t("찾기", "Find"),
+                true,
+                Some("CmdOrCtrl+F"),
+            )?,
+        ],
+    )?;
+    let window = Submenu::with_items(
+        app,
+        t("윈도우", "Window"),
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, None)?,
+            &MenuItem::with_id(
+                app,
+                "menu:quick",
+                t("빠른 찾기", "Quick Access"),
+                true,
+                None::<&str>,
+            )?,
+        ],
+    )?;
     Menu::with_items(app, &[&app_menu, &file, &edit, &item, &view, &window])
 }
 
 #[cfg(desktop)]
 fn shortcut(app: &AppHandle) -> tauri::Result<()> {
-    use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+    use tauri_plugin_global_shortcut::{
+        Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
+    };
     #[cfg(target_os = "macos")]
     let mods = Modifiers::SUPER | Modifiers::SHIFT;
     #[cfg(not(target_os = "macos"))]
@@ -200,9 +414,16 @@ fn shortcut(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let core = Arc::new(AppCore::new());
+    #[cfg(mobile)]
     let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_presto_device::init())
+        .plugin(tauri_plugin_barcode_scanner::init());
+    #[cfg(desktop)]
+    let builder = tauri::Builder::default();
+    let builder = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(core.clone())
@@ -218,6 +439,13 @@ pub fn run() {
             commands::decline_biometric,
             commands::disable_biometric,
             commands::set_verify_days,
+            commands::open_autofill_settings,
+            commands::pair_offer,
+            commands::pair_cancel,
+            commands::pair_join,
+            commands::pair_finish,
+            commands::peer_forget,
+            commands::peers_sync,
             commands::lock,
             commands::set_auto_lock,
             commands::recovery_check,
@@ -267,7 +495,9 @@ pub fn run() {
             commands::show_main,
             commands::hide_quick,
             commands::browser_connected,
-        ])
+        ]);
+    #[cfg(desktop)]
+    let builder = builder
         .menu(app_menu)
         .on_menu_event(|app, event| {
             let id = event.id().as_ref().to_owned();
@@ -296,42 +526,45 @@ pub fn run() {
                 let _ = window.hide();
             }
             _ => {}
-        })
-        .setup(move |app| {
-            let handle = app.handle().clone();
-            let emitter = handle.clone();
-            core.set_notify(Arc::new(move |event, payload| {
-                let _ = emitter.emit(event, payload);
-            }));
-            #[cfg(unix)]
-            start_bridge(&handle, core.clone());
-            tray(&handle)?;
-            #[cfg(desktop)]
-            shortcut(&handle)?;
-            #[cfg(target_os = "macos")]
-            {
-                let c = core.clone();
-                system::lock_on_sleep(Arc::new(move || {
-                    let c = c.clone();
-                    std::thread::spawn(move || {
-                        let _ = c.lock();
-                    });
-                }));
-            }
-            let watcher = core.clone();
-            std::thread::spawn(move || {
-                let mut tick = 0u64;
-                loop {
-                    std::thread::sleep(Duration::from_secs(15));
-                    watcher.watch();
-                    tick += 1;
-                    if tick % 4 == 0 {
-                        watcher.sync_tick();
-                    }
-                }
-            });
-            Ok(())
         });
+    let builder = builder.setup(move |app| {
+        let handle = app.handle().clone();
+        let emitter = handle.clone();
+        core.set_notify(Arc::new(move |event, payload| {
+            let _ = emitter.emit(event, payload);
+        }));
+        #[cfg(all(unix, desktop))]
+        start_bridge(&handle, core.clone());
+        #[cfg(desktop)]
+        start_peers(&handle, core.clone());
+        #[cfg(desktop)]
+        tray(&handle)?;
+        #[cfg(desktop)]
+        shortcut(&handle)?;
+        #[cfg(target_os = "macos")]
+        {
+            let c = core.clone();
+            system::lock_on_sleep(Arc::new(move || {
+                let c = c.clone();
+                std::thread::spawn(move || {
+                    let _ = c.lock();
+                });
+            }));
+        }
+        let watcher = core.clone();
+        std::thread::spawn(move || {
+            let mut tick = 0u64;
+            loop {
+                std::thread::sleep(Duration::from_secs(15));
+                watcher.watch();
+                tick += 1;
+                if tick.is_multiple_of(4) {
+                    watcher.sync_tick();
+                }
+            }
+        });
+        Ok(())
+    });
     let app = builder
         .build(tauri::generate_context!())
         .expect("error while building Presto");

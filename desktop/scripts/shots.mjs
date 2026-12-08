@@ -47,6 +47,8 @@ const shots = [
   ['18b-settings-security', 'sync=on&bio=on', WIDE, null, 'settings-security'],
   ['18c-settings-agents', 'sync=on&bio=on', WIDE, null, 'settings-agents'],
   ['18d-settings-data', 'sync=on&bio=on', WIDE, null, 'settings-data'],
+  ['18e-settings-sync', 'sync=on&peers=on', WIDE, null, 'settings-sync'],
+  ['18f-add-device', 'sync=on&peers=on', WIDE, null, 'add-device'],
   ['19-settings-sharing', 'sync=on&bio=on', WIDE, null, 'settings-sharing'],
   ['20-import', '', WIDE, null, 'import'],
   ['21-export', '', WIDE, null, 'export'],
@@ -67,6 +69,10 @@ const shots = [
   ['36-narrow-detail', '', PHONE, null, 'narrow-detail'],
   ['37-narrow-nav', '', PHONE, null, 'narrow-nav'],
   ['38-narrow-unlock', 'state=locked', PHONE],
+  ['39-phone-join', 'platform=ios&state=setup', PHONE, 'join'],
+  ['40-phone-join-password', 'platform=ios&state=setup', PHONE, 'join-password'],
+  ['41-phone-settings-sync', 'platform=ios&peers=on', PHONE, null, 'settings-sync'],
+  ['42-phone-settings', 'platform=ios&bio=on', PHONE, null, 'settings'],
 ];
 
 const server = await createServer({ root, server: { port: 1431, strictPort: false }, logLevel: 'error' });
@@ -103,6 +109,15 @@ try {
           await page.fill('#pw2', 'correct horse battery');
           await page.keyboard.press('Enter');
           await page.waitForTimeout(500);
+        }
+        if (step === 'join' || step === 'join-password') {
+          await page.click('.other');
+          await page.waitForTimeout(300);
+        }
+        if (step === 'join-password') {
+          await page.fill('#pair-code', 'presto-pair:mock');
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(400);
         }
         if (scene === 'narrow-detail') {
           await page.click('[data-item]');

@@ -31,6 +31,24 @@ export interface Status {
   agentDefault: Access;
   alwaysWhileLocked: boolean;
   testStore?: boolean;
+  platform?: string;
+  canPair?: boolean;
+  peers?: Peer[];
+}
+
+export interface Peer {
+  device: string;
+  name: string;
+  addrs: string[];
+  serves: boolean;
+  lastSync: number | null;
+}
+
+export interface PairOffer {
+  code: string;
+  expires: number;
+  address: string;
+  svg?: string;
 }
 
 export interface SyncResult {

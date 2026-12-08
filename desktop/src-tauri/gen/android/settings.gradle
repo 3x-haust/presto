@@ -1,0 +1,5 @@
+include ':app'
+include ':autofill'
+project(':autofill').projectDir = new File(rootDir, '../../../../mobile/android/autofill')
+
+apply from: 'tauri.settings.gradle'

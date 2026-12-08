@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "local", "bridge", "cli", "desktop/src-tauri", "ffi"]
+members = ["core", "local", "bridge", "cli", "desktop/src-tauri", "ffi", "mobile/device"]
 
 [workspace.package]
 version = "0.1.0"

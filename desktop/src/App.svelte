@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { api, inTauri } from './lib/api';
   import { lang } from './lib/i18n';
-  import { app, refreshAll, refreshItems, toastError, wireEvents } from './lib/state.svelte';
+  import { app, refreshAll, refreshItems, syncPeersQuietly, toastError, wireEvents } from './lib/state.svelte';
   import Setup from './views/Setup.svelte';
   import Unlock from './views/Unlock.svelte';
   import Main from './views/Main.svelte';
@@ -30,7 +30,11 @@
         if (scene) (await import('./lib/scenes')).play(scene);
       }
     })();
-    const focus = () => !app.booting && refreshAll();
+    const focus = () => {
+      if (app.booting) return;
+      refreshAll();
+      syncPeersQuietly();
+    };
     window.addEventListener('focus', focus);
     return () => window.removeEventListener('focus', focus);
   });

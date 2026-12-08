@@ -26,7 +26,8 @@ export type Sheet =
   | { name: 'reset' }
   | { name: 'share'; id: string; title: string }
   | { name: 'receive'; path: string }
-  | { name: 'biometric-offer' };
+  | { name: 'biometric-offer' }
+  | { name: 'add-device' };
 
 export const app = $state({
   status: null as Status | null,
@@ -218,7 +219,13 @@ function soon(fn: () => void) {
 
 export async function wireEvents() {
   await on('changed', () => soon(refreshAll));
-  await on('unlocked', () => soon(refreshAll));
+  await on('unlocked', () =>
+    soon(async () => {
+      await refreshAll();
+      syncPeersQuietly();
+    }),
+  );
+  await on('peers', () => soon(refreshStatus));
   await on('locked', async () => {
     lockedUI();
     await refreshStatus();
@@ -282,3 +289,17 @@ export function visibleItems(): Overview[] {
   return groupedItems().flatMap((g) => g.items);
 }
 
+
+let peersBusy = false;
+
+export async function syncPeersQuietly() {
+  if (peersBusy || !app.status || app.status.locked || !app.status.peers?.some((p) => p.serves)) return;
+  peersBusy = true;
+  try {
+    await api.peersSync();
+    await refreshStatus();
+  } catch {
+  } finally {
+    peersBusy = false;
+  }
+}

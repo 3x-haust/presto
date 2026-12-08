@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { phone } from '../lib/platform';
   import { onMount, untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import ItemIcon from '../components/ItemIcon.svelte';
@@ -329,7 +330,7 @@
   {/if}
   <span class="spacer"></span>
   {#if item}
-    {#if item.type === 'login' && site}
+    {#if item.type === 'login' && site && !phone}
       <button class="btn" onclick={() => command('open-fill')} title={tip(t('detail.openFill'), '⌘↩')}>{t('detail.openFill')}</button>
     {/if}
     <button class="btn" onclick={edit} title={tip(t('common.edit'), '⌘E')}>{t('common.edit')}</button>
@@ -452,6 +453,7 @@
           </div>
         {/if}
 
+        {#if !phone}
         <div class="box">
           <button class="field pick" bind:this={accessBtn} class:open={menu === 'access'} onclick={() => (menu = menu === 'access' ? null : 'access')} aria-haspopup="menu">
             <span class="main">
@@ -461,6 +463,7 @@
             <span class="updown"><Icon name="chevronDown" size={12} stroke={2} /></span>
           </button>
         </div>
+        {/if}
 
         {#if item.tags.length}
           <div class="tags">
@@ -817,6 +820,16 @@
   .tool:focus-visible,
   .tool.on {
     opacity: 1;
+  }
+  @media (hover: none) {
+    .tool {
+      opacity: 1;
+      width: 36px;
+      height: 36px;
+    }
+    .strength-at {
+      display: none;
+    }
   }
   .tool:hover {
     color: var(--fg);

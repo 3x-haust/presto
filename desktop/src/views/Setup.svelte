@@ -7,10 +7,14 @@
   import { api, failOf, pickSave } from '../lib/api';
   import { errorText, t } from '../lib/i18n';
   import { app, refreshAll, toastError, copyValue } from '../lib/state.svelte';
+  import { phone } from '../lib/platform';
 
   let { onfinish }: { onfinish: () => void } = $props();
 
-  let step = $state<1 | 2 | 3>(1);
+  let step = $state<1 | 2 | 3 | 'join'>(1);
+  let code = $state('');
+  let joinedFrom = $state('');
+  let jpw = $state('');
   let pw = $state('');
   let pw2 = $state('');
   let error = $state('');
@@ -36,6 +40,57 @@
       fail(errorText(failOf(e)));
     }
     busy = false;
+  }
+
+  async function connect() {
+    error = '';
+    busy = true;
+    try {
+      joinedFrom = (await api.pairJoin(code.trim())).name;
+    } catch (e) {
+      fail(errorText(failOf(e)));
+    }
+    busy = false;
+  }
+
+  async function scanCode() {
+    error = '';
+    try {
+      const bs = await import('@tauri-apps/plugin-barcode-scanner');
+      let perm = await bs.checkPermissions();
+      if (perm !== 'granted') perm = await bs.requestPermissions();
+      if (perm !== 'granted') return;
+      const r = await bs.scan({ formats: [bs.Format.QRCode], windowed: false });
+      code = r.content;
+      await connect();
+    } catch (e) {
+      fail(errorText(failOf(e)));
+    }
+  }
+
+  async function finishJoin() {
+    error = '';
+    busy = true;
+    try {
+      const r = await api.pairFinish(jpw);
+      jpw = '';
+      app.status = r;
+      await refreshAll();
+      onfinish();
+      if (r.offerBiometric) app.sheet = { name: 'biometric-offer' };
+    } catch (e) {
+      fail(errorText(failOf(e)));
+    }
+    busy = false;
+  }
+
+  function leaveJoin() {
+    api.pairCancel().catch(() => {});
+    code = '';
+    joinedFrom = '';
+    jpw = '';
+    error = '';
+    step = 1;
   }
 
   function fail(msg: string) {
@@ -89,6 +144,34 @@
       {#if error}<p class="error-text">{error}</p>{/if}
       <button class="btn primary lg block" disabled={busy || !pw || !pw2}>{busy ? t('common.working') : t('common.next')}</button>
     </form>
+    <button class="btn quiet block other" onclick={() => ((error = ''), (step = 'join'))}>{t('setup.join')}</button>
+  {:else if step === 'join'}
+    <div class="head">
+      <Logo size={52} />
+      <h1>{t('join.title')}</h1>
+      <p class="muted">{t('join.body')}</p>
+    </div>
+    {#if !joinedFrom}
+      <form class="card form" class:shake onsubmit={(e) => (e.preventDefault(), connect())}>
+        {#if phone}
+          <button type="button" class="btn primary lg block" disabled={busy} onclick={scanCode}>{t('join.scan')}</button>
+        {/if}
+        <div>
+          <label class="label" for="pair-code">{t('join.paste')}</label>
+          <input id="pair-code" class="input" bind:value={code} autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        {#if error}<p class="error-text">{error}</p>{/if}
+        <button class="btn lg block" class:primary={!phone} disabled={busy || !code.trim()}>{busy ? t('join.connecting') : t('join.connect')}</button>
+      </form>
+    {:else}
+      <form class="card form" class:shake onsubmit={(e) => (e.preventDefault(), finishJoin())}>
+        <p>{t('join.found', { name: joinedFrom })} {t('join.password')}</p>
+        <PasswordInput id="join-pw" bind:value={jpw} autofocus onenter={finishJoin} invalid={!!error} />
+        {#if error}<p class="error-text">{error}</p>{/if}
+        <button class="btn primary lg block" disabled={busy || !jpw}>{busy ? t('common.working') : t('join.finish')}</button>
+      </form>
+    {/if}
+    <button class="btn quiet block other" onclick={leaveJoin}>{t('common.back')}</button>
   {:else if step === 2 && made}
     <div class="head left">
       <h1>{t('setup.recoveryTitle')}</h1>
@@ -190,6 +273,14 @@
   .check input {
     margin-top: 3px;
     accent-color: var(--accent-press);
+  }
+  .other {
+    margin-top: var(--sp-1);
+    background: transparent;
+    color: var(--fg-2);
+  }
+  .other:hover {
+    color: var(--fg);
   }
   .col {
     display: flex;

@@ -2,6 +2,9 @@ plugins {
     id("com.android.library")
 }
 
+val builtInKotlin = providers.gradleProperty("android.builtInKotlin").orNull != "false"
+if (!builtInKotlin) apply(plugin = "org.jetbrains.kotlin.android")
+
 android {
     namespace = "dev.presto.autofill"
     compileSdk = 37
@@ -11,7 +14,11 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
-    sourceSets["main"].kotlin.directories.add("src/generated/kotlin")
+    if (builtInKotlin) {
+        sourceSets["main"].kotlin.directories.add("src/generated/kotlin")
+    } else {
+        sourceSets["main"].java.srcDir("src/generated/kotlin")
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -16,7 +16,7 @@ cd "$root"
 dir() { [ "$profile" = dev ] && echo debug || echo "$profile"; }
 
 abi() { case "$1" in aarch64-linux-android) echo arm64-v8a ;; x86_64-linux-android) echo x86_64 ;; esac; }
-for t in aarch64-linux-android x86_64-linux-android; do
+for t in ${PRESTO_ANDROID_TARGETS:-aarch64-linux-android x86_64-linux-android}; do
   rustup target add "$t" >/dev/null
   upper="$(echo "$t" | tr 'a-z-' 'A-Z_')"
   export "CARGO_TARGET_${upper}_LINKER=$bin/$t$api-clang"

@@ -1,4 +1,4 @@
-import type { Access, ActivityEntry, Draft, Finding, ItemType, Status } from './types';
+import type { Access, ActivityEntry, Draft, Finding, ItemType, Status, Peer } from './types';
 
 type Field = { label: string; value: string; secret: boolean };
 type MockItem = {
@@ -103,6 +103,12 @@ const state = {
   items: params.get('state') === 'empty' ? [] : sample(),
   activity: [] as ActivityEntry[],
   pendingWords: [] as string[],
+  peers: (params.get('peers') === 'on'
+    ? params.get('platform') === 'ios' || params.get('platform') === 'android'
+      ? [{ device: 'mac1', name: 'Mina’s MacBook', addrs: ['192.168.0.12'], serves: true, lastSync: now - 3 * 60_000 }]
+      : [{ device: 'ph1', name: 'iPhone', addrs: [], serves: false, lastSync: now - 3 * 60_000 }]
+    : []) as Peer[],
+  joining: '' as string,
 };
 
 if (state.sync) state.lastSync = { at: now - 4 * 60_000, ok: true, devices: 2, added: 0, updated: 1, deleted: 0, unreadable: [] };
@@ -143,6 +149,8 @@ function status(): Status {
     biometric: { available: state.bio, enabled: state.bio && state.bioEnabled, offered: state.bioOffered, verifyDays: state.verifyDays, due: false },
     agentDefault: state.agentDefault,
     alwaysWhileLocked: state.always,
+    canPair: !['ios', 'android'].includes(params.get('platform') ?? ''),
+    peers: state.peers,
   };
 }
 
@@ -302,6 +310,37 @@ const handlers: Record<string, (a: any) => any> = {
     state.bioEnabled = false;
     return status();
   },
+  open_autofill_settings: () => ({}),
+  pair_offer: () => {
+    need();
+    const cells: string[] = [];
+    for (let y = 0; y < 29; y++)
+      for (let x = 0; x < 29; x++) {
+        const finder = (a: number, b: number) => a < 7 && b < 7 && (a === 0 || a === 6 || b === 0 || b === 6 || (a > 1 && a < 5 && b > 1 && b < 5));
+        const on = finder(x, y) || finder(28 - x, y) || finder(x, 28 - y) || (!(x < 8 && y < 8) && !(x > 20 && y < 8) && !(x < 8 && y > 20) && ((x * 7 + y * 13 + x * y) % 5 < 2));
+        if (on) cells.push(`<rect x="${x + 2}" y="${y + 2}" width="1" height="1"/>`);
+      }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><rect width="33" height="33" fill="#fff"/><g fill="#111">${cells.join('')}</g></svg>`;
+    return { code: 'presto-pair:mock', expires: Date.now() + 10 * 60_000, address: '192.168.0.12', svg };
+  },
+  pair_cancel: () => ({}),
+  pair_join: ({ code }) => {
+    if (!String(code).startsWith('presto-pair:')) fail('pair-code');
+    state.joining = 'Mina’s MacBook';
+    return { name: state.joining };
+  },
+  pair_finish: ({ password }) => {
+    if (String(password).length < 8) fail('wrong-password', 'Incorrect password');
+    state.exists = true;
+    state.locked = false;
+    state.peers = [{ device: 'mac1', name: state.joining, addrs: ['192.168.0.12'], serves: true, lastSync: Date.now() }];
+    return { ...status(), offerBiometric: false };
+  },
+  peer_forget: ({ device }) => {
+    state.peers = state.peers.filter((p) => p.device !== device);
+    return status();
+  },
+  peers_sync: () => ({ reached: state.peers.filter((p) => p.serves).map((p) => p.name), missed: [] }),
   set_verify_days: ({ days }) => {
     state.verifyDays = days;
     return status();

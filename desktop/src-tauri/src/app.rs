@@ -8,10 +8,9 @@ use anyhow::{Context, Result, anyhow};
 use presto_core::generator::{PassphraseRules, PasswordRules};
 use presto_core::item::is_password_name;
 use presto_core::{
-    Access, Doc, Item, ItemType, RecoveryKey, SecretKey, Vault, check, crypto, generator, io,
-    totp,
+    Access, Doc, Item, ItemType, RecoveryKey, SecretKey, Vault, check, crypto, generator, io, totp,
 };
-use presto_local::{Home, activity, biometric, now_ms, write_private};
+use presto_local::{Home, activity, biometric, now_ms, peers, platform, write_private};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
@@ -168,6 +167,9 @@ pub struct AppCore {
     lang: Mutex<String>,
     notify: OnceLock<Notify>,
     on_lock: OnceLock<Notify>,
+    joining: Mutex<Option<peers::Paired>>,
+    peer_server: OnceLock<Arc<peers::Server>>,
+    peer_ticks: AtomicU64,
 }
 
 fn access_name(a: Access) -> &'static str {
@@ -179,7 +181,10 @@ fn access_name(a: Access) -> &'static str {
 }
 
 fn kit_name(vault_id: &str) -> String {
-    format!("presto-recovery-kit-{}.txt", &vault_id[..vault_id.len().min(6)])
+    format!(
+        "presto-recovery-kit-{}.txt",
+        &vault_id[..vault_id.len().min(6)]
+    )
 }
 
 fn check_new(password: &str, confirm: &str) -> Result<()> {
@@ -228,12 +233,12 @@ fn bio_account(vault_id: &str) -> String {
 }
 
 fn subtitle(item: &Item) -> String {
-    if item.kind == ItemType::Card {
-        if let Some(n) = item.get("card number") {
-            let digits: String = n.chars().filter(|c| c.is_ascii_digit()).collect();
-            if digits.len() >= 4 {
-                return format!("•••• {}", &digits[digits.len() - 4..]);
-            }
+    if item.kind == ItemType::Card
+        && let Some(n) = item.get("card number")
+    {
+        let digits: String = n.chars().filter(|c| c.is_ascii_digit()).collect();
+        if digits.len() >= 4 {
+            return format!("•••• {}", &digits[digits.len() - 4..]);
         }
     }
     if let Some(u) = item.user_field().and_then(|k| item.fields.get(k))
@@ -277,11 +282,18 @@ impl AppCore {
             lang: Mutex::new("en".into()),
             notify: OnceLock::new(),
             on_lock: OnceLock::new(),
+            joining: Mutex::new(None),
+            peer_server: OnceLock::new(),
+            peer_ticks: AtomicU64::new(0),
         }
     }
 
     pub fn set_notify(&self, f: Notify) {
         let _ = self.notify.set(f);
+    }
+
+    pub fn set_peer_server(&self, s: Arc<peers::Server>) {
+        let _ = self.peer_server.set(s);
     }
 
     pub fn set_on_lock(&self, f: Notify) {
@@ -405,14 +417,152 @@ impl AppCore {
             "agentDefault": access_name(prefs.agent_default),
             "alwaysWhileLocked": home.device.always_while_locked,
             "testStore": home.store.is_test(),
+            "platform": std::env::consts::OS,
+            "canPair": self.peer_server.get().is_some(),
+            "peers": peers::list(&home.dir),
         }))
+    }
+
+    fn merge_peers(&self, home: &Home, vault: &mut Vault) -> bool {
+        let rep = presto_core::sync::pull(vault, &peers::root(&home.dir));
+        let m = &rep.merged;
+        let changed = m.added + m.updated + m.deleted > 0 || m.keyring;
+        if changed {
+            let _ = Self::store(home, vault);
+            self.forget_cache();
+        }
+        changed
+    }
+
+    pub fn peer_arrived(&self) {
+        if let Ok((home, mut vault)) = self.open()
+            && self.merge_peers(&home, &mut vault)
+        {
+            self.emit("changed", json!({ "from": "peer" }));
+        }
+        self.emit("peers", json!({}));
+    }
+
+    pub fn pair_offer(&self) -> Result<Value> {
+        self.open()?;
+        let server = self
+            .peer_server
+            .get()
+            .ok_or_else(|| coded("unsupported", "add phones from a computer"))?;
+        let mut offer = server
+            .offer()
+            .map_err(|e| coded("network", e.to_string()))?;
+        #[cfg(desktop)]
+        if let Some(code) = offer["code"].as_str()
+            && let Ok(qr) = qrcode::QrCode::with_error_correction_level(code, qrcode::EcLevel::M)
+        {
+            offer["svg"] = json!(
+                qr.render::<qrcode::render::svg::Color>()
+                    .quiet_zone(true)
+                    .min_dimensions(220, 220)
+                    .dark_color(qrcode::render::svg::Color("#111"))
+                    .light_color(qrcode::render::svg::Color("#fff"))
+                    .build()
+            );
+        }
+        Ok(offer)
+    }
+
+    pub fn pair_cancel(&self) -> Result<Value> {
+        if let Some(s) = self.peer_server.get() {
+            s.cancel();
+        }
+        *self.joining.lock().unwrap() = None;
+        Ok(json!({}))
+    }
+
+    pub fn pair_join(&self, code: String) -> Result<Value> {
+        let home = self.home()?;
+        let code = peers::parse_code(&code).map_err(|e| coded("pair-code", e.to_string()))?;
+        let paired = peers::pair(&code, &home.device.device_id)
+            .map_err(|e| coded("pair-failed", format!("{e:#}")))?;
+        if home.exists() && home.read_doc()?.vault_id() != paired.doc.vault_id() {
+            return Err(coded(
+                "other-vault",
+                "this device already has another vault",
+            ));
+        }
+        let name = paired.peer.name.clone();
+        *self.joining.lock().unwrap() = Some(paired);
+        Ok(json!({ "name": name }))
+    }
+
+    pub fn pair_finish(&self, password: String) -> Result<Value> {
+        let password = Zeroizing::new(password);
+        let home = self.home()?;
+        let paired = self
+            .joining
+            .lock()
+            .unwrap()
+            .take()
+            .ok_or_else(|| coded("pair-failed", "start again"))?;
+        let sk = SecretKey::parse(&paired.secret_key)?;
+        let mut vault =
+            match Vault::unlock(paired.doc.clone(), &password, &sk, &home.device.device_id) {
+                Ok(v) => v,
+                Err(e) => {
+                    *self.joining.lock().unwrap() = Some(paired);
+                    return Err(e.into());
+                }
+            };
+        if home.exists() {
+            Self::store(&home, &mut vault)?;
+        } else {
+            home.write_new(&vault)?;
+        }
+        home.keep_secret_key(vault.vault_id(), &sk)?;
+        peers::keep(&home, &paired)?;
+        home.keep_session(&vault, None)?;
+        let mut prefs = Prefs::load(&home);
+        prefs.last_password_at = now_ms();
+        prefs.save(&home)?;
+        platform::password_unlocked(vault.vault_id());
+        self.after_unlock(&home, &mut vault);
+        let offer = self.bio_available(&home) && !prefs.biometric && !prefs.biometric_offered;
+        let mut status = self.status()?;
+        status["offerBiometric"] = json!(offer);
+        Ok(status)
+    }
+
+    pub fn peer_forget(&self, device: String) -> Result<Value> {
+        let home = self.home()?;
+        peers::forget(&home, &device)?;
+        self.status()
+    }
+
+    pub fn peers_sync(&self) -> Result<Value> {
+        let home = self.home()?;
+        let report = peers::sync_all(&home, true)?;
+        if let Ok((home, mut vault)) = self.open()
+            && self.merge_peers(&home, &mut vault)
+        {
+            self.emit("changed", json!({ "from": "peer" }));
+        }
+        Ok(serde_json::to_value(report)?)
+    }
+
+    pub fn open_autofill_settings(&self) -> Result<Value> {
+        if let Some(p) = platform::get() {
+            p.open_autofill_settings();
+        }
+        Ok(json!({}))
     }
 
     fn after_unlock(&self, home: &Home, vault: &mut Vault) {
         self.forget_cache();
+        if platform::accept_inbox(&home.dir, vault) > 0 {
+            let _ = Self::store(home, vault);
+        }
+        self.merge_peers(home, vault);
         if home.device.sync.is_some() {
             self.record_sync(home.sync_now(vault));
         }
+        platform::vault_changed(vault);
         self.was_unlocked.store(true, Ordering::Relaxed);
         self.emit("unlocked", json!({}));
     }
@@ -508,11 +658,12 @@ impl AppCore {
         home.keep_session(&vault, None)?;
         let mut prefs = Prefs::load(&home);
         prefs.last_password_at = now_ms();
-        if prefs.biometric {
+        if prefs.biometric && !platform::guards_biometric_items() {
             home.store
                 .set(&bio_account(vault.vault_id()), vault.key().as_ref())?;
         }
         prefs.save(&home)?;
+        platform::password_unlocked(vault.vault_id());
         self.after_unlock(&home, &mut vault);
         let offer = self.bio_available(&home) && !prefs.biometric && !prefs.biometric_offered;
         Ok(json!({ "offerBiometric": offer }))
@@ -528,15 +679,24 @@ impl AppCore {
         if prefs.password_due(now_ms()) {
             return Err(coded(
                 "password-due",
-                format!("password verification is set to every {} days", prefs.verify_days),
+                format!(
+                    "password verification is set to every {} days",
+                    prefs.verify_days
+                ),
             ));
         }
-        if !biometric::authenticate(&reason)? {
+        if !platform::guards_biometric_items() && !biometric::authenticate(&reason)? {
             return Err(coded("biometric-cancelled", "Touch ID did not unlock"));
         }
         let vid = doc.vault_id().to_owned();
         let outdated = || coded("biometric-outdated", "Touch ID unlock is out of date");
-        let raw = home.store.get(&bio_account(&vid))?.ok_or_else(outdated)?;
+        let raw = match home.store.get(&bio_account(&vid)) {
+            Ok(raw) => raw.ok_or_else(outdated)?,
+            Err(e) if platform::guards_biometric_items() && e.to_string().contains("cancel") => {
+                return Err(coded("biometric-cancelled", "Touch ID did not unlock"));
+            }
+            Err(e) => return Err(e),
+        };
         let vk: [u8; 32] = raw.as_slice().try_into().map_err(|_| outdated())?;
         let mut vault = match Vault::with_key(doc, Zeroizing::new(vk), &home.device.device_id) {
             Ok(v) => v,
@@ -557,11 +717,19 @@ impl AppCore {
         if !self.bio_available(&home) {
             return Err(coded("biometric-unavailable", "Touch ID is not available"));
         }
-        if !biometric::authenticate(&reason)? {
+        if !platform::guards_biometric_items() && !biometric::authenticate(&reason)? {
             return Err(coded("biometric-cancelled", "Touch ID was cancelled"));
         }
-        home.store
-            .set(&bio_account(vault.vault_id()), vault.key().as_ref())?;
+        match home
+            .store
+            .set(&bio_account(vault.vault_id()), vault.key().as_ref())
+        {
+            Ok(()) => {}
+            Err(e) if platform::guards_biometric_items() && e.to_string().contains("cancel") => {
+                return Err(coded("biometric-cancelled", "Touch ID was cancelled"));
+            }
+            Err(e) => return Err(e),
+        }
         let mut prefs = Prefs::load(&home);
         prefs.biometric = true;
         prefs.biometric_offered = true;
@@ -599,6 +767,7 @@ impl AppCore {
         let mut prefs = Prefs::load(&home);
         prefs.verify_days = days;
         prefs.save(&home)?;
+        platform::verify_days(days);
         self.status()
     }
 
@@ -639,6 +808,16 @@ impl AppCore {
     }
 
     pub fn sync_tick(&self) {
+        let n = self.peer_ticks.fetch_add(1, Ordering::Relaxed);
+        if n.is_multiple_of(3)
+            && let Ok(home) = self.home()
+            && peers::list(&home.dir).iter().any(|p| p.serves)
+            && peers::sync_all(&home, n.is_multiple_of(15)).is_ok()
+            && let Ok((home, mut vault)) = self.open()
+            && self.merge_peers(&home, &mut vault)
+        {
+            self.emit("changed", json!({ "from": "peer" }));
+        }
         let Ok((home, mut vault)) = self.open() else {
             return;
         };
@@ -691,7 +870,12 @@ impl AppCore {
         Ok(json!({ "words": words.as_str() }))
     }
 
-    pub fn recover_finish(&self, words: String, password: String, confirm: String) -> Result<Value> {
+    pub fn recover_finish(
+        &self,
+        words: String,
+        password: String,
+        confirm: String,
+    ) -> Result<Value> {
         let words = Zeroizing::new(words);
         let password = Zeroizing::new(password);
         let confirm = Zeroizing::new(confirm);
@@ -711,15 +895,21 @@ impl AppCore {
         let mut prefs = Prefs::load(&home);
         prefs.last_password_at = now_ms();
         prefs.save(&home)?;
-        if prefs.biometric {
+        if prefs.biometric && !platform::guards_biometric_items() {
             home.store
                 .set(&bio_account(vault.vault_id()), vault.key().as_ref())?;
         }
+        platform::password_unlocked(vault.vault_id());
         self.after_unlock(&home, &mut vault);
         Ok(json!({ "newSecretKey": fresh.then(|| sk.display().to_string()) }))
     }
 
-    pub fn change_password(&self, current: String, password: String, confirm: String) -> Result<Value> {
+    pub fn change_password(
+        &self,
+        current: String,
+        password: String,
+        confirm: String,
+    ) -> Result<Value> {
         let current = Zeroizing::new(current);
         let password = Zeroizing::new(password);
         let confirm = Zeroizing::new(confirm);
@@ -802,20 +992,28 @@ impl AppCore {
             .ok_or_else(|| coded("other", "start again"))?;
         let words = p.recovery.words();
         let ok = answers.len() == 3
-            && p
-                .picks
+            && p.picks
                 .iter()
                 .zip(answers.iter())
                 .all(|(i, a)| a.trim().to_lowercase() == words[*i]);
         if !ok {
-            return Err(coded("words", "those words don't match your new recovery key"));
+            return Err(coded(
+                "words",
+                "those words don't match your new recovery key",
+            ));
         }
         Self::store(&home, &mut p.vault)?;
         *pending = None;
         Ok(json!({}))
     }
 
-    pub fn emergency_kit(&self, words: String, people: u8, need: u8, folder: String) -> Result<Value> {
+    pub fn emergency_kit(
+        &self,
+        words: String,
+        people: u8,
+        need: u8,
+        folder: String,
+    ) -> Result<Value> {
         let words = Zeroizing::new(words);
         let home = self.home()?;
         let doc = self.read_doc(&home)?;
@@ -843,7 +1041,14 @@ impl AppCore {
             write_private(&path, text.as_bytes())?;
             paths.push(path);
         }
-        let _ = activity::note(&home, "you", "-", &format!("{people} emergency pieces, {need} needed"), "emergency-kit", None);
+        let _ = activity::note(
+            &home,
+            "you",
+            "-",
+            &format!("{people} emergency pieces, {need} needed"),
+            "emergency-kit",
+            None,
+        );
         Ok(json!({ "paths": paths, "folder": dir }))
     }
 
@@ -870,6 +1075,8 @@ impl AppCore {
             home.store.delete(&format!("secret-key:{vid}"))?;
             home.store.delete(&bio_account(&vid))?;
             home.forget_always(&vid)?;
+            platform::vault_removed(&vid);
+            peers::forget_all(&home)?;
             let path = home.vault_path();
             std::fs::remove_file(&path)?;
             let _ = std::fs::remove_file(path.with_extension("presto.lock"));
@@ -935,21 +1142,35 @@ impl AppCore {
                 if !secret {
                     f["value"] = json!(val);
                 } else {
-                    f["strength"] = json!(if is_password_name(k) { Some(strength(val)) } else { None });
+                    f["strength"] = json!(if is_password_name(k) {
+                        Some(strength(val))
+                    } else {
+                        None
+                    });
                 }
                 f
             })
             .collect();
         v["fields"] = json!(fields);
         v["notes"] = json!(item.notes);
-        v["history"] = json!(item.history.iter().map(|h| json!({ "until": h.until })).collect::<Vec<_>>());
-        v["passkeys"] = json!(item.passkeys.iter().map(|p| json!({
-            "credentialId": p.credential_id,
-            "rpId": p.rp_id,
-            "userName": p.user_name,
-            "displayName": p.display_name,
-            "createdAt": p.created_at,
-        })).collect::<Vec<_>>());
+        v["history"] = json!(
+            item.history
+                .iter()
+                .map(|h| json!({ "until": h.until }))
+                .collect::<Vec<_>>()
+        );
+        v["passkeys"] = json!(
+            item.passkeys
+                .iter()
+                .map(|p| json!({
+                    "credentialId": p.credential_id,
+                    "rpId": p.rp_id,
+                    "userName": p.user_name,
+                    "displayName": p.display_name,
+                    "createdAt": p.created_at,
+                }))
+                .collect::<Vec<_>>()
+        );
         v["passwordLabel"] = json!(item.password_field());
         v["usernameLabel"] = json!(item.user_field());
         Ok(v)
@@ -965,10 +1186,15 @@ impl AppCore {
                 .as_deref()
                 .ok_or_else(|| coded("invalid", "no one-time code"))?;
             let t = totp::Totp::parse(seed)?;
-            return Ok(("one-time code".into(), Zeroizing::new(t.code_at(now_ms() / 1000))));
+            return Ok((
+                "one-time code".into(),
+                Zeroizing::new(t.code_at(now_ms() / 1000)),
+            ));
         }
         if let Some(n) = field.strip_prefix("history:") {
-            let i: usize = n.parse().map_err(|_| coded("invalid", "bad history entry"))?;
+            let i: usize = n
+                .parse()
+                .map_err(|_| coded("invalid", "bad history entry"))?;
             let h = item
                 .history
                 .get(i)
@@ -1002,7 +1228,9 @@ impl AppCore {
         self.copy_value(&home, value, secret)?;
         let action = if field == "totp" { "totp" } else { "copy" };
         let _ = activity::note(&home, "you", &id, &item.title, action, None);
-        Ok(json!({ "label": label, "clearsIn": if secret { Some(CLIPBOARD_SECONDS) } else { None } }))
+        Ok(
+            json!({ "label": label, "clearsIn": if secret { Some(CLIPBOARD_SECONDS) } else { None } }),
+        )
     }
 
     pub fn copy_text(&self, value: String, secret: bool) -> Result<Value> {
@@ -1025,7 +1253,9 @@ impl AppCore {
         *self.clip_last.lock().unwrap() = Some(value.clone());
         std::thread::spawn({
             let value = value.clone();
-            let shared = CLIP_STATE.get_or_init(|| Arc::new(AtomicU64::new(0))).clone();
+            let shared = CLIP_STATE
+                .get_or_init(|| Arc::new(AtomicU64::new(0)))
+                .clone();
             shared.store(generation, Ordering::SeqCst);
             move || {
                 std::thread::sleep(Duration::from_secs(CLIPBOARD_SECONDS));
@@ -1153,7 +1383,10 @@ impl AppCore {
         item.fields = fields;
         item.secret = secret;
         if let Some((label, value)) = new_pw {
-            if old_pw_label.as_deref().is_some_and(|o| o.eq_ignore_ascii_case(&label)) {
+            if old_pw_label
+                .as_deref()
+                .is_some_and(|o| o.eq_ignore_ascii_case(&label))
+            {
                 item.set_password(value, now);
             } else {
                 item.fields.insert(label, value);
@@ -1316,7 +1549,11 @@ impl AppCore {
     pub fn import_preview(&self, path: String) -> Result<Value> {
         let (_, vault) = self.open()?;
         let parsed = Self::parse_import(&path, now_ms())?;
-        let existing: Vec<Item> = vault.items().into_iter().filter_map(|(_, i)| i.ok()).collect();
+        let existing: Vec<Item> = vault
+            .items()
+            .into_iter()
+            .filter_map(|(_, i)| i.ok())
+            .collect();
         let plan = io::without_duplicates(&existing, parsed);
         Ok(json!({
             "source": plan.source,
@@ -1329,7 +1566,11 @@ impl AppCore {
         let (home, mut vault) = self.open()?;
         let now = now_ms();
         let parsed = Self::parse_import(&path, now)?;
-        let existing: Vec<Item> = vault.items().into_iter().filter_map(|(_, i)| i.ok()).collect();
+        let existing: Vec<Item> = vault
+            .items()
+            .into_iter()
+            .filter_map(|(_, i)| i.ok())
+            .collect();
         let plan = io::without_duplicates(&existing, parsed);
         let count = plan.items.len();
         for item in plan.items {
@@ -1367,7 +1608,11 @@ impl AppCore {
             .secret_key(doc.vault_id())?
             .ok_or_else(|| coded("no-secret-key", "this device has no secret key"))?;
         let vault = Vault::unlock(doc, &password, &sk, &home.device.device_id)?;
-        let items: Vec<Item> = vault.items().into_iter().filter_map(|(_, i)| i.ok()).collect();
+        let items: Vec<Item> = vault
+            .items()
+            .into_iter()
+            .filter_map(|(_, i)| i.ok())
+            .collect();
         let opts = io::ExportOptions {
             passwords,
             notes,
@@ -1445,11 +1690,19 @@ impl AppCore {
     }
 
     pub fn share_inspect(&self, key: String) -> Result<Value> {
-        let public = presto_core::share::decode_public(&key).map_err(|e| coded("share-key", e.to_string()))?;
+        let public = presto_core::share::decode_public(&key)
+            .map_err(|e| coded("share-key", e.to_string()))?;
         Ok(json!({ "check": presto_core::share::fingerprint(&public)? }))
     }
 
-    pub fn share_item(&self, id: String, key: String, from: String, password: String, path: String) -> Result<Value> {
+    pub fn share_item(
+        &self,
+        id: String,
+        key: String,
+        from: String,
+        password: String,
+        path: String,
+    ) -> Result<Value> {
         let password = Zeroizing::new(password);
         let home = self.home()?;
         let doc = self.read_doc(&home)?;
@@ -1458,10 +1711,15 @@ impl AppCore {
             .ok_or_else(|| coded("no-secret-key", "this device has no secret key"))?;
         let vault = Vault::unlock(doc, &password, &sk, &home.device.device_id)?;
         let item = vault.get(&id)?;
-        let public = presto_core::share::decode_public(&key).map_err(|e| coded("share-key", e.to_string()))?;
+        let public = presto_core::share::decode_public(&key)
+            .map_err(|e| coded("share-key", e.to_string()))?;
         let check = presto_core::share::fingerprint(&public)?;
         let me = presto_core::share::identity(&vault)?;
-        let from = if from.trim().is_empty() { "Presto".to_owned() } else { from.trim().to_owned() };
+        let from = if from.trim().is_empty() {
+            "Presto".to_owned()
+        } else {
+            from.trim().to_owned()
+        };
         let text = presto_core::share::seal_item(&me, &from, &public, &item)?;
         write_private(Path::new(&path), text.as_bytes())?;
         let _ = activity::note(&home, "you", &id, &item.title, "share", Some(&check));
@@ -1469,7 +1727,9 @@ impl AppCore {
     }
 
     fn open_share(&self, vault: &Vault, path: &str) -> Result<presto_core::share::Received> {
-        let text = Zeroizing::new(std::fs::read_to_string(path).with_context(|| format!("reading {path}"))?);
+        let text = Zeroizing::new(
+            std::fs::read_to_string(path).with_context(|| format!("reading {path}"))?,
+        );
         let me = presto_core::share::identity(vault)?;
         presto_core::share::open_item(&me, &text).map_err(|e| coded("share-file", e.to_string()))
     }
@@ -1497,7 +1757,14 @@ impl AppCore {
         }
         let id = vault.add(item, now_ms())?;
         Self::store(&home, &mut vault)?;
-        let _ = activity::note(&home, "you", &id, &got.item.title, "receive", Some(&got.from));
+        let _ = activity::note(
+            &home,
+            "you",
+            &id,
+            &got.item.title,
+            "receive",
+            Some(&got.from),
+        );
         self.emit("changed", json!({ "from": "app" }));
         Ok(json!({ "id": id }))
     }
@@ -1618,12 +1885,29 @@ fn pwned_range_online(prefix: &str) -> std::result::Result<String, String> {
 static CLIP_STATE: OnceLock<Arc<AtomicU64>> = OnceLock::new();
 
 fn set_clipboard(value: &str, secret: bool) -> Result<()> {
+    if let Some(p) = platform::get() {
+        return p.clipboard_set(value, secret);
+    }
+    desktop_set_clipboard(value, secret)
+}
+
+#[cfg(mobile)]
+fn desktop_set_clipboard(_value: &str, _secret: bool) -> Result<()> {
+    Err(anyhow!("clipboard is not ready"))
+}
+
+#[cfg(desktop)]
+fn desktop_set_clipboard(value: &str, secret: bool) -> Result<()> {
     let mut cb = arboard::Clipboard::new().map_err(|e| anyhow!("clipboard: {e}"))?;
     #[cfg(target_os = "macos")]
     {
         use arboard::SetExtApple;
         let set = cb.set();
-        let set = if secret { set.exclude_from_history() } else { set };
+        let set = if secret {
+            set.exclude_from_history()
+        } else {
+            set
+        };
         set.text(value).map_err(|e| anyhow!("clipboard: {e}"))?;
     }
     #[cfg(not(target_os = "macos"))]
@@ -1635,6 +1919,18 @@ fn set_clipboard(value: &str, secret: bool) -> Result<()> {
 }
 
 fn clear_if_same(value: &str) {
+    if let Some(p) = platform::get() {
+        p.clipboard_clear_if_unchanged();
+        return;
+    }
+    desktop_clear_if_same(value);
+}
+
+#[cfg(mobile)]
+fn desktop_clear_if_same(_value: &str) {}
+
+#[cfg(desktop)]
+fn desktop_clear_if_same(value: &str) {
     if let Ok(mut cb) = arboard::Clipboard::new()
         && let Ok(now) = cb.get_text()
     {

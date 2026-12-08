@@ -194,6 +194,13 @@ export async function play(scene: string) {
     case 'settings-data':
       app.page = { kind: 'settings', section: 'data' };
       break;
+    case 'settings-sync':
+      app.page = { kind: 'settings', section: 'sync' };
+      break;
+    case 'add-device':
+      app.page = { kind: 'settings', section: 'sync' };
+      app.sheet = { name: 'add-device' };
+      break;
     case 'pick':
       remember('startHidden', true);
       break;

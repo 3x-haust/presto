@@ -73,19 +73,28 @@ struct Session {
 
 impl Home {
     pub fn open(vault: Option<PathBuf>) -> Result<Home> {
-        let dir = match std::env::var_os("PRESTO_HOME") {
-            Some(d) => PathBuf::from(d),
-            None => dirs::data_dir()
+        let platform = crate::platform::get();
+        let dir = match (std::env::var_os("PRESTO_HOME"), platform) {
+            (Some(d), _) => PathBuf::from(d),
+            (None, Some(p)) => p.home()?,
+            (None, None) => dirs::data_dir()
                 .context("no data folder on this system")?
                 .join("Presto"),
         };
+        Self::open_in(dir, vault)
+    }
+
+    pub fn open_in(dir: PathBuf, vault: Option<PathBuf>) -> Result<Home> {
+        let platform = crate::platform::get();
         std::fs::create_dir_all(&dir)?;
         let cfg = dir.join("device.json");
         let device = match std::fs::read_to_string(&cfg) {
             Ok(text) => serde_json::from_str(&text).context("device.json is damaged")?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let d = Device {
-                    device_id: presto_core::vault::new_device_id(),
+                    device_id: platform
+                        .and_then(|p| p.device_id())
+                        .unwrap_or_else(presto_core::vault::new_device_id),
                     vault: None,
                     auto_lock_minutes: default_lock(),
                     sync: None,
@@ -170,6 +179,7 @@ impl Home {
             eprintln!("presto: saved here, but could not write to the sync folder: {e}");
         }
         let _ = self.keep_always(vault);
+        crate::platform::vault_changed(vault);
         Ok(report)
     }
 
@@ -191,6 +201,7 @@ impl Home {
             write_private(p, b).map_err(|e| std::io::Error::other(e.to_string()))
         })?;
         let _ = self.keep_always(vault);
+        crate::platform::vault_changed(vault);
         Ok(Some(report))
     }
 

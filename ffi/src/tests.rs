@@ -642,9 +642,15 @@ fn relying_party_rules_for_each_caller() {
     assert_eq!(service_name(web("https://nid.naver.com/x")), "naver.com");
     assert_eq!(service_name(app("com.bank.app", &[])), "com.bank.app");
     assert_eq!(new_device_id().len(), 12);
-    assert_eq!(service_keys(web("https://m.naver.com/x")), vec!["naver.com"]);
     assert_eq!(
-        service_keys(app("com.github.android", &["github.com", "http://evil.test"])),
+        service_keys(web("https://m.naver.com/x")),
+        vec!["naver.com"]
+    );
+    assert_eq!(
+        service_keys(app(
+            "com.github.android",
+            &["github.com", "http://evil.test"]
+        )),
         vec!["androidapp://com.github.android", "github.com"]
     );
     assert!(service_keys(app("not a package", &[])).is_empty());

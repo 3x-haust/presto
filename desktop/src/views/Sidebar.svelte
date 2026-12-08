@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import { t } from '../lib/i18n';
+  import { phone } from '../lib/platform';
   import { app, issueCount, lockNow, remember, type Filter, type Page } from '../lib/state.svelte';
   import { tip, until } from '../lib/util';
 
@@ -97,9 +98,11 @@
       <button class="row" class:on={app.page.kind === 'generator'} onclick={() => go({ kind: 'generator' })}>
         <Icon name="wand" /><span>{t('gen.title')}</span>
       </button>
+      {#if !phone}
       <button class="row" class:on={app.page.kind === 'activity'} onclick={() => go({ kind: 'activity' })}>
         <Icon name="clock" /><span>{t('nav.activity')}</span>
       </button>
+      {/if}
     </div>
 
     {#if counts.folders.length}

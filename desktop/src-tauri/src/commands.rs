@@ -44,6 +44,13 @@ commands! {
     decline_biometric();
     disable_biometric();
     set_verify_days(days: u32);
+    open_autofill_settings();
+    pair_offer();
+    pair_cancel();
+    pair_join(code: String);
+    pair_finish(password: String);
+    peer_forget(device: String);
+    peers_sync();
     lock();
     set_auto_lock(minutes: u64);
     recovery_check(words: String);
@@ -104,7 +111,7 @@ pub fn hide_quick(app: tauri::AppHandle) {
 
 #[tauri::command]
 pub fn browser_connected(app: tauri::AppHandle) -> bool {
-    #[cfg(unix)]
+    #[cfg(all(unix, desktop))]
     {
         use tauri::Manager;
         if let Some(server) = app.try_state::<presto_bridge::server::Server>() {

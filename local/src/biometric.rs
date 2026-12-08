@@ -77,13 +77,22 @@ mod imp {
 }
 
 pub fn available() -> bool {
-    imp::available()
+    match crate::platform::get() {
+        Some(p) => p.biometrics_available(),
+        None => imp::available(),
+    }
 }
 
 pub fn authenticate(reason: &str) -> anyhow::Result<bool> {
-    imp::authenticate_with(reason, false)
+    match crate::platform::get() {
+        Some(p) => p.authenticate(reason, false),
+        None => imp::authenticate_with(reason, false),
+    }
 }
 
 pub fn authenticate_or_password(reason: &str) -> anyhow::Result<bool> {
-    imp::authenticate_with(reason, true)
+    match crate::platform::get() {
+        Some(p) => p.authenticate(reason, true),
+        None => imp::authenticate_with(reason, true),
+    }
 }

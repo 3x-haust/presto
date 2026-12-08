@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { phone } from '../lib/platform';
   import Icon from '../components/Icon.svelte';
   import Switch from '../components/Switch.svelte';
   import Modal from '../components/Modal.svelte';
@@ -10,7 +11,8 @@
 
   let { section, mode = 'wide' }: { section?: string; mode?: 'wide' | 'medium' | 'compact' } = $props();
 
-  const SECTIONS = ['general', 'security', 'agents', 'sync', 'sharing', 'data'] as const;
+  const ALL = ['general', 'security', 'agents', 'sync', 'sharing', 'data'] as const;
+  const SECTIONS = phone ? ALL.filter((s) => s !== 'agents') : ALL;
   const LOCKS: [number, Key][] = [
     [15, 'set.lock15m'],
     [60, 'set.lock1h'],
@@ -57,6 +59,26 @@
   $effect(() => {
     if (app.status && !app.status.locked && !shareKey) api.shareKey().then((r) => (shareKey = r)).catch(() => {});
   });
+
+  const peers = $derived(s?.peers ?? []);
+  let peerBusy = $state(false);
+  let peerNote = $state('');
+  let peerBad = $state(false);
+
+  async function syncPeers() {
+    peerBusy = true;
+    peerNote = '';
+    try {
+      const r = await api.peersSync();
+      peerBad = r.missed.length > 0;
+      peerNote = peerBad ? t('dev.syncMissed', { names: r.missed.join(', ') }) : t('dev.syncDone', { names: r.reached.join(', ') });
+      await refreshStatus();
+    } catch (e) {
+      peerBad = true;
+      peerNote = errorText(failOf(e));
+    }
+    peerBusy = false;
+  }
 
   async function run<T>(fn: () => Promise<T>) {
     try {
@@ -128,10 +150,17 @@
                   {@render updown()}
                 </label>
               </div>
-              <div class="row">
-                <div class="text"><b>{t('set.quick')}</b></div>
-                <span class="keys">{shortcut}</span>
-              </div>
+              {#if phone}
+                <div class="row">
+                  <div class="text"><b>{t('set.autofill')}</b><span>{t('set.autofillHint')}</span></div>
+                  <button class="btn" onclick={() => run(() => api.openAutofillSettings())}>{t('set.autofillOpen')}</button>
+                </div>
+              {:else}
+                <div class="row">
+                  <div class="text"><b>{t('set.quick')}</b></div>
+                  <span class="keys">{shortcut}</span>
+                </div>
+              {/if}
             </div>
           {:else if current === 'security'}
             <h2>{t('set.groupUnlock')}</h2>
@@ -198,39 +227,64 @@
               </button>
             </div>
           {:else if current === 'sync'}
-            <div class="group">
-              <div class="row">
-                <div class="text">
-                  <b>{t('set.syncTitle')}</b>
-                  {#if s.sync}<span class="mono path">{s.sync}</span>{:else}<span>{t('set.syncOff')}</span>{/if}
-                </div>
-                {#if s.sync}
-                  <button class="btn" disabled={syncBusy} onclick={chooseSync}>{t('set.syncChange')}</button>
-                {:else}
-                  <button class="btn primary" disabled={syncBusy} onclick={chooseSync}>{t('set.syncChoose')}</button>
-                {/if}
-              </div>
-              {#if s.sync}
+            {#if !phone}
+              <div class="group">
                 <div class="row">
                   <div class="text">
-                    <b>{t('set.syncNow')}</b>
-                    {#if s.lastSync}
-                      {#if s.lastSync.ok}
-                        <span>{t('set.syncLast', { when: ago(s.lastSync.at), n: s.lastSync.devices ?? 1 })}</span>
-                      {:else}
-                        <span class="bad">{t('set.syncFailed', { error: s.lastSync.error ?? '' })}</span>
-                      {/if}
-                    {/if}
+                    <b>{t('set.syncTitle')}</b>
+                    {#if s.sync}<span class="mono path">{s.sync}</span>{:else}<span>{t('set.syncOff')}</span>{/if}
                   </div>
-                  <button class="btn" disabled={syncBusy} onclick={syncNow}>{t('set.syncNow')}</button>
+                  {#if s.sync}
+                    <button class="btn" disabled={syncBusy} onclick={chooseSync}>{t('set.syncChange')}</button>
+                  {:else}
+                    <button class="btn primary" disabled={syncBusy} onclick={chooseSync}>{t('set.syncChoose')}</button>
+                  {/if}
                 </div>
+                {#if s.sync}
+                  <div class="row">
+                    <div class="text">
+                      <b>{t('set.syncNow')}</b>
+                      {#if s.lastSync}
+                        {#if s.lastSync.ok}
+                          <span>{t('set.syncLast', { when: ago(s.lastSync.at), n: s.lastSync.devices ?? 1 })}</span>
+                        {:else}
+                          <span class="bad">{t('set.syncFailed', { error: s.lastSync.error ?? '' })}</span>
+                        {/if}
+                      {/if}
+                    </div>
+                    <button class="btn" disabled={syncBusy} onclick={syncNow}>{t('set.syncNow')}</button>
+                  </div>
+                  <div class="row">
+                    <div class="text"><b>{t('set.syncStop')}</b></div>
+                    <button class="btn" disabled={syncBusy} onclick={() => run(() => api.syncOff())}>{t('set.syncStop')}</button>
+                  </div>
+                {/if}
+              </div>
+              <p class="foot">{t('set.syncHint')}</p>
+            {/if}
+            <h2>{t('dev.title')}</h2>
+            <div class="group">
+              {#each peers as p (p.device)}
                 <div class="row">
-                  <div class="text"><b>{t('set.syncStop')}</b></div>
-                  <button class="btn" disabled={syncBusy} onclick={() => run(() => api.syncOff())}>{t('set.syncStop')}</button>
+                  <div class="text"><b>{p.name}</b><span>{p.lastSync ? t('dev.lastSync', { when: ago(p.lastSync) }) : t('dev.never')}</span></div>
+                  <button class="btn" onclick={() => run(() => api.peerForget(p.device))}>{t('dev.forget')}</button>
+                </div>
+              {:else}
+                <div class="row"><div class="text"><span>{t('dev.none')}</span></div></div>
+              {/each}
+              {#if s.canPair}
+                <div class="row">
+                  <div class="text"><b>{t('dev.add')}</b><span>{t('dev.addHint')}</span></div>
+                  <button class="btn" onclick={() => (app.sheet = { name: 'add-device' })}>{t('dev.add')}</button>
+                </div>
+              {/if}
+              {#if peers.some((p) => p.serves)}
+                <div class="row">
+                  <div class="text"><b>{t('dev.syncNow')}</b>{#if peerNote}<span class:bad={peerBad}>{peerNote}</span>{/if}</div>
+                  <button class="btn" disabled={peerBusy} onclick={syncPeers}>{t('dev.syncNow')}</button>
                 </div>
               {/if}
             </div>
-            <p class="foot">{t('set.syncHint')}</p>
           {:else if current === 'sharing'}
             <div class="group">
               <div class="row col">

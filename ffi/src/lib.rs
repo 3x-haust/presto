@@ -8,7 +8,7 @@ mod session;
 pub use error::PrestoError;
 pub use model::*;
 pub use service::{Caller, Service};
-pub use session::{Session, VaultDocument};
+pub use session::{Session, VaultDocument, accept_sealed_into, identities_of, sharing_key_of};
 
 use error::Result;
 use presto_core::{Item, ItemType, crypto, hybrid, share};

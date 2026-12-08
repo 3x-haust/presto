@@ -309,6 +309,9 @@
     left: 0;
     z-index: 31;
     width: min(280px, 85vw);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg-sidebar);
     display: flex;
     box-shadow: var(--shadow-lg);
     animation: drawer-in var(--dur-slow) var(--ease-out);

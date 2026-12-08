@@ -490,60 +490,7 @@ impl Session {
     }
 
     pub fn identities(&self) -> Result<Identities> {
-        self.with(|v| {
-            let mut out = Identities {
-                passwords: Vec::new(),
-                one_time_codes: Vec::new(),
-                passkeys: Vec::new(),
-            };
-            for (id, item) in live(v) {
-                if !is_login_like(&item) {
-                    continue;
-                }
-                let user = user_of(&item);
-                let has_pw = !field(&item, item.password_field()).is_empty();
-                let mut services: Vec<String> = Vec::new();
-                for s in item.sites() {
-                    let svc = if service::is_app_site(s) {
-                        Some(s.trim().to_lowercase())
-                    } else {
-                        service::domain_of(s)
-                    };
-                    if let Some(svc) = svc
-                        && !services.contains(&svc)
-                    {
-                        services.push(svc);
-                    }
-                }
-                for svc in &services {
-                    let ident = PasswordIdentity {
-                        item_id: id.clone(),
-                        title: item.title.clone(),
-                        user: user.clone(),
-                        service: svc.clone(),
-                    };
-                    if item.totp.is_some() {
-                        out.one_time_codes.push(ident.clone());
-                    }
-                    if has_pw {
-                        out.passwords.push(ident);
-                    }
-                }
-                for p in &item.passkeys {
-                    out.passkeys.push(PasskeyIdentity {
-                        item_id: id.clone(),
-                        title: item.title.clone(),
-                        rp_id: p.rp_id.clone(),
-                        user_name: p.user_name.clone(),
-                        display_name: p.display_name.clone(),
-                        credential_id: presto_core::crypto::unb64(&p.credential_id)
-                            .unwrap_or_default(),
-                        user_handle: presto_core::crypto::unb64(&p.user_handle).unwrap_or_default(),
-                    });
-                }
-            }
-            Ok(out)
-        })
+        self.with(identities_of)
     }
 
     pub fn passkeys_for(
@@ -714,22 +661,11 @@ impl Session {
     }
 
     pub fn sharing_key(&self) -> Result<String> {
-        self.with(|v| Ok(share::encode_public(&share::identity(v)?.public())?))
+        self.with(sharing_key_of)
     }
 
     pub fn accept_sealed(&self, text: String) -> Result<Saved> {
-        self.with_mut(|v| {
-            let me = share::identity(v)?;
-            let got = share::open_item(&me, &text)?;
-            if got.from != crate::SEALED_FROM || got.item.kind != ItemType::Login {
-                return Err(PrestoError::Invalid {
-                    detail: "this is not a login saved by Presto autofill".into(),
-                });
-            }
-            let item = got.item.clone();
-            let service = service_of(&item);
-            save_draft(v, item, &service, now_ms())
-        })
+        self.with_mut(|v| accept_sealed_into(v, &text))
     }
 
     pub fn merge_bytes(&self, bytes: Vec<u8>) -> Result<MergeSummary> {
@@ -819,4 +755,75 @@ impl VaultDocument {
     pub(crate) fn doc_for_tests(&self) -> Doc {
         self.doc.clone()
     }
+}
+
+pub fn identities_of(v: &Vault) -> Result<Identities> {
+    let mut out = Identities {
+        passwords: Vec::new(),
+        one_time_codes: Vec::new(),
+        passkeys: Vec::new(),
+    };
+    for (id, item) in live(v) {
+        if !is_login_like(&item) {
+            continue;
+        }
+        let user = user_of(&item);
+        let has_pw = !field(&item, item.password_field()).is_empty();
+        let mut services: Vec<String> = Vec::new();
+        for s in item.sites() {
+            let svc = if service::is_app_site(s) {
+                Some(s.trim().to_lowercase())
+            } else {
+                service::domain_of(s)
+            };
+            if let Some(svc) = svc
+                && !services.contains(&svc)
+            {
+                services.push(svc);
+            }
+        }
+        for svc in &services {
+            let ident = PasswordIdentity {
+                item_id: id.clone(),
+                title: item.title.clone(),
+                user: user.clone(),
+                service: svc.clone(),
+            };
+            if item.totp.is_some() {
+                out.one_time_codes.push(ident.clone());
+            }
+            if has_pw {
+                out.passwords.push(ident);
+            }
+        }
+        for p in &item.passkeys {
+            out.passkeys.push(PasskeyIdentity {
+                item_id: id.clone(),
+                title: item.title.clone(),
+                rp_id: p.rp_id.clone(),
+                user_name: p.user_name.clone(),
+                display_name: p.display_name.clone(),
+                credential_id: presto_core::crypto::unb64(&p.credential_id).unwrap_or_default(),
+                user_handle: presto_core::crypto::unb64(&p.user_handle).unwrap_or_default(),
+            });
+        }
+    }
+    Ok(out)
+}
+
+pub fn sharing_key_of(v: &Vault) -> Result<String> {
+    Ok(share::encode_public(&share::identity(v)?.public())?)
+}
+
+pub fn accept_sealed_into(v: &mut Vault, text: &str) -> Result<Saved> {
+    let me = share::identity(v)?;
+    let got = share::open_item(&me, text)?;
+    if got.from != crate::SEALED_FROM || got.item.kind != ItemType::Login {
+        return Err(PrestoError::Invalid {
+            detail: "this is not a login saved by Presto autofill".into(),
+        });
+    }
+    let item = got.item.clone();
+    let service = service_of(&item);
+    save_draft(v, item, &service, now_ms())
 }

@@ -10,6 +10,7 @@
   import ShareSheet from './sheets/ShareSheet.svelte';
   import ReceiveSheet from './sheets/ReceiveSheet.svelte';
   import BiometricOffer from './sheets/BiometricOffer.svelte';
+  import AddDevice from './sheets/AddDevice.svelte';
 
   const close = () => (app.sheet = null);
 </script>
@@ -26,5 +27,6 @@
   {:else if s.name === 'share'}<ShareSheet onclose={close} id={s.id} title={s.title} />
   {:else if s.name === 'receive'}<ReceiveSheet onclose={close} path={s.path} />
   {:else if s.name === 'biometric-offer'}<BiometricOffer onclose={close} />
+  {:else if s.name === 'add-device'}<AddDevice onclose={close} />
   {/if}
 {/if}
