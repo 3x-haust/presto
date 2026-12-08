@@ -116,10 +116,11 @@ impl Server {
     fn serve(&self, stream: UnixStream) {
         let conn_id = self.inner.next.fetch_add(1, Ordering::Relaxed);
         let peer = crate::peer::exe_of(&stream);
-        let trusted = self.inner.trusted.is_empty()
+        let trusted = (self.inner.trusted.is_empty()
             || peer
                 .as_ref()
-                .is_some_and(|p| self.inner.trusted.contains(p));
+                .is_some_and(|p| self.inner.trusted.contains(p)))
+            && crate::peer::signature_ok(&stream);
         let Ok(write_half) = stream.try_clone() else {
             return;
         };

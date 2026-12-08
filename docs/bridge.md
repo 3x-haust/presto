@@ -74,7 +74,15 @@ SHA-256. The app refuses any `rpId` that is not the page's host or a registrable
 Arc, Vivaldi and Firefox, pointing at `presto-bridge` with only the Presto extension's id
 allowed. `presto-bridge` refuses to start for any other caller origin.
 
-## Not yet
+## Who may connect
 
-- Checking the connecting process's code signature (macOS `LOCAL_PEERPID` + `SecCode`); until
-  then any program running as this user can talk to the socket, as with most local IPC.
+- The socket is mode 0600 in the app's folder, so only this user's programs reach it.
+- The app reads the peer with `LOCAL_PEERPID` / `proc_pidpath` and only lets the bundled
+  `presto-bridge` say `client: "extension"`.
+- Release builds are compiled with `PRESTO_TEAM_ID`; the peer must then also pass
+  `anchor apple generic and certificate leaf[subject.OU] = "<team>"`, checked on the peer's
+  audit token (`LOCAL_PEERTOKEN`, so a reused pid cannot pass). Development builds skip this.
+- `presto-bridge` only starts for the Presto extension's origin and when its parent is a known
+  browser in /Applications.
+- CLI clients (agents) can only ask for `agent-fill`, which needs the person's Touch ID each
+  time and never returns values.

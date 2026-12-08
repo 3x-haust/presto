@@ -1,3 +1,4 @@
 /target
 *.presto.tmp
 .DS_Store
+/docs/shots/
