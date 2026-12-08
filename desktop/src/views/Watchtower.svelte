@@ -89,23 +89,27 @@
   </header>
 
   {#if loaded}
-    <div class="summary">
-      <div class="tile big" class:clear={total === 0}>
+    <div class="card summary">
+      <div class="big" class:clear={total === 0}>
         <span class="num">{total}</span>
         <span class="lbl">{t('wt.fix')}</span>
         <span class="faint small">{t('wt.checked', { n: checked })}</span>
       </div>
-      {#each groups as g}
-        <a class="tile" href={`#wt-${g.problem}`}>
-          <span class="dot {TONE[g.problem]}"></span>
-          <span class="num sm">{g.list.length}</span>
-          <span class="lbl">{t(`wt.${g.problem}` as Key)}</span>
-        </a>
-      {/each}
+      {#if groups.length}
+        <div class="cats">
+          {#each groups as g}
+            <a class="cat" href={`#wt-${g.problem}`}>
+              <span class="dot {TONE[g.problem]}"></span>
+              <span class="lbl">{t(`wt.${g.problem}` as Key)}</span>
+              <span class="count">{g.list.length}</span>
+            </a>
+          {/each}
+        </div>
+      {/if}
     </div>
 
     <div class="card leak">
-      <span class="badge"><Icon name="shieldAlert" size={18} /></span>
+      <span class="badge"><Icon name="shieldAlert" size={20} /></span>
       <div class="leaktext">
         <b>{t('wt.leakTitle')}</b>
         <p>{t('wt.leakBody')}</p>
@@ -125,7 +129,7 @@
       {#each groups as g (g.problem)}
         <section id={`wt-${g.problem}`}>
           <div class="ghead">
-            <span class="gicon {TONE[g.problem]}"><Icon name={ICON[g.problem]} size={15} /></span>
+            <span class="gicon {TONE[g.problem]}"><Icon name={ICON[g.problem]} size={16} /></span>
             <div>
               <h2>{t(`wt.${g.problem}` as Key)} <em>{g.list.length}</em></h2>
               <p class="faint">{t(`wt.${g.problem}Hint` as Key)}</p>
@@ -171,62 +175,92 @@
     padding-top: 0;
   }
   .pagewrap > * {
-    max-width: 680px;
+    max-width: 640px;
     margin-left: auto;
     margin-right: auto;
   }
   header {
     margin-bottom: var(--sp-5);
   }
+  header p {
+    margin-top: 2px;
+  }
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
   }
   .summary {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: var(--sp-2);
-    margin-bottom: var(--sp-4);
+    display: flex;
+    margin-bottom: var(--sp-3);
+    overflow: hidden;
   }
-  .tile {
+  .big {
+    flex: none;
+    width: 168px;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 2px;
-    padding: var(--sp-3);
-    border-radius: var(--r-lg);
-    background: var(--bg-sunken);
+    padding: var(--sp-4);
+  }
+  .big .num {
+    color: var(--danger);
+  }
+  .big.clear .num {
+    color: var(--accent-text);
+  }
+  .cats {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    align-content: center;
+    padding: var(--sp-2);
+    border-left: 1px solid var(--border);
+  }
+  .cat {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    height: 30px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-md);
     color: var(--fg);
     text-decoration: none;
-    animation: rise var(--dur-slow) var(--ease-out) both;
   }
-  a.tile:hover {
+  .cat:hover {
     background: var(--bg-hover);
   }
-  .tile.big {
-    grid-row: span 2;
-    justify-content: center;
-    background: var(--danger-soft);
+  .cat .lbl {
+    flex: 1;
+    min-width: 0;
+    color: var(--fg);
+    font-size: var(--text-md);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .tile.big.clear {
-    background: var(--ok-soft);
+  .count {
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
   }
   .num {
     font-size: var(--text-3xl);
-    font-weight: var(--w-bold);
-    line-height: 1;
+    font-weight: var(--w-semibold);
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
-  }
-  .num.sm {
-    font-size: var(--text-xl);
   }
   .lbl {
     font-size: var(--text-sm);
-    font-weight: var(--w-medium);
     color: var(--fg-2);
   }
   .small {
     font-size: var(--text-xs);
+  }
+  .cat .dot {
+    width: 6px;
+    height: 6px;
   }
   .dot.danger {
     color: var(--danger);
@@ -240,29 +274,34 @@
   .leak {
     display: flex;
     gap: var(--sp-3);
-    align-items: flex-start;
-    padding: var(--sp-4);
+    align-items: center;
+    padding: var(--sp-3) var(--sp-4);
     margin-bottom: var(--sp-6);
   }
+  @media (max-width: 560px) {
+    .summary {
+      flex-direction: column;
+    }
+    .cats {
+      border-left: 0;
+      border-top: 1px solid var(--border);
+    }
+  }
   .badge {
-    width: 34px;
-    height: 34px;
     flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-md);
-    background: var(--accent-soft);
-    color: var(--accent-text);
+    display: flex;
+    color: var(--fg-2);
   }
   .leaktext {
     flex: 1;
     min-width: 0;
   }
   .leaktext b {
+    font-weight: var(--w-semibold);
     color: var(--fg);
   }
   .leaktext p {
-    margin-top: 2px;
+    margin-top: 1px;
     font-size: var(--text-sm);
     color: var(--fg-2);
   }
@@ -270,49 +309,43 @@
     display: flex;
     align-items: center;
     gap: var(--sp-1);
-    color: var(--ok) !important;
+    color: var(--accent-text) !important;
     font-weight: var(--w-medium);
   }
   .spinner {
     width: 12px;
     height: 12px;
     border: 2px solid var(--border-strong);
-    border-top-color: var(--accent);
+    border-top-color: var(--fg-2);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
   }
   section {
     margin-bottom: var(--sp-6);
-    animation: rise var(--dur-slow) var(--ease-out) both;
   }
   .ghead {
     display: flex;
-    gap: var(--sp-3);
+    gap: var(--sp-2);
     align-items: flex-start;
     margin-bottom: var(--sp-2);
+    padding: 0 var(--sp-1);
   }
   .gicon {
-    width: 28px;
-    height: 28px;
     flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-md);
+    display: flex;
+    padding-top: 1px;
   }
   .gicon.danger {
-    background: var(--danger-soft);
     color: var(--danger);
   }
   .gicon.warn {
-    background: var(--warn-soft);
     color: var(--warn);
   }
   .gicon.muted {
-    background: var(--bg-sunken);
     color: var(--fg-3);
   }
   h2 {
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     font-weight: var(--w-semibold);
   }
   h2 em {
@@ -321,31 +354,34 @@
     color: var(--fg-3);
   }
   .ghead p {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
   }
   .rows {
     overflow: hidden;
   }
-  .cluster {
-    background: var(--bg-sunken);
-  }
   .cluster + .cluster,
   .rows > .row + .row,
   .rows > .row + .cluster,
-  .rows > .cluster + .row {
+  .rows > .cluster + .row,
+  .cluster > .row + .row {
     border-top: 1px solid var(--border);
+  }
+  .cluster + .cluster,
+  .rows > .row + .cluster,
+  .rows > .cluster + .row {
+    border-top-color: var(--border-strong);
   }
   .row {
     width: 100%;
+    min-height: 44px;
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-2) var(--sp-4);
+    gap: 10px;
+    padding: 6px var(--sp-3);
     border: 0;
     background: transparent;
     color: var(--fg-3);
     text-align: left;
-    transition: background var(--dur-fast) var(--ease);
   }
   .row:hover {
     background: var(--bg-hover);
@@ -355,13 +391,15 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
+    line-height: 1.3;
   }
   .text b {
     font-weight: var(--w-medium);
     color: var(--fg);
   }
   .text span {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

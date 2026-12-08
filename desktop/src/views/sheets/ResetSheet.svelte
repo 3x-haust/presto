@@ -53,7 +53,7 @@
     gap: var(--sp-2);
     padding: var(--sp-3);
     border-radius: var(--r-md);
-    background: var(--bg-sunken);
+    background: var(--bg-group);
     color: var(--fg-2);
   }
   .note :global(svg) {

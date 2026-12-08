@@ -106,13 +106,13 @@
     padding: var(--sp-6);
     border: 1.5px dashed var(--border-strong);
     border-radius: var(--r-lg);
-    background: var(--bg-sunken);
+    background: var(--bg-group);
     color: var(--fg-2);
     font-weight: var(--w-medium);
     transition: border-color var(--dur-fast) var(--ease);
   }
   .drop:hover {
-    border-color: var(--accent);
+    border-color: var(--accent-press);
     color: var(--accent-text);
   }
   .small {
@@ -130,7 +130,7 @@
     gap: var(--sp-1);
     padding: 2px var(--sp-2);
     border-radius: var(--r-full);
-    background: var(--bg-sunken);
+    background: var(--bg-group);
     color: var(--fg-2);
     font-size: var(--text-sm);
     font-weight: var(--w-medium);
@@ -141,11 +141,11 @@
     color: var(--fg-3);
   }
   .pill.ok {
-    background: var(--ok-soft);
-    color: var(--ok);
+    background: var(--accent-soft);
+    color: var(--accent-text);
   }
   .pill.ok .dot {
-    color: var(--ok);
+    color: var(--accent-press);
   }
   .rows {
     max-height: 220px;

@@ -335,7 +335,7 @@
   }
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
     margin-bottom: var(--sp-3);
   }
@@ -370,7 +370,7 @@
     scroll-margin-top: 96px;
   }
   h2 {
-    margin: 0 0 var(--sp-2) var(--sp-1);
+    margin: 0 0 6px var(--sp-1);
     font-size: var(--text-sm);
     font-weight: var(--w-semibold);
     color: var(--fg-2);
@@ -387,7 +387,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
-    padding: var(--sp-3) var(--sp-4);
+    min-height: 44px;
+    padding: 10px var(--sp-3);
   }
   .row.col {
     flex-direction: column;
@@ -421,8 +422,8 @@
     color: var(--fg-3);
   }
   .text > span {
-    font-size: var(--text-sm);
-    color: var(--fg-3);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
   }
   .select {
     align-self: flex-start;
@@ -433,10 +434,9 @@
     display: flex;
     align-items: flex-start;
     gap: var(--sp-2);
-    padding: var(--sp-2) var(--sp-4);
-    font-size: var(--text-sm);
-    color: var(--fg-3);
-    background: var(--bg-sunken);
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
   }
   .note :global(svg) {
     flex: none;
@@ -454,12 +454,13 @@
     display: flex;
     align-items: center;
     gap: var(--sp-3);
-    padding: var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
     border-radius: var(--r-md);
-    background: var(--bg-sunken);
+    background: var(--bg);
+    box-shadow: 0 0 0 1px var(--border);
   }
   .syncbox .dot.ok {
-    color: var(--ok);
+    color: var(--accent-press);
   }
   .syncbox .dot.bad {
     color: var(--danger);
@@ -477,9 +478,10 @@
     gap: var(--sp-2);
   }
   .sharekey {
-    padding: var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
     border-radius: var(--r-md);
-    background: var(--bg-sunken);
+    background: var(--bg);
+    box-shadow: 0 0 0 1px var(--border);
     font-size: var(--text-xs);
     line-height: 1.5;
     color: var(--fg-2);

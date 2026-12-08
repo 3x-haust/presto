@@ -263,7 +263,7 @@
     z-index: 40;
     display: grid;
     place-items: center;
-    border: 2px dashed var(--accent);
+    border: 2px dashed var(--accent-press);
     border-radius: var(--r-xl);
     background: color-mix(in srgb, var(--bg) 85%, transparent);
     animation: fade-in var(--dur) var(--ease);

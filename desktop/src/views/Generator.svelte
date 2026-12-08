@@ -8,7 +8,7 @@
     <h1>{t('gen.title')}</h1>
     <p class="muted">{t('gen.body')}</p>
   </header>
-  <div class="card body"><GeneratorPanel /></div>
+  <div class="body"><GeneratorPanel /></div>
 </div>
 
 <style>
@@ -28,13 +28,15 @@
   header {
     margin-bottom: var(--sp-5);
   }
+  header p {
+    margin-top: 2px;
+  }
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
   }
   .body {
-    padding: var(--sp-5);
     animation: rise var(--dur-slow) var(--ease-out);
   }
 </style>

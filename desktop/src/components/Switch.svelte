@@ -37,7 +37,7 @@
     border-radius: var(--r-full);
     background: #fff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-    transition: transform var(--dur) var(--ease-spring);
+    transition: transform var(--dur) var(--ease);
   }
   .on {
     background: var(--accent);

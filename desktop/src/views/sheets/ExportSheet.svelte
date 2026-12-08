@@ -89,7 +89,7 @@
     font-weight: var(--w-semibold);
   }
   .formats .on {
-    border-color: var(--accent);
+    border-color: var(--accent-press);
     background: var(--accent-soft);
   }
   .radio {
@@ -101,13 +101,13 @@
     border: 1.5px solid var(--border-strong);
   }
   .on .radio {
-    border: 4px solid var(--accent);
+    border: 4px solid var(--accent-press);
   }
   .switches {
     display: flex;
     flex-direction: column;
     border-radius: var(--r-lg);
-    background: var(--bg-sunken);
+    background: var(--bg-group);
   }
   .switches label {
     display: flex;

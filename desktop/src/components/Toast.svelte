@@ -22,18 +22,14 @@
     align-items: center;
     gap: var(--sp-2);
     max-width: min(520px, calc(100vw - 32px));
-    padding: var(--sp-2) var(--sp-4);
-    border-radius: var(--r-full);
+    padding: 7px var(--sp-3);
+    border-radius: var(--r-lg);
     background: var(--fg);
     color: var(--bg);
     font-size: var(--text-md);
-    font-weight: var(--w-medium);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-md);
     transform: translateX(-50%);
     animation: toast-in var(--dur-slow) var(--ease-out);
-  }
-  .ok :global(svg) {
-    color: var(--ok);
   }
   .error :global(svg) {
     color: var(--danger);
@@ -41,7 +37,7 @@
   @keyframes toast-in {
     from {
       opacity: 0;
-      transform: translate(-50%, 10px) scale(0.97);
+      transform: translate(-50%, 4px);
     }
   }
 </style>

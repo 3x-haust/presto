@@ -1,21 +1,19 @@
 import { GITHUB, mark } from "./layout.mjs";
 
-const fingerprint = `<svg class="fp" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke-linecap="round">
-  <path d="M13 10.5a19 19 0 0 1 22 0"/>
-  <path d="M8.6 20.5a16 16 0 0 1 30.8 0"/>
-  <path d="M40 25.5v3.5"/>
-  <path d="M12 31v-6a12 12 0 0 1 24 0v8"/>
-  <path d="M16 37.5V25a8 8 0 0 1 16 0v5"/>
-  <path d="M32 35.5v3"/>
-  <path d="M20 41V25a4 4 0 0 1 8 0v3"/>
-  <path d="M24 25v8c0 3 .8 6 2.4 8.5"/>
-</svg>`;
+const icon = (d) => `<svg class="feat-ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const icons = {
+  fill: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 12h.01M10.5 12h.01M14 12h.01M17.5 10v4"/>',
+  code: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  passkey: '<circle cx="9" cy="8" r="3.5"/><path d="M3.5 19.5c.4-3 2.6-5 5.5-5 1 0 1.9.2 2.7.6"/><circle cx="17" cy="12.5" r="2.6"/><path d="M17 15.1v5.4M17 18h2"/>',
+  touch: '<path d="M8 6.2A7 7 0 0 1 19 12v1.5M5 10a7 7 0 0 1 1.3-2.4M5 13.5V12M8.5 18.5c.7-1.5 1-3.4 1-6.5a2.5 2.5 0 0 1 5 0v1c0 2.5-.4 4.6-1.2 6.5M12 12v1c0 2.6-.5 4.8-1.5 6.5M16.8 16.5c-.2 1.2-.5 2.3-.9 3.2"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>',
+};
 
-const keys = Array.from({ length: 3 }, (_, r) =>
-  `<div class="kb-row kb-row-${r}">${'<i></i>'.repeat([10, 9, 7][r])}</div>`
-).join("");
+const shot = (img, name, L, alt, w, h, cls) =>
+  `<picture class="${cls}"><source srcset="${img}/${name}-dark-${L("ko", "en")}.webp" media="(prefers-color-scheme: dark)"><img src="${img}/${name}-light-${L("ko", "en")}.webp" width="${w}" height="${h}" alt="${alt}" decoding="async"></picture>`;
 
 export default function home({ L, base }) {
+  const IMG = `${base}assets/img`;
   const sec = `${base}${L("", "en/")}security.html`;
   const soon = L("곧 나와요", "Coming soon");
   const dl = (name, sub, primary = false) =>
@@ -24,8 +22,8 @@ export default function home({ L, base }) {
   return `
 <section class="hero">
   <div class="wrap hero-in">
+    <h1>${L("비밀번호,<br>이제 안 쳐도 돼요.", "Stop typing<br>passwords.")}</h1>
     <div class="hero-text">
-      <h1>${L("비밀번호,<br>이제 안 쳐도 돼요.", "Stop typing<br>passwords.")}</h1>
       <p class="hero-lede">${L(
         "Presto가 대신 채워 줘요. 짠! 하고요.<br>무료이고, 코드는 모두 공개돼 있고, 서버도 계정도 없어요.",
         "Presto fills them in for you. Presto!<br>Free, open source, with no server and no account."
@@ -42,33 +40,10 @@ export default function home({ L, base }) {
         "We are building it now. The computer apps and browser extensions come first."
       )} <a href="${GITHUB}">${L("GitHub에서 코드 보기", "See the code on GitHub")}</a></p>
     </div>
-
-    <figure class="demo" data-demo aria-label="${L("Presto가 로그인 칸을 채우는 모습", "Presto filling in a sign-in form")}">
-      <div class="win">
-        <div class="win-bar"><span class="win-lock" aria-hidden="true"></span><span class="win-url">mail.example.com</span></div>
-        <div class="win-body">
-          <p class="form-title">${L("로그인", "Sign in")}</p>
-          <div class="field" data-f="user">
-            <span class="field-label">${L("이메일", "Email")}</span>
-            <span class="field-box"><span class="field-val" data-v="me@example.com">me@example.com</span><span class="caret"></span></span>
-          </div>
-          <div class="pop" aria-hidden="true">
-            ${mark("pop-mark")}
-            <span class="pop-text"><strong>me@example.com</strong><span>${L("Presto로 채우기", "Fill with Presto")}</span></span>
-          </div>
-          <div class="field" data-f="pass">
-            <span class="field-label">${L("비밀번호", "Password")}</span>
-            <span class="field-box"><span class="field-val dots" data-v="••••••••••••••">••••••••••••••</span></span>
-          </div>
-          <div class="field" data-f="code">
-            <span class="field-label">${L("인증 코드", "One-time code")}</span>
-            <span class="field-box"><span class="field-val num" data-v="482 913">482 913</span></span>
-          </div>
-          <span class="btn-fake"><span class="btn-idle">${L("로그인", "Sign in")}</span><span class="btn-done">${L("들어왔어요", "You're in")}</span></span>
-        </div>
-      </div>
-      <span class="stamp" aria-hidden="true"><i></i><i></i><i></i>${L("짠!", "Presto!")}</span>
-      <figcaption><button type="button" class="replay" data-replay hidden>${L("다시 보기", "Play again")}</button></figcaption>
+  </div>
+  <div class="wrap">
+    <figure class="stage">
+      ${shot(IMG, "app", L, L("Presto Mac 앱: 항목 목록과 GitHub 로그인", "The Presto Mac app: the item list and a GitHub login"), 1080, 700, "window")}
     </figure>
   </div>
 </section>
@@ -81,83 +56,46 @@ export default function home({ L, base }) {
       "On websites, in apps and on your phone alike."
     )}</p>
 
-    <div class="tiles">
-      <article class="tile tile-wide">
-        <div class="viz viz-phone" aria-hidden="true">
-          <div class="ph">
-            <div class="ph-field"><span>${L("아이디", "Username")}</span><span class="ph-caret"></span></div>
-            <div class="ph-bar">${mark("ph-mark")}<span><strong>me@example.com</strong> <em>Presto</em></span></div>
-            <div class="kb">${keys}</div>
-          </div>
-        </div>
-        <div class="tile-text">
-          <h3>${L("어디서나 자동 입력", "Autofill everywhere")}</h3>
-          <p>${L(
-            "브라우저에서도, 휴대폰 키보드 위에서도 바로 채워요. 새 비밀번호는 알아서 저장하고, 바꾸면 알아서 고쳐요. 주소·카드·주민번호 칸도 채워요.",
-            "In the browser and right above your phone's keyboard. New passwords are saved and changed ones updated on their own. Address, card and ID forms too."
-          )}</p>
-        </div>
+    <div class="feats">
+      <article class="feat">
+        ${icon(icons.fill)}
+        <h3>${L("어디서나 자동 입력", "Autofill everywhere")}</h3>
+        <p>${L(
+          "브라우저에서도, 휴대폰 키보드 위에서도 바로 채워요. 새 비밀번호는 알아서 저장하고, 바꾸면 알아서 고쳐요. 주소·카드·주민번호 칸도 채워요.",
+          "In the browser and right above your phone's keyboard. New passwords are saved and changed ones updated on their own. Address, card and ID forms too."
+        )}</p>
       </article>
-
-      <article class="tile">
-        <div class="viz viz-code" aria-hidden="true">
-          <div class="otp">
-            <svg class="otp-ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="otp-left" cx="18" cy="18" r="15"/></svg>
-            <span class="otp-num">482 913</span>
-          </div>
-        </div>
-        <div class="tile-text">
-          <h3>${L("인증 코드도 같이", "One-time codes, too")}</h3>
-          <p>${L(
-            "2단계 인증 코드를 휴대폰에서 찾지 않아도 돼요. 비밀번호와 함께 채워요.",
-            "No reaching for your phone. The two-factor code goes in with the password."
-          )}</p>
-        </div>
+      <article class="feat">
+        ${icon(icons.code)}
+        <h3>${L("인증 코드도 같이", "One-time codes, too")}</h3>
+        <p>${L(
+          "2단계 인증 코드를 휴대폰에서 찾지 않아도 돼요. 비밀번호와 함께 채워요.",
+          "No reaching for your phone. The two-factor code goes in with the password."
+        )}</p>
       </article>
-
-      <article class="tile">
-        <div class="viz viz-passkey" aria-hidden="true">
-          <div class="sheet">
-            <p class="sheet-title">${L("패스키로 로그인할까요?", "Sign in with a passkey?")}</p>
-            <div class="sheet-row">${mark("sheet-mark")}<span><strong>me@example.com</strong><em>example.com</em></span></div>
-            <span class="sheet-btn">${L("계속", "Continue")}</span>
-          </div>
-        </div>
-        <div class="tile-text">
-          <h3>${L("패스키", "Passkeys")}</h3>
-          <p>${L(
-            "비밀번호 없는 로그인도 Presto에 만들고 써요. 모든 기기에서 같이 써요.",
-            "Make and use passkeys in Presto, on all your devices."
-          )}</p>
-        </div>
+      <article class="feat">
+        ${icon(icons.passkey)}
+        <h3>${L("패스키", "Passkeys")}</h3>
+        <p>${L(
+          "비밀번호 없는 로그인도 Presto에 만들고 써요. 모든 기기에서 같이 써요.",
+          "Make and use passkeys in Presto, on all your devices."
+        )}</p>
       </article>
-
-      <article class="tile">
-        <div class="viz viz-touch" aria-hidden="true">${fingerprint}</div>
-        <div class="tile-text">
-          <h3>Touch ID · Face ID</h3>
-          <p>${L(
-            "평소엔 손가락이나 얼굴로 열어요. 마스터 비밀번호는 가끔만 쳐요. Windows Hello도 돼요.",
-            "Unlock with your finger or face. The master password is only for now and then. Windows Hello works too."
-          )}</p>
-        </div>
+      <article class="feat">
+        ${icon(icons.touch)}
+        <h3>Touch ID · Face ID</h3>
+        <p>${L(
+          "평소엔 손가락이나 얼굴로 열어요. 마스터 비밀번호는 가끔만 쳐요. Windows Hello도 돼요.",
+          "Unlock with your finger or face. The master password is only for now and then. Windows Hello works too."
+        )}</p>
       </article>
-
-      <article class="tile">
-        <div class="viz viz-search" aria-hidden="true">
-          <div class="qs">
-            <div class="qs-input"><span class="qs-glass"></span>wifi<span class="qs-caret"></span></div>
-            <div class="qs-row qs-on"><svg class="qs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5a10 10 0 0 1 14 0M8 13.6a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="16.8" r="1.4"/></svg><span>${L("집 와이파이", "Home Wi-Fi")}</span></div>
-            <div class="qs-row"><svg class="qs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5a10 10 0 0 1 14 0M8 13.6a5.6 5.6 0 0 1 8 0"/><circle cx="12" cy="16.8" r="1.4"/></svg><span>${L("사무실 와이파이", "Office Wi-Fi")}</span></div>
-          </div>
-        </div>
-        <div class="tile-text">
-          <h3>${L("단축키 하나로 검색", "One shortcut to search")}</h3>
-          <p>${L(
-            "컴퓨터 어디서든 단축키를 누르면 검색창이 떠요. 찾고, 복사하고, 채워요.",
-            "Press a shortcut anywhere on your computer. Find, copy, fill."
-          )}</p>
-        </div>
+      <article class="feat">
+        ${icon(icons.search)}
+        <h3>${L("단축키 하나로 검색", "One shortcut to search")}</h3>
+        <p>${L(
+          "컴퓨터 어디서든 단축키를 누르면 검색창이 떠요. 찾고, 복사하고, 채워요.",
+          "Press a shortcut anywhere on your computer. Find, copy, fill."
+        )}</p>
       </article>
     </div>
   </div>
@@ -230,25 +168,13 @@ export default function home({ L, base }) {
       </ul>
       <p class="more"><a href="${sec}#agents">${L("에이전트가 볼 수 있는 것과 없는 것", "What agents can and cannot see")}</a></p>
     </div>
-    <div class="agent" aria-hidden="true">
-      <div class="bubble"><span class="who">Claude Code</span>${L(
-        "mail.example.com에 로그인이 필요해요. Presto에 부탁할게요.",
-        "I need to sign in to mail.example.com. Asking Presto."
-      )}</div>
-      <div class="approve">
-        ${fingerprint}
-        <p class="approve-title">${L("Claude Code가 「메일」 로그인을 쓰려고 해요", "Claude Code wants to use “Mail”")}</p>
-        <p class="approve-why">${L("이유: 받은 편지 정리", "Why: tidy up the inbox")}</p>
-        <div class="approve-btns"><span>${L("거절", "Deny")}</span><span class="on">${L("허용", "Allow")}</span></div>
-      </div>
-      <div class="log">
-        <span class="log-dot"></span><span class="log-what">${L("메일 · Claude Code가 채움", "Mail · filled by Claude Code")}</span><span class="log-when">${L("방금", "Just now")}</span>
-      </div>
-    </div>
+    <figure class="shot-agent">
+      ${shot(IMG, "agent", L, L("Presto가 에이전트의 로그인 요청을 묻는 창", "Presto asking whether an agent may sign in"), 420, 352, "crop")}
+    </figure>
   </div>
 </section>
 
-<section class="sec" id="free">
+<section class="sec sec-ivory" id="free">
   <div class="wrap free">
     <h2>${L("무료예요. 앞으로도.", "Free. For good.")}</h2>
     <p class="lede">${L("유료 플랜도, 체험 기간도, 나중에 잠기는 기능도 없어요.", "No paid plan, no trial, no features locked away later.")}</p>
@@ -284,7 +210,7 @@ export default function home({ L, base }) {
   </div>
 </section>
 
-<section class="sec sec-line" id="download">
+<section class="sec sec-lime" id="download">
   <div class="wrap get">
     <div class="get-head">
       ${mark("get-mark")}

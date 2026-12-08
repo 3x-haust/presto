@@ -1,6 +1,6 @@
 export const GITHUB = "#";
 
-export const mark = (cls = "mark") => `<svg class="${cls}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="mark-bg"/><circle cx="9" cy="17" r="2.6" class="mark-dot"/><circle cx="16" cy="17" r="2.6" class="mark-dot"/><circle cx="23.2" cy="13.6" r="3.2" class="mark-pop"/></svg>`;
+export const mark = (cls = "mark") => `<svg class="${cls}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#B8E548"/><rect x=".16" y=".16" width="31.68" height="31.68" rx="7.05" fill="none" stroke="#1E3A12" stroke-opacity=".14" stroke-width=".32"/><g fill="#1E3A12" stroke="#1E3A12" stroke-width="1.1" stroke-linejoin="round"><circle cx="16" cy="12.8" r="4.2"/><path d="M14.37 14.76h3.26l1.4 9.24h-6.06z"/></g></svg>`;
 
 const titles = {
   "index.html": ["Presto: 비밀번호를 안 쳐도 되는 비밀번호 관리자", "Presto: the password manager that types for you"],
@@ -27,18 +27,17 @@ export function page({ lang, L, base, file }, body) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1b19" media="(prefers-color-scheme: dark)">
 <title>${pick(titles[file])}</title>
 <meta name="description" content="${pick(descriptions[file])}">
 <link rel="alternate" hreflang="ko" href="${lang === "ko" ? file : `../${file}`}">
 <link rel="alternate" hreflang="en" href="${lang === "en" ? file : `en/${file}`}">
 <link rel="icon" href="${base}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}assets/style.css">
-<script src="${base}assets/presto.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">${L("본문으로", "Skip to content")}</a>

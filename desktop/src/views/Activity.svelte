@@ -99,7 +99,7 @@
     padding-top: 0;
   }
   .pagewrap > * {
-    max-width: 680px;
+    max-width: 640px;
     margin-left: auto;
     margin-right: auto;
   }
@@ -113,7 +113,7 @@
   }
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
   }
   section {
@@ -121,7 +121,7 @@
     animation: rise var(--dur-slow) var(--ease-out) both;
   }
   .section-title {
-    margin-bottom: var(--sp-2);
+    margin: 0 0 6px var(--sp-1);
   }
   .card {
     overflow: hidden;
@@ -130,8 +130,8 @@
     width: 100%;
     display: flex;
     align-items: flex-start;
-    gap: var(--sp-3);
-    padding: var(--sp-3) var(--sp-4);
+    gap: 10px;
+    padding: 9px var(--sp-3);
     border: 0;
     background: transparent;
     text-align: left;
@@ -144,17 +144,12 @@
     background: var(--bg-hover);
   }
   .who {
-    width: 28px;
-    height: 28px;
     flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-full);
-    background: var(--bg-sunken);
-    color: var(--fg-2);
+    display: flex;
+    padding-top: 1px;
+    color: var(--fg-3);
   }
   .who.agent {
-    background: var(--accent-soft);
     color: var(--accent-text);
   }
   .text {
@@ -176,11 +171,11 @@
     font-weight: var(--w-medium);
   }
   .why {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     color: var(--fg-3);
   }
   .when {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }

@@ -1,8 +1,8 @@
 export const mark = (size = 18) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--mark, #5646d6)"/><path d="M12 4.6c.55 4.2 3.2 6.85 7.4 7.4-4.2.55-6.85 3.2-7.4 7.4-.55-4.2-3.2-6.85-7.4-7.4 4.2-.55 6.85-3.2 7.4-7.4z" fill="#fff"/></svg>`;
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5.4" fill="#B8E548"/><rect x=".25" y=".25" width="23.5" height="23.5" rx="5.2" fill="none" stroke="#1E3A12" stroke-opacity=".16" stroke-width=".5"/><g fill="#1E3A12" stroke="#1E3A12" stroke-width=".82" stroke-linejoin="round"><circle cx="12" cy="9.61" r="3.15"/><path d="M10.78 11.07h2.44l1.05 6.93H9.73z"/></g></svg>`;
 
 const stroke = (d: string, size = 16) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 export const icons = {
   search: stroke('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
@@ -24,14 +24,6 @@ export const icons = {
   chevron: stroke('<path d="m9 6 6 6-6 6"/>', 14),
   plus: stroke('<path d="M12 5v14M5 12h14"/>', 14),
 };
-
-const TONES = ["violet", "blue", "teal", "green", "amber", "rose", "slate"];
-
-export function tone(text: string): string {
-  let h = 0;
-  for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return TONES[h % TONES.length];
-}
 
 export function initial(text: string): string {
   const t = text.trim();

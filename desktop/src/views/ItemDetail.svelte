@@ -199,7 +199,7 @@
     </button>
     <button class="btn quiet icon" onclick={() => (app.sheet = { name: 'share', id: item!.id, title: item!.title })} title={t('detail.share')} aria-label={t('detail.share')}><Icon name="share" /></button>
     <button class="btn quiet icon" onclick={() => (confirmDelete = true)} title={t('common.delete')} aria-label={t('common.delete')}><Icon name="trash" /></button>
-    <button class="btn" onclick={edit} title={`${t('common.edit')} (${mod}E)`}><Icon name="edit" />{t('common.edit')}</button>
+    <button class="btn" onclick={edit} title={`${t('common.edit')} (${mod}E)`}>{t('common.edit')}</button>
   {/if}
 </div>
 
@@ -214,15 +214,15 @@
     {#key item.id}
       <article>
         <div class="hero">
-          <ItemIcon type={item.type} title={item.title} size={56} />
+          <ItemIcon type={item.type} title={item.title} size={48} />
           <div>
             <h1 class="selectable">{item.title}</h1>
             <p class="faint">{typeName(item.type)}{item.folder ? ` · ${item.folder}` : ''}</p>
           </div>
         </div>
 
-        {#if item.fields.length || item.totp || item.passkeys.length}
-          <div class="card group">
+        {#if item.fields.length || item.totp || item.passkeys.length || item.sites.length || item.notes}
+          <div class="group">
             {#each item.fields as f (f.label)}
               {@const isShown = shown[f.label] !== undefined}
               <div class="field" class:flash={flash === f.label}>
@@ -241,10 +241,10 @@
                 <span class="tools">
                   {#if f.secret && f.strength != null && !f.empty}<Strength score={f.strength} />{/if}
                   {#if f.secret && !f.empty}
-                    <button class="btn quiet sm" onclick={() => reveal(f.label)}>{isShown ? t('common.hide') : t('common.show')}</button>
+                    <button class="btn quiet sm hover" onclick={() => reveal(f.label)}>{isShown ? t('common.hide') : t('common.show')}</button>
                   {/if}
                   {#if !f.empty}
-                    <button class="btn quiet icon" onclick={() => copy(f.label)} aria-label={t('common.copy')}><Icon name={flash === f.label ? 'check' : 'copy'} /></button>
+                    <button class="btn quiet icon hover" onclick={() => copy(f.label)} aria-label={t('common.copy')}><Icon name={flash === f.label ? 'check' : 'copy'} size={15} /></button>
                   {/if}
                 </span>
               </div>
@@ -256,8 +256,8 @@
                   <span class="value code mono">{totp ? spaced(totp.code) : '••• •••'}</span>
                 </button>
                 <span class="tools">
-                  {#if totp}<span class="left faint"><TotpRing left={totp.left} period={totp.period} />{totp.left}s</span>{/if}
-                  <button class="btn quiet icon" onclick={() => copy('totp')} aria-label={t('common.copy')}><Icon name={flash === 'totp' ? 'check' : 'copy'} /></button>
+                  {#if totp}<span class="left"><TotpRing left={totp.left} period={totp.period} size={16} />{totp.left}s</span>{/if}
+                  <button class="btn quiet icon hover" onclick={() => copy('totp')} aria-label={t('common.copy')}><Icon name={flash === 'totp' ? 'check' : 'copy'} size={15} /></button>
                 </span>
               </div>
             {/if}
@@ -265,19 +265,14 @@
               <div class="field">
                 <div class="main static">
                   <span class="label">{t('detail.passkey')}</span>
-                  <span class="value pk"><Icon name="passkey" size={15} />{t('detail.passkeyFor', { user: pk.userName || pk.displayName, site: pk.rpId })}</span>
+                  <span class="value pk">{t('detail.passkeyFor', { user: pk.userName || pk.displayName, site: pk.rpId })}</span>
                   <span class="faint small">{t('detail.created', { date: date(pk.createdAt) })}</span>
                 </div>
                 <span class="tools">
-                  <button class="btn quiet icon" onclick={() => (passkeyToDelete = pk)} aria-label={t('common.delete')}><Icon name="trash" /></button>
+                  <button class="btn quiet icon hover" onclick={() => (passkeyToDelete = pk)} aria-label={t('common.delete')}><Icon name="trash" size={15} /></button>
                 </span>
               </div>
             {/each}
-          </div>
-        {/if}
-
-        {#if item.sites.length}
-          <div class="card group">
             {#each item.sites as s, i}
               <div class="field">
                 <button class="main" onclick={() => openSite(s)}>
@@ -285,30 +280,31 @@
                   <span class="value link">{siteHost(s)}</span>
                 </button>
                 <span class="tools">
-                  <button class="btn quiet icon" onclick={() => openSite(s)} title={t('detail.openSite')} aria-label={t('detail.openSite')}><Icon name="external" /></button>
+                  <button class="btn quiet icon hover" onclick={() => openSite(s)} title={t('detail.openSite')} aria-label={t('detail.openSite')}><Icon name="external" size={15} /></button>
                 </span>
               </div>
             {/each}
-          </div>
-        {/if}
-
-        {#if item.notes}
-          <div class="card notes">
-            <span class="label">{t('detail.notes')}</span>
-            <p class="selectable">{item.notes}</p>
+            {#if item.notes}
+              <div class="field">
+                <div class="main static">
+                  <span class="label">{t('detail.notes')}</span>
+                  <p class="value note selectable">{item.notes}</p>
+                </div>
+              </div>
+            {/if}
           </div>
         {/if}
 
         {#if item.tags.length}
           <div class="tags">
             {#each item.tags as tg}
-              <button class="chip" onclick={() => ((app.filter = { kind: 'tag', name: tg }), (app.compactPane = 'list'))}><Icon name="tag" size={12} />{tg}</button>
+              <button class="chip" onclick={() => ((app.filter = { kind: 'tag', name: tg }), (app.compactPane = 'list'))}>{tg}</button>
             {/each}
           </div>
         {/if}
 
         <section class="block">
-          <h3><Icon name="bot" size={15} />{t('detail.agent')}</h3>
+          <h3>{t('detail.agent')}</h3>
           <Segmented options={accessOptions} value={accessValue} onchange={setAccess} size="sm" />
           <p class="hint">{t('detail.agentHint')}{SENSITIVE.includes(item.type) ? ` ${t('detail.agentSensitive')}` : ''}</p>
         </section>
@@ -316,7 +312,7 @@
         {#if item.passwordLabel}
           <section class="block">
             <button class="disclose" onclick={() => (showHistory = !showHistory)}>
-              <Icon name="history" size={15} /><span>{t('detail.history')}</span><em>{item.history.length}</em>
+              <span>{t('detail.history')}</span><em>{item.history.length}</em>
               <span class="chev" class:open={showHistory}><Icon name="chevronRight" size={14} /></span>
             </button>
             {#if showHistory}
@@ -339,7 +335,7 @@
         {/if}
 
         <section class="block">
-          <h3><Icon name="clock" size={15} />{t('detail.activity')}</h3>
+          <h3>{t('detail.activity')}</h3>
           {#if acts.length === 0}
             <p class="faint">{t('detail.activityEmpty')}</p>
           {:else}
@@ -387,8 +383,8 @@
     height: var(--h-titlebar);
     display: flex;
     align-items: center;
-    gap: var(--sp-1);
-    padding: 0 var(--sp-4);
+    gap: 2px;
+    padding: 0 var(--sp-3);
   }
   :global(.inset.compact) .bar {
     padding-left: 84px;
@@ -396,11 +392,14 @@
   .bar :global(.btn) {
     -webkit-app-region: no-drag;
   }
+  .bar > :global(.btn:last-child) {
+    margin-left: var(--sp-2);
+  }
   .spacer {
     flex: 1;
   }
   .fav {
-    color: var(--spark);
+    color: var(--fg);
   }
   .scroll {
     flex: 1;
@@ -411,54 +410,66 @@
     height: 80%;
   }
   article {
-    max-width: 640px;
+    max-width: 600px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-    animation: rise var(--dur) var(--ease-out);
+    animation: fade-in var(--dur) var(--ease-out);
   }
   .hero {
     display: flex;
     align-items: center;
-    gap: var(--sp-4);
-    padding: var(--sp-2) 0 var(--sp-2);
+    gap: var(--sp-3);
+    padding: var(--sp-1) 0 var(--sp-1);
   }
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
     line-height: var(--lh-tight);
     word-break: break-word;
   }
+  .hero p {
+    margin-top: 2px;
+    font-size: var(--text-sm);
+  }
   .group {
     overflow: hidden;
+    border-radius: var(--r-xl);
+    background: var(--bg-group);
   }
   .field {
     position: relative;
     display: flex;
     align-items: center;
     gap: var(--sp-2);
+    min-height: 38px;
     padding-right: var(--sp-2);
     transition: background var(--dur) var(--ease);
   }
-  .field + .field {
+  .field + .field::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-3);
+    right: 0;
     border-top: 1px solid var(--border);
   }
-  .field:hover {
-    background: var(--bg-hover);
-  }
   .field.flash {
-    background: var(--ok-soft);
+    background: var(--accent-soft);
   }
   .main {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-    padding: var(--sp-2) var(--sp-4);
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: baseline;
+    align-content: center;
+    column-gap: var(--sp-3);
+    row-gap: 2px;
+    padding: 9px var(--sp-3);
     border: 0;
     background: transparent;
     text-align: left;
@@ -469,8 +480,14 @@
   }
   .main .label {
     margin: 0;
-    font-size: var(--text-xs);
-    color: var(--fg-3);
+    font-size: var(--text-md);
+    color: var(--fg-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .main > :not(.label) {
+    grid-column: 2;
   }
   .value {
     max-width: 100%;
@@ -481,23 +498,22 @@
   .value.empty {
     color: var(--fg-3);
   }
+  .note {
+    word-break: break-word;
+    line-height: var(--lh);
+  }
   .dots {
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     color: var(--fg-2);
   }
   .code {
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     font-weight: var(--w-semibold);
-    letter-spacing: 0.04em;
-    color: var(--accent-text);
+    letter-spacing: 0.06em;
+    color: var(--fg);
   }
   .link {
     color: var(--accent-text);
-  }
-  .pk {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-1);
   }
   .small {
     font-size: var(--text-xs);
@@ -505,56 +521,53 @@
   .tools {
     display: flex;
     align-items: center;
-    gap: var(--sp-1);
-    opacity: 0.65;
+    gap: 2px;
+  }
+  .tools :global(.hover) {
+    opacity: 0;
     transition: opacity var(--dur-fast) var(--ease);
   }
-  .field:hover .tools {
+  .field:hover .tools :global(.hover),
+  .tools :global(.hover:focus-visible) {
     opacity: 1;
   }
   .btn.sm {
-    height: 24px;
-    padding: 0 var(--sp-2);
+    height: 22px;
+    padding: 0 6px;
     font-size: var(--text-xs);
   }
   .left {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-1);
+    gap: 5px;
+    margin-right: var(--sp-1);
     font-size: var(--text-xs);
+    color: var(--fg-2);
     font-variant-numeric: tabular-nums;
   }
-  .notes {
-    padding: var(--sp-3) var(--sp-4);
-  }
-  .notes .label {
-    font-size: var(--text-xs);
-    color: var(--fg-3);
-    margin: 0 0 var(--sp-1);
-  }
-  .notes p {
-    white-space: pre-wrap;
-    color: var(--fg);
+  .tools :global(.strength) {
+    margin-right: var(--sp-1);
   }
   .tags {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-1);
+    margin-top: calc(-1 * var(--sp-1));
   }
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-1);
-    height: 24px;
+    height: 20px;
     padding: 0 var(--sp-2);
-    border: 0;
+    border: 1px solid var(--border-strong);
     border-radius: var(--r-full);
-    background: var(--bg-sunken);
+    background: transparent;
     color: var(--fg-2);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
   }
   .chip:hover {
     color: var(--fg);
+    background: var(--bg-hover);
   }
   .block {
     display: flex;
@@ -567,12 +580,11 @@
   .disclose {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: var(--sp-1);
     font-size: var(--text-md);
     font-weight: var(--w-semibold);
     color: var(--fg);
   }
-  h3 :global(svg),
   .disclose :global(svg) {
     color: var(--fg-3);
   }
@@ -594,9 +606,14 @@
   .chev.open {
     transform: rotate(90deg);
   }
+  .hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-2);
+  }
   .history {
     width: 100%;
-    animation: rise var(--dur) var(--ease-out);
+    animation: fade-in var(--dur) var(--ease-out);
   }
   .hrow {
     display: flex;
@@ -620,16 +637,16 @@
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    padding: 3px 0;
+    padding: 2px 0;
     font-size: var(--text-sm);
   }
   .acts .dot {
-    width: 6px;
-    height: 6px;
-    color: var(--fg-3);
+    width: 5px;
+    height: 5px;
+    color: var(--border-strong);
   }
   .acts .dot.agent {
-    color: var(--accent);
+    color: var(--accent-press);
   }
   .acts .what {
     flex: 1;
@@ -639,13 +656,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .acts li > .faint {
+    font-size: var(--text-xs);
+  }
   .meta {
     font-size: var(--text-xs);
-    padding-top: var(--sp-2);
+    padding-top: var(--sp-1);
   }
   @media (max-width: 640px) {
     .scroll {
       padding: 0 var(--sp-4) var(--sp-8);
+    }
+    .main {
+      grid-template-columns: 88px minmax(0, 1fr);
     }
   }
 </style>

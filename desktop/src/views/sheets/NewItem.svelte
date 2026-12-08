@@ -19,7 +19,7 @@
   <div class="grid">
     {#each KINDS as k, i}
       <button class="kind" style="--i:{i}" onclick={() => pick(k.type)}>
-        <ItemIcon type={k.type} size={36} />
+        <ItemIcon type={k.type} size={28} />
         <span>{typeName(k.type)}</span>
       </button>
     {/each}
@@ -43,8 +43,6 @@
     color: var(--fg);
     text-align: left;
     font-weight: var(--w-medium);
-    animation: rise var(--dur-slow) var(--ease-out) both;
-    animation-delay: calc(var(--i) * 18ms);
     transition: background var(--dur-fast) var(--ease);
   }
   .kind:hover {

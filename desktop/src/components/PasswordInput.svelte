@@ -69,11 +69,12 @@
     position: relative;
   }
   .pw .input {
-    padding-right: 40px;
+    padding-right: 32px;
   }
   .eye {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 2px;
+    right: 2px;
+    color: var(--fg-3);
   }
 </style>

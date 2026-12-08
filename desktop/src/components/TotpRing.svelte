@@ -17,13 +17,13 @@
   }
   circle {
     fill: none;
-    stroke-width: 2.2;
+    stroke-width: 2.6;
   }
   .track {
     stroke: var(--border-strong);
   }
   .arc {
-    stroke: var(--accent);
+    stroke: var(--accent-press);
     stroke-linecap: round;
     transition: stroke-dashoffset 1s linear;
   }

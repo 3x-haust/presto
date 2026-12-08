@@ -22,7 +22,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(join(out, "assets"), { recursive: true });
 await cp(join(root, "public"), out, { recursive: true });
 await writeFile(join(out, "assets", "style.css"), await readFile(join(root, "src", "style.css")));
-await writeFile(join(out, "assets", "presto.js"), await readFile(join(root, "src", "presto.js")));
+await cp(join(root, "src", "img"), join(out, "assets", "img"), { recursive: true });
 
 for (const { lang, dir } of langs) {
   const L = (ko, en) => (lang === "ko" ? ko : en);

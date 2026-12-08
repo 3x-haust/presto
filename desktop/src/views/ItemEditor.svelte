@@ -116,14 +116,14 @@
 <div class="bar drag">
   <button class="btn quiet" onclick={cancel}>{t('common.cancel')}</button>
   <span class="spacer"></span>
-  <button class="btn primary" onclick={save} disabled={busy || !d} title={`${t('common.save')} (${mod}S)`}><Icon name="check" stroke={2.2} />{t('common.save')}</button>
+  <button class="btn primary" onclick={save} disabled={busy || !d} title={`${t('common.save')} (${mod}S)`}>{t('common.save')}</button>
 </div>
 
 <div class="scroll">
   {#if d}
     <form class="editor" onsubmit={(e) => (e.preventDefault(), save())}>
       <div class="hero">
-        <ItemIcon type={d.type} title={d.title} size={56} />
+        <ItemIcon type={d.type} title={d.title} size={48} />
         <div class="titlebox">
           <input
             bind:this={titleEl}
@@ -285,7 +285,7 @@
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    padding: 0 var(--sp-4);
+    padding: 0 var(--sp-3);
   }
   :global(.inset.compact) .bar {
     padding-left: 84px;
@@ -302,7 +302,7 @@
     padding: 0 var(--sp-6) var(--sp-10);
   }
   .editor {
-    max-width: 640px;
+    max-width: 600px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -312,8 +312,8 @@
   .hero {
     display: flex;
     align-items: center;
-    gap: var(--sp-4);
-    padding: var(--sp-2) 0;
+    gap: var(--sp-3);
+    padding: var(--sp-1) 0;
   }
   .titlebox {
     flex: 1;
@@ -328,7 +328,7 @@
     outline: 0;
     background: transparent;
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
     color: var(--fg);
   }
@@ -342,29 +342,45 @@
     color: var(--danger);
   }
   .fav {
-    color: var(--spark);
+    color: var(--fg);
   }
   .group {
     overflow: visible;
   }
   .frow {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--sp-3);
+    min-height: 38px;
+    padding: 4px var(--sp-1) 4px var(--sp-3);
   }
-  .frow + .frow {
+  .frow > .genpop,
+  .frow > .pad {
+    grid-column: 1 / -1;
+  }
+  .frow + .frow::before,
+  .adds::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--sp-3);
+    right: 0;
     border-top: 1px solid var(--border);
   }
   .frow:focus-within {
-    background: color-mix(in srgb, var(--accent) 4%, transparent);
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
   }
   .flabel {
-    font-size: var(--text-xs);
-    color: var(--fg-3);
+    font-size: var(--text-md);
+    color: var(--fg-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .flabel.edit {
-    width: 50%;
+    width: 100%;
     padding: 0;
     border: 0;
     outline: 0;
@@ -396,8 +412,12 @@
     gap: 2px;
   }
   .ftools .btn {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
+    color: var(--fg-3);
+  }
+  .ftools .btn:hover {
+    color: var(--fg);
   }
   .lock {
     color: var(--fg-3);
@@ -407,17 +427,17 @@
   }
   .genpop {
     margin: var(--sp-2) 0 var(--sp-1) calc(-1 * var(--sp-2));
-    padding: var(--sp-4);
+    padding: var(--sp-3);
     border-radius: var(--r-lg);
-    background: var(--bg-elev);
-    box-shadow: var(--shadow-md);
+    background: var(--bg);
+    box-shadow: 0 0 0 1px var(--border);
     animation: pop var(--dur) var(--ease-out);
   }
   .adds {
     display: flex;
     gap: var(--sp-1);
-    padding: var(--sp-1) var(--sp-2);
-    border-top: 1px solid var(--border);
+    position: relative;
+    padding: var(--sp-1) var(--sp-1);
     flex-wrap: wrap;
   }
   .pad {
@@ -453,7 +473,7 @@
     background: transparent;
   }
   .tagbox:focus-within {
-    border-color: var(--accent);
+    border-color: var(--accent-press);
     box-shadow: var(--focus-ring);
   }
   .chip {
@@ -463,9 +483,9 @@
     height: 22px;
     padding: 0 var(--sp-1) 0 var(--sp-2);
     border-radius: var(--r-full);
-    background: var(--accent-soft);
-    color: var(--accent-text);
-    font-size: var(--text-sm);
+    background: var(--bg-sunken);
+    color: var(--fg);
+    font-size: var(--text-xs);
   }
   .chip button {
     display: flex;

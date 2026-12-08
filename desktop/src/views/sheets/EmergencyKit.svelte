@@ -120,7 +120,7 @@
     display: grid;
     place-items: center;
     border-radius: var(--r-full);
-    background: var(--bg-sunken);
+    background: var(--bg-group);
     color: var(--fg-3);
     transition: background var(--dur) var(--ease);
   }
@@ -144,7 +144,7 @@
     padding: var(--sp-3);
     list-style: none;
     border-radius: var(--r-lg);
-    background: var(--bg-sunken);
+    background: var(--bg-group);
   }
   .files li {
     display: flex;

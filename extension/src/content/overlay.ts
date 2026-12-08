@@ -4,14 +4,14 @@ import { t } from "../shared/i18n";
 const CSS = `
 :host { all: initial; }
 .icon { position: fixed; z-index: 2147483646; width: 22px; height: 22px; padding: 0; margin: 0; border: 0; border-radius: 7px;
-  background: transparent; cursor: pointer; display: none; align-items: center; justify-content: center; opacity: .92;
-  transition: opacity .12s ease, transform .12s ease; }
-.icon:hover { opacity: 1; transform: scale(1.06); }
+  background: transparent; cursor: pointer; display: none; align-items: center; justify-content: center; opacity: .9;
+  transition: opacity .12s ease; }
+.icon:hover { opacity: 1; }
 .icon.on { display: flex; }
-iframe { position: fixed; z-index: 2147483647; border: 0; margin: 0; padding: 0; border-radius: 14px; display: none;
+iframe { position: fixed; z-index: 2147483647; border: 0; margin: 0; padding: 0; border-radius: 10px; display: none;
   color-scheme: light dark; background: transparent;
-  box-shadow: 0 12px 32px rgba(15, 15, 30, .18), 0 2px 6px rgba(15, 15, 30, .10), 0 0 0 1px rgba(15, 15, 30, .06);
-  opacity: 0; transform: translateY(-4px); transition: opacity .14s ease, transform .14s ease; }
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, .2), 0 8px 24px rgba(0, 0, 0, .16);
+  opacity: 0; transform: translateY(-2px); transition: opacity .14s ease, transform .14s ease; }
 iframe.on { display: block; }
 iframe.shown { opacity: 1; transform: none; }
 `;
@@ -100,7 +100,7 @@ export class Overlay {
     this.icon.type = "button";
     this.icon.tabIndex = -1;
     this.icon.setAttribute("aria-label", t("menuButton"));
-    this.icon.innerHTML = mark(18);
+    this.icon.innerHTML = mark(16);
     this.icon.addEventListener("mousedown", (e) => e.preventDefault());
     this.icon.addEventListener("click", (e) => {
       e.preventDefault();

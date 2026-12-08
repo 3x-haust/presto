@@ -64,7 +64,7 @@
 </script>
 
 <script lang="ts">
-  let { name, size = 16, stroke = 1.7 }: { name: string; size?: number; stroke?: number } = $props();
+  let { name, size = 16, stroke = 1.5 }: { name: string; size?: number; stroke?: number } = $props();
 </script>
 
 <svg

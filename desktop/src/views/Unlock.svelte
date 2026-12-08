@@ -113,17 +113,14 @@
   }
 </script>
 
-<Shell width={step === 'unlock' ? 360 : 440}>
+<Shell width={step === 'unlock' ? 280 : 420}>
   {#if step === 'unlock'}
     <div class="head">
-      <div class="lockmark">
-        <Logo size={64} />
-        <span class="pad"><Icon name="lock" size={14} stroke={2.2} /></span>
-      </div>
+      <Logo size={56} />
       <h1>{t('unlock.title')}</h1>
       <p class="muted">{t('unlock.body')}</p>
     </div>
-    <form class="card form" class:shake onsubmit={(e) => (e.preventDefault(), unlock())}>
+    <form class="form bare" class:shake onsubmit={(e) => (e.preventDefault(), unlock())}>
       <PasswordInput bind:value={pw} bind:el={input} placeholder={t('common.passwordPlaceholder')} autofocus={!canBio} invalid={!!error} clearOnBlur />
       {#if error}<p class="error-text">{error}</p>{/if}
       {#if bio?.enabled && bio.due}<p class="hint">{t('unlock.due', { n: bio.verifyDays })}</p>{/if}
@@ -132,7 +129,7 @@
         <button type="button" class="btn lg block" disabled={busy} onclick={touchId}><Icon name="fingerprint" size={18} />{t('unlock.touchId')}</button>
       {/if}
     </form>
-    <button class="btn link center" onclick={() => ((step = 'recover'), (error = ''))}>{t('unlock.forgot')}</button>
+    <button class="btn link center forgot" onclick={() => ((step = 'recover'), (error = ''))}>{t('unlock.forgot')}</button>
   {:else if step === 'recover'}
     <button class="btn quiet backbtn" onclick={back}><Icon name="chevronLeft" />{t('common.back')}</button>
     <div class="head left">
@@ -165,7 +162,7 @@
     </form>
   {:else}
     <div class="head">
-      <Logo size={56} animate />
+      <Logo size={56} />
       <h1>{t('forgot.doneTitle')}</h1>
       <p class="muted">{t('forgot.doneBody')}</p>
     </div>
@@ -189,34 +186,26 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: var(--sp-2);
+    gap: var(--sp-1);
   }
   .head.left {
     align-items: flex-start;
     text-align: left;
   }
   h1 {
-    margin-top: var(--sp-2);
-    font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    margin-top: var(--sp-3);
+    font-size: var(--text-xl);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
     line-height: var(--lh-tight);
   }
-  .lockmark {
-    position: relative;
+  .head.left h1 {
+    margin-top: 0;
   }
-  .pad {
-    position: absolute;
-    right: -6px;
-    bottom: -6px;
-    width: 26px;
-    height: 26px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-full);
-    background: var(--bg-elev);
-    color: var(--fg-2);
-    box-shadow: var(--shadow-md);
+  .head p {
+    font-size: var(--text-md);
+    text-wrap: pretty;
+    word-break: keep-all;
   }
   .form {
     display: flex;
@@ -224,8 +213,20 @@
     gap: var(--sp-3);
     padding: var(--sp-5);
   }
+  .form.bare {
+    gap: var(--sp-2);
+    padding: var(--sp-2) 0 0;
+  }
   .center {
     align-self: center;
+  }
+  .forgot {
+    color: var(--fg-2);
+    font-size: var(--text-sm);
+    font-weight: var(--w-regular);
+  }
+  .forgot:hover {
+    color: var(--fg);
   }
   .danger-link {
     color: var(--fg-3);

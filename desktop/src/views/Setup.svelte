@@ -77,7 +77,7 @@
 
   {#if step === 1}
     <div class="head">
-      <Logo size={52} animate />
+      <Logo size={52} />
       <p class="welcome">{t('setup.welcome')}</p>
       <h1>{t('setup.passwordTitle')}</h1>
       <p class="muted">{t('setup.passwordBody')}</p>
@@ -122,7 +122,7 @@
     <button class="btn primary lg block" disabled={!understood} onclick={() => (step = 3)}>{t('common.next')}</button>
   {:else}
     <div class="head done">
-      <div class="burst"><Logo size={72} animate /></div>
+      <Logo size={56} />
       <h1>{t('setup.doneTitle')}</h1>
       <p class="muted">{t('setup.doneBody')}</p>
     </div>
@@ -140,8 +140,8 @@
     justify-content: center;
   }
   .steps span {
-    width: 22px;
-    height: 4px;
+    width: 18px;
+    height: 3px;
     border-radius: var(--r-full);
     background: var(--border-strong);
     transition: background var(--dur) var(--ease);
@@ -168,7 +168,7 @@
   }
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--w-bold);
+    font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
     line-height: var(--lh-tight);
   }
@@ -211,7 +211,7 @@
     margin: 0;
   }
   .saved {
-    color: var(--ok);
+    color: var(--accent-text);
   }
   .check {
     display: flex;
@@ -222,16 +222,11 @@
   }
   .check input {
     margin-top: 3px;
-    accent-color: var(--accent);
+    accent-color: var(--accent-press);
   }
   .col {
     display: flex;
     flex-direction: column;
     gap: var(--sp-2);
-  }
-  .burst {
-    padding: var(--sp-3);
-    border-radius: var(--r-full);
-    background: radial-gradient(circle, color-mix(in srgb, var(--spark) 30%, transparent) 0%, transparent 70%);
   }
 </style>

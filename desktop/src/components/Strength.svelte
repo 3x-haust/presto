@@ -24,8 +24,8 @@
     gap: 3px;
   }
   .bars span {
-    width: 14px;
-    height: 4px;
+    width: 10px;
+    height: 3px;
     border-radius: var(--r-full);
     background: var(--border-strong);
     transition: background var(--dur) var(--ease);
@@ -37,9 +37,12 @@
     color: var(--warn);
   }
   .ok {
-    color: var(--ok);
+    color: var(--accent-text);
   }
   .bars span.on {
     background: currentColor;
+  }
+  .ok .bars span.on {
+    background: var(--accent-press);
   }
 </style>

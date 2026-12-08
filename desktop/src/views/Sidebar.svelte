@@ -60,7 +60,7 @@
       <p class="section-title">{t('nav.categories')}</p>
       {#each KINDS.filter((k) => counts.byType.has(k.type)) as k}
         <button class="row" class:on={isItems && same(app.filter, { kind: 'type', type: k.type })} onclick={() => pick({ kind: 'type', type: k.type })}>
-          <span class="glyph" style="color:{k.hue}"><Icon name={k.icon} /></span><span>{typeName(k.type)}</span><em>{counts.byType.get(k.type)}</em>
+          <Icon name={k.icon} /><span>{typeName(k.type)}</span><em>{counts.byType.get(k.type)}</em>
         </button>
       {/each}
     {/if}
@@ -98,7 +98,7 @@
       <Icon name="sliders" /><span>{t('nav.settings')}</span>
     </button>
     <div class="me">
-      <Logo size={22} />
+      <Logo size={20} />
       <div class="who">
         <b>Presto</b>
         <span class="faint">{locks === 0 ? t('nav.noAutoLock') : locks ? t('nav.locksIn', { when: until(locks) }) : ''}</span>
@@ -131,42 +131,36 @@
   }
   .row {
     width: 100%;
-    height: 30px;
+    height: var(--size-side-row);
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: 7px;
     padding: 0 var(--sp-2);
     border: 0;
     border-radius: var(--r-md);
     background: transparent;
-    color: var(--fg-2);
+    color: var(--fg);
     font-size: var(--text-md);
     text-align: left;
-    transition:
-      background var(--dur-fast) var(--ease),
-      color var(--dur-fast) var(--ease);
+  }
+  .row > :global(svg) {
+    color: var(--fg-2);
   }
   .row:hover {
     background: var(--bg-hover);
-    color: var(--fg);
   }
   .row.on {
     background: var(--bg-selected);
-    color: var(--fg);
-    font-weight: var(--w-medium);
   }
   .row.on > :global(svg) {
     color: var(--accent-text);
   }
-  .row span:not(.glyph) {
+  .row span {
     flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .glyph {
-    display: flex;
   }
   em {
     font-style: normal;
@@ -183,15 +177,15 @@
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    margin-top: var(--sp-2);
-    padding: var(--sp-1) var(--sp-1) 0 var(--sp-2);
+    margin-top: var(--sp-1);
+    padding: var(--sp-1) 0 0 var(--sp-2);
   }
   .who {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    line-height: 1.2;
+    line-height: 1.25;
   }
   .who b {
     font-size: var(--text-sm);

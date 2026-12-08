@@ -81,7 +81,7 @@
     flex-direction: column;
     padding: var(--sp-3) var(--sp-4);
     border-radius: var(--r-lg);
-    background: var(--accent-soft);
+    background: var(--bg-group);
   }
   .check .label {
     margin: 0;

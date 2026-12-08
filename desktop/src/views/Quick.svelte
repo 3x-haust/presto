@@ -124,7 +124,7 @@
 
     {#if locked}
       <div class="locked">
-        <span class="lockbadge"><Icon name="lock" size={22} /></span>
+        <span class="lockbadge"><Icon name="lock" size={28} stroke={1.25} /></span>
         <p>{t('quick.locked')}</p>
         <button class="btn primary" onclick={() => api.showMain()}>{t('quick.openApp')}</button>
       </div>
@@ -141,7 +141,7 @@
             onclick={() => copy(item, item.hasPassword ? 'password' : 'username')}
             onkeydown={() => {}}
           >
-            <ItemIcon type={item.type} title={item.title} size={30} />
+            <ItemIcon type={item.type} title={item.title} size={28} />
             <span class="text">
               <b>{item.title}</b>
               <span class="faint">{item.subtitle || typeName(item.type)}</span>
@@ -171,10 +171,7 @@
     display: grid;
     place-items: start center;
     padding: 80px 20px;
-    background:
-      radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--hue-violet) 45%, transparent), transparent 55%),
-      radial-gradient(circle at 85% 90%, color-mix(in srgb, var(--hue-teal) 40%, transparent), transparent 55%),
-      var(--bg-sunken);
+    background: var(--bg-sunken);
   }
   .fake .panel {
     width: min(600px, 100%);
@@ -186,13 +183,9 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--bg-elev) 94%, transparent);
-    backdrop-filter: blur(30px) saturate(1.6);
-    -webkit-backdrop-filter: blur(30px) saturate(1.6);
-    box-shadow:
-      var(--shadow-lg),
-      0 0 0 0.5px var(--border-strong);
+    border-radius: 12px;
+    background: var(--bg-elev);
+    box-shadow: var(--shadow-lg);
     animation: pop var(--dur) var(--ease-out);
   }
   .bar {
@@ -200,7 +193,7 @@
     display: flex;
     align-items: center;
     gap: var(--sp-3);
-    height: 56px;
+    height: 52px;
     padding: 0 var(--sp-4);
     color: var(--fg-3);
     border-bottom: 1px solid var(--border);
@@ -228,13 +221,13 @@
   li {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    height: 46px;
+    gap: 10px;
+    height: 44px;
     padding: 0 var(--sp-2);
     border-radius: var(--r-md);
   }
   li.on {
-    background: var(--bg-selected);
+    background: var(--accent-soft);
   }
   .text {
     flex: 1;
@@ -250,7 +243,7 @@
     white-space: nowrap;
   }
   .text span {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -285,13 +278,8 @@
     padding: var(--sp-8);
   }
   .lockbadge {
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-full);
-    background: var(--accent-soft);
-    color: var(--accent-text);
+    display: flex;
+    color: var(--fg-3);
   }
   .note {
     display: flex;
@@ -302,7 +290,7 @@
     border-top: 1px solid var(--border);
   }
   .note.ok {
-    color: var(--ok);
+    color: var(--accent-text);
   }
   .note.error {
     color: var(--danger);

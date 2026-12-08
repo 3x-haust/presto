@@ -40,7 +40,7 @@
     {/if}
     {#if icon || title}
       <header>
-        {#if icon}<span class="badge tone-{tone}"><Icon name={icon} size={20} /></span>{/if}
+        {#if icon}<span class="badge tone-{tone}"><Icon name={icon} size={28} stroke={1.25} /></span>{/if}
         {#if title}<h2>{title}</h2>{/if}
       </header>
     {/if}
@@ -65,8 +65,8 @@
     width: min(var(--w), 100%);
     max-height: calc(100vh - 2 * var(--sp-6));
     overflow: auto;
-    padding: var(--sp-6);
-    border-radius: var(--r-xl);
+    padding: var(--sp-5);
+    border-radius: var(--r-2xl);
     background: var(--bg-elev);
     box-shadow: var(--shadow-lg);
     animation: pop var(--dur-slow) var(--ease-out);
@@ -79,50 +79,42 @@
   header {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
-    margin-bottom: var(--sp-3);
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-2);
     padding-right: var(--sp-6);
   }
   h2 {
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
     line-height: var(--lh-tight);
   }
   .badge {
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-lg);
+    display: flex;
   }
   .tone-accent {
-    background: var(--accent-soft);
-    color: var(--accent-text);
+    color: var(--fg-2);
   }
   .tone-danger {
-    background: var(--danger-soft);
     color: var(--danger);
   }
   .tone-ok {
-    background: var(--ok-soft);
-    color: var(--ok);
+    color: var(--accent-text);
   }
   .tone-warn {
-    background: var(--warn-soft);
     color: var(--warn);
   }
   .body {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
+    gap: var(--sp-3);
     color: var(--fg-2);
   }
   footer {
     display: flex;
     justify-content: flex-end;
     gap: var(--sp-2);
-    margin-top: var(--sp-6);
+    margin-top: var(--sp-5);
     flex-wrap: wrap;
   }
 </style>

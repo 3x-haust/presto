@@ -51,7 +51,7 @@
     gap: var(--sp-2);
     padding: var(--sp-3) var(--sp-4);
     border-radius: var(--r-lg);
-    background: var(--bg-sunken);
+    background: var(--bg-group);
     color: var(--fg);
     font-size: var(--text-lg);
     word-break: break-all;

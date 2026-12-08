@@ -30,13 +30,6 @@ export function kind(type: string): KindMeta {
 
 export const SITE_KINDS: ItemType[] = ['login', 'api_credential', 'software_license'];
 
-export function hueFor(text: string): string {
-  const hues = ['violet', 'orange', 'blue', 'green', 'pink', 'teal', 'amber', 'indigo', 'red'];
-  let h = 0;
-  for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `var(--hue-${hues[h % hues.length]})`;
-}
-
 export function siteHost(site: string): string {
   return site
     .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')

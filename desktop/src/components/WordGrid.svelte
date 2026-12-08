@@ -12,23 +12,19 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--sp-2);
+    gap: 0 var(--sp-4);
     margin: 0;
-    padding: var(--sp-3);
+    padding: var(--sp-2) var(--sp-4);
     list-style: none;
-    border-radius: var(--r-lg);
-    background: var(--bg-sunken);
+    border-radius: var(--r-xl);
+    background: var(--bg-elev);
+    box-shadow: 0 0 0 1px var(--border);
   }
   li {
     display: flex;
     align-items: baseline;
     gap: var(--sp-2);
-    padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--r-md);
-    background: var(--bg-elev);
-    box-shadow: var(--shadow-sm);
-    animation: rise var(--dur-slow) var(--ease-out) both;
-    animation-delay: calc(var(--i) * 25ms);
+    padding: 6px 0;
   }
   .n {
     font-size: var(--text-xs);

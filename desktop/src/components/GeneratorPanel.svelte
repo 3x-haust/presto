@@ -129,12 +129,12 @@
     gap: var(--sp-4);
   }
   .out {
-    padding: var(--sp-4);
-    border-radius: var(--r-lg);
-    background: var(--bg-sunken);
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-xl);
+    background: var(--bg-group);
   }
   .value {
-    min-height: 56px;
+    min-height: 48px;
     font-size: var(--text-xl);
     line-height: 1.35;
     word-break: break-all;

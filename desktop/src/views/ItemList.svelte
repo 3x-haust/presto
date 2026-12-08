@@ -60,7 +60,7 @@
       />
       {#if !app.query}<span class="kbd">{mod}F</span>{/if}
     </div>
-    <button class="btn primary icon" onclick={() => (app.sheet = { name: 'new-item' })} title={`${t('nav.newItem')} (${mod}N)`} aria-label={t('nav.newItem')}><Icon name="plus" stroke={2.2} /></button>
+    <button class="btn primary icon" onclick={() => (app.sheet = { name: 'new-item' })} title={`${t('nav.newItem')} (${mod}N)`} aria-label={t('nav.newItem')}><Icon name="plus" stroke={2} /></button>
   </header>
 
   <div class="sub">
@@ -72,7 +72,7 @@
 
   <div class="rows" role="listbox" aria-label={heading}>
     {#if app.items.length === 0}
-      <Empty icon="sparkle" title={t('list.emptyTitle')} body={t('list.emptyBody')}>
+      <Empty icon="key" title={t('list.emptyTitle')} body={t('list.emptyBody')}>
         <button class="btn primary" onclick={() => (app.sheet = { name: 'import' })}><Icon name="download" />{t('set.import')}</button>
         <button class="btn" onclick={() => (app.sheet = { name: 'new-item' })}><Icon name="plus" />{t('nav.newItem')}</button>
       </Empty>
@@ -92,12 +92,12 @@
           aria-selected={app.selected === item.id}
           onclick={() => select(item.id)}
         >
-          <ItemIcon type={item.type} title={item.title} size={32} />
+          <ItemIcon type={item.type} title={item.title} size={28} />
           <span class="text">
             <span class="title">{item.title}</span>
             <span class="subtitle">{item.subtitle || typeName(item.type)}</span>
           </span>
-          {#if item.favorite}<span class="fav"><Icon name="starFill" size={12} /></span>{/if}
+          {#if item.favorite}<span class="fav"><Icon name="starFill" size={11} /></span>{/if}
         </button>
       {/each}
     {/if}
@@ -129,10 +129,10 @@
   .search {
     flex: 1;
     min-width: 0;
-    height: 30px;
+    height: 28px;
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: 6px;
     padding: 0 var(--sp-2);
     border-radius: var(--r-md);
     background: var(--bg-sunken);
@@ -152,20 +152,30 @@
     font-size: var(--text-md);
     color: var(--fg);
   }
+  .search input::placeholder {
+    color: var(--fg-3);
+  }
   .search input::-webkit-search-cancel-button {
     display: none;
+  }
+  .search .kbd {
+    background: transparent;
   }
   header :global(.btn) {
     -webkit-app-region: no-drag;
   }
+  header :global(.btn.primary.icon) {
+    width: 28px;
+    height: 28px;
+  }
   .sub {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     padding: var(--sp-1) var(--sp-4) var(--sp-2);
   }
   h2 {
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     font-weight: var(--w-semibold);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -176,10 +186,10 @@
     align-items: center;
     gap: 2px;
     border: 0;
+    padding: 0;
     background: transparent;
-    color: var(--fg-3);
+    color: var(--fg-2);
     font-size: var(--text-xs);
-    font-weight: var(--w-medium);
     white-space: nowrap;
   }
   .sort:hover {
@@ -195,25 +205,25 @@
     height: var(--size-row);
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
+    gap: 10px;
     padding: 0 var(--sp-2);
     border: 0;
     border-radius: var(--r-md);
     background: transparent;
     text-align: left;
-    transition: background var(--dur-fast) var(--ease);
   }
   .row:hover {
     background: var(--bg-hover);
   }
   .row.on {
-    background: var(--bg-selected);
+    background: var(--accent-soft);
   }
   .text {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    line-height: 1.3;
   }
   .title,
   .subtitle {
@@ -227,11 +237,11 @@
     color: var(--fg);
   }
   .subtitle {
-    font-size: var(--text-sm);
-    color: var(--fg-3);
+    font-size: var(--text-xs);
+    color: var(--fg-2);
   }
   .fav {
-    color: var(--spark);
+    color: var(--fg-3);
   }
   .unreadable {
     display: flex;
@@ -243,7 +253,7 @@
   }
   footer {
     flex: none;
-    padding: var(--sp-2) var(--sp-4);
+    padding: 6px var(--sp-4);
     font-size: var(--text-xs);
     border-top: 1px solid var(--border);
   }

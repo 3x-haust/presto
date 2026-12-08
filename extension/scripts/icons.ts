@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="7" fill="#5646d6"/><path d="M12 4.6c.55 4.2 3.2 6.85 7.4 7.4-4.2.55-6.85 3.2-7.4 7.4-.55-4.2-3.2-6.85-7.4-7.4 4.2-.55 6.85-3.2 7.4-7.4z" fill="#fff"/></svg>`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824"><rect x="100" y="100" width="824" height="824" rx="185" fill="#B8E548"/><rect x="104" y="104" width="816" height="816" rx="181" fill="none" stroke="#1E3A12" stroke-opacity=".14" stroke-width="8"/><g fill="#1E3A12" stroke="#1E3A12" stroke-width="28" stroke-linejoin="round"><circle cx="512" cy="430" r="108"/><path d="M470 480h84l36 238H434z"/></g></svg>`;
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
 for (const size of [16, 32, 48, 128]) {
