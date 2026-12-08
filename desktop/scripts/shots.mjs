@@ -1,0 +1,115 @@
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = process.argv[2] ?? join(root, '../docs/shots/desktop');
+const only = process.argv[3] ? new RegExp(process.argv[3]) : null;
+mkdirSync(out, { recursive: true });
+
+const WIDE = { width: 1080, height: 700 };
+const PHONE = { width: 400, height: 780 };
+
+const shots = [
+  ['01-setup', 'state=setup'],
+  ['02-setup-words', 'state=setup', WIDE, 'setup-words'],
+  ['03-unlock', 'state=locked'],
+  ['04-unlock-touchid', 'state=locked&bio=on'],
+  ['05-forgot', 'state=locked', WIDE, null, 'forgot'],
+  ['06-empty', 'state=empty'],
+  ['07-items', '', WIDE, null, 'detail'],
+  ['08-item-revealed', '', WIDE, null, 'reveal'],
+  ['09-card', '', WIDE, null, 'card'],
+  ['10-edit', '', WIDE, null, 'edit'],
+  ['11-edit-generator', '', WIDE, null, 'edit-gen'],
+  ['12-new-item', '', WIDE, null, 'new-item'],
+  ['13-no-results', '', WIDE, null, 'search-empty'],
+  ['14-watchtower', '', WIDE, null, 'watchtower'],
+  ['15-watchtower-leaks', '', WIDE, null, 'watchtower-leaks'],
+  ['16-generator', '', WIDE, null, 'generator'],
+  ['17-activity', '', WIDE, null, 'activity'],
+  ['18-settings', 'sync=on&bio=on', WIDE, null, 'settings'],
+  ['19-settings-sharing', 'sync=on&bio=on', WIDE, null, 'settings-sharing'],
+  ['20-import', '', WIDE, null, 'import'],
+  ['21-export', '', WIDE, null, 'export'],
+  ['22-change-password', '', WIDE, null, 'change-password'],
+  ['23-new-recovery', '', WIDE, null, 'new-recovery'],
+  ['24-emergency-kit', '', WIDE, null, 'emergency'],
+  ['25-reset', '', WIDE, null, 'reset'],
+  ['26-share', '', WIDE, null, 'share'],
+  ['27-receive', '', WIDE, null, 'receive'],
+  ['28-touchid-offer', '', WIDE, null, 'biometric-offer'],
+  ['29-agent-ask', '', WIDE, null, 'agent-ask'],
+  ['30-save-ask', '', WIDE, null, 'save-ask'],
+  ['31-passkey-ask', '', WIDE, null, 'passkey-ask'],
+  ['32-drop', '', WIDE, null, 'drop'],
+  ['33-quick', 'view=quick', { width: 760, height: 520 }],
+  ['34-quick-locked', 'view=quick&state=locked', { width: 760, height: 520 }],
+  ['35-narrow-list', '', PHONE],
+  ['36-narrow-detail', '', PHONE, null, 'narrow-detail'],
+  ['37-narrow-nav', '', PHONE, null, 'narrow-nav'],
+  ['38-narrow-unlock', 'state=locked', PHONE],
+];
+
+const server = await createServer({ root, server: { port: 1431, strictPort: false }, logLevel: 'error' });
+await server.listen();
+const base = server.resolvedUrls.local[0];
+
+const browser = await chromium.launch();
+let n = 0;
+const problems = [];
+try {
+  for (const scheme of ['light', 'dark']) {
+    for (const lang of ['en', 'ko']) {
+      const dir = join(out, `${scheme}-${lang}`);
+      mkdirSync(dir, { recursive: true });
+      for (const [name, query, size = WIDE, step, scene] of shots) {
+        if (only && !only.test(name)) continue;
+        const ctx = await browser.newContext({
+          viewport: size,
+          deviceScaleFactor: 2,
+          colorScheme: scheme,
+          locale: lang === 'ko' ? 'ko-KR' : 'en-US',
+          reducedMotion: 'reduce',
+        });
+        const page = await ctx.newPage();
+        page.on('pageerror', (e) => problems.push(`${name} ${scheme}-${lang}: ${e.message}`));
+        page.on('console', (m) => m.type() === 'error' && problems.push(`${name} ${scheme}-${lang}: ${m.text()}`));
+        const params = new URLSearchParams(query);
+        params.set('lang', lang);
+        if (scene) params.set('scene', scene);
+        await page.goto(`${base}?${params}`);
+        await page.waitForTimeout(500);
+        if (step === 'setup-words') {
+          await page.fill('#pw1', 'correct horse battery');
+          await page.fill('#pw2', 'correct horse battery');
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(500);
+        }
+        if (scene === 'narrow-detail') {
+          await page.click('[data-item]');
+          await page.waitForTimeout(300);
+        }
+        if (scene === 'narrow-nav') {
+          await page.click('.list header .btn.icon');
+          await page.waitForTimeout(300);
+        }
+        await page.waitForTimeout(scene ? 700 : 300);
+        await page.screenshot({ path: join(dir, `${name}.png`) });
+        await ctx.close();
+        n++;
+      }
+    }
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+console.log(`${n} screenshots in ${out}`);
+if (problems.length) {
+  console.log('page problems:');
+  for (const p of [...new Set(problems)]) console.log(' ', p);
+  process.exitCode = 1;
+}

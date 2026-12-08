@@ -1,0 +1,281 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import Sidebar from './Sidebar.svelte';
+  import ItemList from './ItemList.svelte';
+  import ItemDetail from './ItemDetail.svelte';
+  import ItemEditor from './ItemEditor.svelte';
+  import Watchtower from './Watchtower.svelte';
+  import Activity from './Activity.svelte';
+  import Generator from './Generator.svelte';
+  import Settings from './Settings.svelte';
+  import Sheets from './Sheets.svelte';
+  import Icon from '../components/Icon.svelte';
+  import { inTauri, on, onFileDrop, pickFile } from '../lib/api';
+  import { t } from '../lib/i18n';
+  import { app, lockNow, visibleItems } from '../lib/state.svelte';
+  import { cmdKey, isMac, typingTarget } from '../lib/util';
+
+  let width = $state(window.innerWidth);
+  let dropping = $state(false);
+  const mode = $derived(width >= 900 ? 'wide' : width >= 640 ? 'medium' : 'compact');
+  const fakeChrome = !inTauri && new URLSearchParams(location.search).get('chrome') !== '0';
+  const inset = (inTauri && isMac) || fakeChrome;
+  const itemsPage = $derived(app.page.kind === 'items');
+
+  async function openShareFile() {
+    const p = await pickFile([{ name: 'Presto share', extensions: ['prestoshare'] }]);
+    if (p) app.sheet = { name: 'receive', path: p };
+  }
+
+  function handleDrop(paths: string[]) {
+    dropping = false;
+    const p = paths[0];
+    if (!p) return;
+    if (p.endsWith('.prestoshare')) app.sheet = { name: 'receive', path: p };
+    else if (/\.(csv|json)$/i.test(p)) app.sheet = { name: 'import', path: p };
+  }
+
+  onMount(() => {
+    const offs: (() => void)[] = [];
+    on('menu', (p: { action: string }) => {
+      switch (p.action) {
+        case 'new':
+          app.sheet = { name: 'new-item' };
+          break;
+        case 'open-share':
+          openShareFile();
+          break;
+        case 'import':
+          app.sheet = { name: 'import' };
+          break;
+        case 'export':
+          app.sheet = { name: 'export' };
+          break;
+        case 'settings':
+          app.page = { kind: 'settings' };
+          break;
+        case 'find':
+          app.page = { kind: 'items' };
+          document.getElementById('search')?.focus();
+          break;
+      }
+    }).then((off) => offs.push(off));
+    onFileDrop(handleDrop).then((off) => offs.push(off));
+    if (inTauri) {
+      import('@tauri-apps/api/webview').then(({ getCurrentWebview }) =>
+        getCurrentWebview()
+          .onDragDropEvent((e) => {
+            if (e.payload.type === 'enter' || e.payload.type === 'over') dropping = true;
+            else if (e.payload.type === 'leave') dropping = false;
+          })
+          .then((off) => offs.push(off)),
+      );
+    }
+    if (!inTauri) {
+      const fake = () => (dropping = true);
+      window.addEventListener('presto-mock-drop', fake);
+      offs.push(() => window.removeEventListener('presto-mock-drop', fake));
+    }
+    const resize = () => (width = window.innerWidth);
+    window.addEventListener('resize', resize);
+    return () => {
+      offs.forEach((f) => f());
+      window.removeEventListener('resize', resize);
+    };
+  });
+
+  function keys(e: KeyboardEvent) {
+    if (app.sheet || app.prompts.length) return;
+    const cmd = cmdKey(e);
+    if (cmd && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      app.page = { kind: 'items' };
+      app.compactPane = 'list';
+      setTimeout(() => document.getElementById('search')?.focus());
+    } else if (cmd && e.key.toLowerCase() === 'n') {
+      e.preventDefault();
+      app.sheet = { name: 'new-item' };
+    } else if (cmd && e.shiftKey && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      lockNow();
+    } else if (cmd && e.key === ',') {
+      e.preventDefault();
+      app.page = { kind: 'settings' };
+    } else if (cmd && e.key.toLowerCase() === 'o') {
+      e.preventDefault();
+      openShareFile();
+    } else if (!cmd && !typingTarget(e) && itemsPage && !app.editing && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      const list = visibleItems();
+      if (!list.length) return;
+      e.preventDefault();
+      const i = list.findIndex((x) => x.id === app.selected);
+      const next = e.key === 'ArrowDown' ? Math.min(list.length - 1, i + 1) : Math.max(0, i - 1);
+      app.selected = list[i < 0 ? 0 : next].id;
+      document.querySelector(`[data-item="${app.selected}"]`)?.scrollIntoView({ block: 'nearest' });
+    } else if (!cmd && !typingTarget(e) && e.key === 'Enter' && app.selected && mode === 'compact') {
+      app.compactPane = 'detail';
+    }
+  }
+</script>
+
+<svelte:window onkeydown={keys} />
+
+<div class="main {mode}" class:inset class:items={itemsPage} data-pane={app.compactPane}>
+  {#if fakeChrome}
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+  {/if}
+
+  {#if mode === 'wide'}
+    <Sidebar />
+  {:else if app.compactPane === 'nav'}
+    <div class="drawer-backdrop" role="presentation" onclick={() => (app.compactPane = 'list')}></div>
+    <div class="drawer"><Sidebar /></div>
+  {/if}
+
+  {#if itemsPage}
+    {#if mode !== 'compact' || app.compactPane !== 'detail'}
+      <ItemList {mode} />
+    {/if}
+    {#if mode !== 'compact' || app.compactPane === 'detail'}
+      <section class="detail">
+        {#if app.editing}
+          {#key `${app.editing.id}:${app.editing.type}`}<ItemEditor {mode} />{/key}
+        {:else}
+          <ItemDetail {mode} />
+        {/if}
+      </section>
+    {/if}
+  {:else}
+    <section class="page">
+      {#if mode !== 'wide'}
+        <div class="pagebar drag">
+          <button class="btn quiet icon" onclick={() => (app.compactPane = 'nav')} aria-label={t('nav.menu')}><Icon name="sidebar" /></button>
+        </div>
+      {/if}
+      {#if app.page.kind === 'watchtower'}<Watchtower />
+      {:else if app.page.kind === 'activity'}<Activity />
+      {:else if app.page.kind === 'generator'}<Generator />
+      {:else if app.page.kind === 'settings'}<Settings section={app.page.section} />
+      {/if}
+    </section>
+  {/if}
+
+  {#if dropping}
+    <div class="dropzone">
+      <div><Icon name="download" size={28} /><b>{t('drop.title')}</b><span>{t('drop.body')}</span></div>
+    </div>
+  {/if}
+</div>
+
+<Sheets />
+
+<style>
+  .main {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: var(--w-sidebar) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .main.wide.items {
+    grid-template-columns: var(--w-sidebar) var(--w-list) minmax(0, 1fr);
+  }
+  .main.medium {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main.medium.items {
+    grid-template-columns: var(--w-list) minmax(0, 1fr);
+  }
+  .main.compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detail,
+  .page {
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  .pagebar {
+    flex: none;
+    height: var(--h-titlebar);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--sp-3);
+  }
+  .inset .pagebar {
+    padding-left: 84px;
+  }
+  .lights {
+    position: fixed;
+    top: 16px;
+    left: 14px;
+    z-index: 100;
+    display: flex;
+    gap: 8px;
+  }
+  .lights i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff5f57;
+    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+  }
+  .lights i:nth-child(2) {
+    background: #febc2e;
+  }
+  .lights i:nth-child(3) {
+    background: #28c840;
+  }
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--bg-backdrop);
+    animation: fade-in var(--dur) var(--ease);
+  }
+  .drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 31;
+    width: min(280px, 85vw);
+    display: flex;
+    box-shadow: var(--shadow-lg);
+    animation: drawer-in var(--dur-slow) var(--ease-out);
+  }
+  .drawer :global(.sidebar) {
+    width: 100%;
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  .dropzone {
+    position: absolute;
+    inset: var(--sp-3);
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--accent);
+    border-radius: var(--r-xl);
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    animation: fade-in var(--dur) var(--ease);
+  }
+  .dropzone div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    color: var(--accent-text);
+  }
+  .dropzone span {
+    color: var(--fg-2);
+  }
+</style>

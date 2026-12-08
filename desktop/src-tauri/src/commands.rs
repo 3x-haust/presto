@@ -1,0 +1,103 @@
+use std::sync::Arc;
+
+use serde_json::Value;
+use tauri::State;
+
+use crate::app::{AppCore, Draft, Fail, GenOptions};
+
+pub type Shared = Arc<AppCore>;
+
+async fn blocking<F>(f: F) -> Result<Value, Fail>
+where
+    F: FnOnce() -> anyhow::Result<Value> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| Fail {
+            code: "other",
+            message: e.to_string(),
+        })?
+        .map_err(Fail::from)
+}
+
+macro_rules! commands {
+    ($( $name:ident ( $($arg:ident : $ty:ty),* ) ;)*) => {
+        $(
+            #[tauri::command]
+            pub async fn $name(core: State<'_, Shared>, $($arg: $ty),*) -> Result<Value, Fail> {
+                let c = core.inner().clone();
+                blocking(move || c.$name($($arg),*)).await
+            }
+        )*
+    };
+}
+
+commands! {
+    hello(lang: String);
+    status();
+    setup_create(password: String, confirm: String);
+    setup_save_kit(path: String);
+    setup_finish();
+    unlock(password: String);
+    unlock_biometric(reason: String);
+    enable_biometric(reason: String);
+    decline_biometric();
+    disable_biometric();
+    set_verify_days(days: u32);
+    lock();
+    set_auto_lock(minutes: u64);
+    recovery_check(words: String);
+    recovery_from_file(path: String);
+    recover_finish(words: String, password: String, confirm: String);
+    change_password(current: String, password: String, confirm: String);
+    secret_key_show(password: String);
+    recovery_new_start(password: String);
+    recovery_new_save_kit(path: String);
+    recovery_new_confirm(answers: Vec<String>);
+    recovery_new_cancel();
+    emergency_kit(words: String, people: u8, need: u8, folder: String);
+    default_folder();
+    reset(confirm: String);
+    items_list();
+    item_open(id: String);
+    item_reveal(id: String, field: String);
+    item_copy(id: String, field: String);
+    copy_text(value: String, secret: bool);
+    item_totp(id: String);
+    item_draft(id: String);
+    item_new_draft(kind: String);
+    item_save(id: Option<String>, draft: Draft);
+    item_delete(id: String);
+    item_passkey_delete(id: String, credential_id: String);
+    item_favorite(id: String, on: bool);
+    item_set_access(id: String, access: Option<String>);
+    activity(id: Option<String>);
+    generate(options: GenOptions);
+    strength(value: String);
+    import_preview(path: String);
+    import_commit(path: String);
+    export(path: String, format: String, passwords: bool, notes: bool, totp: bool, password: String);
+    check();
+    check_breached();
+    share_key();
+    share_inspect(key: String);
+    share_item(id: String, key: String, from: String, password: String, path: String);
+    receive_preview(path: String);
+    receive_commit(path: String);
+    sync_set(folder: String);
+    sync_off();
+    sync_now();
+    set_agent_default(access: String);
+    set_always_while_locked(on: bool, password: Option<String>);
+    prompt_answer(prompt: u64, allow: bool);
+}
+
+#[tauri::command]
+pub fn show_main(app: tauri::AppHandle) {
+    crate::show_main(&app);
+}
+
+#[tauri::command]
+pub fn hide_quick(app: tauri::AppHandle) {
+    crate::hide_quick(&app);
+}

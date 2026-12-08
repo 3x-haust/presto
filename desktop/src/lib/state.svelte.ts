@@ -1,0 +1,182 @@
+import { api, failOf, on } from './api';
+import { errorText, t } from './i18n';
+import type { Overview, Prompt, Status } from './types';
+
+export type Filter =
+  | { kind: 'all' }
+  | { kind: 'favorites' }
+  | { kind: 'type'; type: string }
+  | { kind: 'folder'; name: string }
+  | { kind: 'tag'; name: string };
+
+export type Page =
+  | { kind: 'items' }
+  | { kind: 'watchtower' }
+  | { kind: 'generator' }
+  | { kind: 'activity' }
+  | { kind: 'settings'; section?: string };
+
+export type Sheet =
+  | { name: 'new-item' }
+  | { name: 'import'; path?: string }
+  | { name: 'export' }
+  | { name: 'change-password' }
+  | { name: 'new-recovery' }
+  | { name: 'secret-key' }
+  | { name: 'emergency' }
+  | { name: 'reset' }
+  | { name: 'share'; id: string; title: string }
+  | { name: 'receive'; path: string }
+  | { name: 'biometric-offer' };
+
+export const app = $state({
+  status: null as Status | null,
+  booting: true,
+  items: [] as Overview[],
+  unreadable: 0,
+  filter: { kind: 'all' } as Filter,
+  page: { kind: 'items' } as Page,
+  query: '',
+  sort: 'name' as 'name' | 'recent',
+  selected: null as string | null,
+  editing: null as { id: string | null; type: string } | null,
+  sheet: null as Sheet | null,
+  prompts: [] as Prompt[],
+  toast: null as { text: string; tone: 'ok' | 'error' | 'info'; id: number } | null,
+  showUnlockPulse: 0,
+  compactPane: 'list' as 'nav' | 'list' | 'detail',
+  revision: 0,
+});
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function toast(text: string, tone: 'ok' | 'error' | 'info' = 'ok') {
+  clearTimeout(toastTimer);
+  app.toast = { text, tone, id: Date.now() };
+  toastTimer = setTimeout(() => (app.toast = null), 2600);
+}
+
+export function toastError(e: unknown) {
+  toast(errorText(failOf(e)), 'error');
+}
+
+export async function refreshStatus() {
+  try {
+    app.status = await api.status();
+  } catch (e) {
+    toastError(e);
+  }
+  return app.status;
+}
+
+export async function refreshItems() {
+  if (!app.status || app.status.locked || !app.status.exists) {
+    app.items = [];
+    return;
+  }
+  try {
+    const r = await api.itemsList();
+    app.items = r.items;
+    app.unreadable = r.unreadable;
+    app.revision++;
+    if (app.selected && !r.items.some((i) => i.id === app.selected)) app.selected = null;
+  } catch (e) {
+    const f = failOf(e);
+    if (f.code === 'locked') {
+      await refreshStatus();
+    } else toastError(e);
+  }
+}
+
+export async function refreshAll() {
+  await refreshStatus();
+  await refreshItems();
+}
+
+export async function copyField(id: string, field: string, label?: string) {
+  try {
+    const r = await api.itemCopy(id, field);
+    toast(r.clearsIn ? t('detail.clears', { n: r.clearsIn }) : label ? `${t('common.copied')} · ${label}` : t('common.copied'));
+    return true;
+  } catch (e) {
+    toastError(e);
+    return false;
+  }
+}
+
+export async function copyValue(value: string, secret: boolean) {
+  try {
+    const r = await api.copyText(value, secret);
+    toast(r.clearsIn ? t('detail.clears', { n: r.clearsIn }) : t('common.copied'));
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+export function lockedUI() {
+  app.items = [];
+  app.selected = null;
+  app.editing = null;
+  app.query = '';
+  app.sheet = null;
+  app.page = { kind: 'items' };
+}
+
+export async function lockNow() {
+  try {
+    await api.lock();
+  } catch (e) {
+    toastError(e);
+  }
+  lockedUI();
+  await refreshStatus();
+}
+
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+function soon(fn: () => void) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(fn, 120);
+}
+
+export async function wireEvents() {
+  await on('changed', () => soon(refreshAll));
+  await on('unlocked', () => soon(refreshAll));
+  await on('locked', async () => {
+    lockedUI();
+    await refreshStatus();
+  });
+  await on('show-unlock', () => {
+    app.showUnlockPulse++;
+  });
+  for (const kind of ['agent-ask', 'save-ask', 'passkey-ask'] as const) {
+    await on(kind, (p) => {
+      app.prompts = [...app.prompts, { kind, ...p }];
+    });
+  }
+  await on('prompt-closed', (p) => {
+    app.prompts = app.prompts.filter((x) => x.prompt !== p.prompt);
+  });
+}
+
+export function visibleItems(): Overview[] {
+  const q = app.query.trim().toLowerCase();
+  const f = app.filter;
+  let list = app.items.filter((i) => {
+    if (f.kind === 'favorites' && !i.favorite) return false;
+    if (f.kind === 'type' && i.type !== f.type) return false;
+    if (f.kind === 'folder' && i.folder !== f.name) return false;
+    if (f.kind === 'tag' && !i.tags.includes(f.name)) return false;
+    if (!q) return true;
+    return (
+      i.title.toLowerCase().includes(q) ||
+      i.subtitle.toLowerCase().includes(q) ||
+      i.sites.some((s) => s.toLowerCase().includes(q)) ||
+      i.tags.some((s) => s.toLowerCase().includes(q)) ||
+      (i.folder ?? '').toLowerCase().includes(q)
+    );
+  });
+  list = [...list].sort((a, b) =>
+    app.sort === 'recent' ? b.updatedAt - a.updatedAt : a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
+  );
+  return list;
+}

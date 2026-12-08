@@ -1,0 +1,45 @@
+[package]
+name = "presto-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Presto desktop app"
+
+[lib]
+name = "presto_desktop"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "presto-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+presto-core = { path = "../../core" }
+presto-local = { path = "../../local" }
+anyhow = "1"
+arboard = { version = "3", default-features = false }
+dirs = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+ureq = "3"
+zeroize = "1"
+zxcvbn = "3"
+
+[target.'cfg(unix)'.dependencies]
+presto-bridge = { path = "../../bridge" }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSNotification", "NSDistributedNotificationCenter", "NSOperation", "NSObject", "block2"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace"] }
+block2 = "0.6"

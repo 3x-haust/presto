@@ -1,0 +1,35 @@
+{
+  "name": "presto-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "tauri": "tauri",
+    "bridge:debug": "cargo build -p presto-bridge",
+    "bridge:release": "node scripts/bridge.mjs",
+    "app:dev": "npm run bridge:debug && tauri dev",
+    "app:build": "tauri build --config src-tauri/tauri.bundle.json",
+    "app:build:debug": "tauri build --debug --no-bundle",
+    "shots": "node scripts/shots.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tauri-apps/cli": "^2.13.0",
+    "@tsconfig/svelte": "^5.0.4",
+    "playwright-core": "1.65.2",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1"
+  }
+}

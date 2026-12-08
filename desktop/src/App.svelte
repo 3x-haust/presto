@@ -1,0 +1,67 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { api, inTauri } from './lib/api';
+  import { lang } from './lib/i18n';
+  import { app, refreshAll, refreshItems, toastError, wireEvents } from './lib/state.svelte';
+  import Setup from './views/Setup.svelte';
+  import Unlock from './views/Unlock.svelte';
+  import Main from './views/Main.svelte';
+  import Quick from './views/Quick.svelte';
+  import Prompts from './views/Prompts.svelte';
+  import Toast from './components/Toast.svelte';
+  import Logo from './components/Logo.svelte';
+
+  const view = new URLSearchParams(location.search).get('view');
+  let setupActive = $state(false);
+
+  onMount(() => {
+    (async () => {
+      try {
+        await wireEvents();
+        app.status = await api.hello(lang);
+        setupActive = !app.status.exists;
+        await refreshItems();
+      } catch (e) {
+        toastError(e);
+      }
+      app.booting = false;
+      if (!inTauri) {
+        const scene = new URLSearchParams(location.search).get('scene');
+        if (scene) (await import('./lib/scenes')).play(scene);
+      }
+    })();
+    const focus = () => !app.booting && refreshAll();
+    window.addEventListener('focus', focus);
+    return () => window.removeEventListener('focus', focus);
+  });
+
+  $effect(() => {
+    if (app.status && !app.status.exists) setupActive = true;
+  });
+</script>
+
+{#if view === 'quick'}
+  <Quick />
+{:else if app.booting || !app.status}
+  <div class="boot drag"><Logo size={56} animate /></div>
+{:else if setupActive}
+  <Setup onfinish={() => (setupActive = false)} />
+{:else if app.status.locked}
+  <Unlock />
+{:else}
+  <Main />
+{/if}
+
+{#if view !== 'quick'}
+  <Prompts />
+{/if}
+<Toast />
+
+<style>
+  .boot {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    background: var(--bg-sidebar);
+  }
+</style>
