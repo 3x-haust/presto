@@ -1,0 +1,20 @@
+[package]
+name = "presto-bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Presto app <-> browser extension <-> CLI bridge"
+
+[[bin]]
+name = "presto-bridge"
+path = "src/bin/native_host.rs"
+
+[dependencies]
+presto-core = { path = "../core" }
+presto-local = { path = "../local" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zeroize = "1"
+libc = "0.2"
