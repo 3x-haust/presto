@@ -174,6 +174,24 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    #[command(
+        about = "Sign in for an agent: the app asks you, then fills the open browser tab. Values never reach the agent."
+    )]
+    Fill {
+        item: String,
+        #[arg(
+            long,
+            help = "A few words on what this is for; kept in the item's activity"
+        )]
+        why: Option<String>,
+    },
+    #[command(
+        about = "Connect the Presto browser extension to this app (Chrome, Brave, Edge, Arc, Vivaldi, Firefox)"
+    )]
+    InstallBrowser {
+        #[arg(long, help = "Path to presto-bridge (default: next to this program)")]
+        bridge: Option<PathBuf>,
+    },
     #[command(hide = true, name = "__clear-clipboard")]
     ClearClipboard { seconds: u64 },
 }
@@ -368,6 +386,25 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::RecoveryKey => new_recovery(&home),
         Cmd::Recover => recover(&home),
         Cmd::Activity { item, json } => show_activity(&home, item, json),
+        Cmd::Fill { item, why } => {
+            let agent = ask::agent();
+            let mut client = presto_bridge::client::Client::connect(&home.dir, agent.as_deref())?;
+            let mut req = json!({ "op": "agent-fill", "item": item });
+            if let Some(w) = why {
+                req["why"] = json!(w);
+            }
+            let reply = client.call(req)?;
+            println!(
+                "{}",
+                serde_json::to_string(&json!({
+                    "filled": true,
+                    "title": reply["title"],
+                    "url": reply["url"],
+                }))?
+            );
+            Ok(())
+        }
+        Cmd::InstallBrowser { bridge } => install_browser(bridge),
         Cmd::Generate(_) | Cmd::ClearClipboard { .. } => unreachable!(),
     }
 }
@@ -1446,4 +1483,72 @@ fn sync_cmd(home: &mut Home, action: Option<SyncCmd>, as_json: bool) -> Result<(
             Ok(())
         }
     }
+}
+
+fn install_browser(bridge: Option<PathBuf>) -> Result<()> {
+    let bridge = match bridge {
+        Some(b) => b,
+        None => std::env::current_exe()?.with_file_name("presto-bridge"),
+    };
+    let bridge = std::fs::canonicalize(&bridge)
+        .with_context(|| format!("no presto-bridge at {}", bridge.display()))?;
+    let home = dirs::home_dir().context("no home folder")?;
+    let support = home.join("Library/Application Support");
+    let chromium = [
+        "Google/Chrome",
+        "Google/Chrome Beta",
+        "Chromium",
+        "BraveSoftware/Brave-Browser",
+        "Microsoft Edge",
+        "Arc/User Data",
+        "Vivaldi",
+    ];
+    let name = presto_bridge::HOST_NAME;
+    let chrome_manifest = json!({
+        "name": name,
+        "description": "Presto password manager",
+        "path": bridge,
+        "type": "stdio",
+        "allowed_origins": [format!("chrome-extension://{}/", presto_bridge::CHROME_EXTENSION_ID)],
+    });
+    let firefox_manifest = json!({
+        "name": name,
+        "description": "Presto password manager",
+        "path": bridge,
+        "type": "stdio",
+        "allowed_extensions": [presto_bridge::FIREFOX_EXTENSION_ID],
+    });
+    let mut done = Vec::new();
+    for b in chromium {
+        let root = support.join(b);
+        if !root.exists() {
+            continue;
+        }
+        let dir = root.join("NativeMessagingHosts");
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(
+            dir.join(format!("{name}.json")),
+            serde_json::to_string_pretty(&chrome_manifest)?,
+        )?;
+        done.push(b.split('/').next().unwrap_or(b).to_owned());
+    }
+    let ff = support.join("Mozilla");
+    if ff.exists() {
+        let dir = ff.join("NativeMessagingHosts");
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(
+            dir.join(format!("{name}.json")),
+            serde_json::to_string_pretty(&firefox_manifest)?,
+        )?;
+        done.push("Firefox".into());
+    }
+    if done.is_empty() {
+        println!("No supported browser found.");
+    } else {
+        println!(
+            "Connected: {}. Install the Presto extension in them.",
+            done.join(", ")
+        );
+    }
+    Ok(())
 }

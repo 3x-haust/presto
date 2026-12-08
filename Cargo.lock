@@ -1223,6 +1223,7 @@ dependencies = [
  "anyhow",
  "clap",
  "dirs",
+ "presto-bridge",
  "presto-core",
  "presto-local",
  "rpassword",

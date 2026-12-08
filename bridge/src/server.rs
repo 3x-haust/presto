@@ -104,11 +104,13 @@ impl Server {
         &self.path
     }
 
-    pub fn broadcast(&self, event: Value) {
+    pub fn broadcast(&self, event: Value) -> usize {
         let conns = self.inner.conns.lock().unwrap_or_else(|e| e.into_inner());
-        for c in conns.values().filter(|c| c.kind == Kind::Extension) {
-            send(&c.writer, &event);
-        }
+        conns
+            .values()
+            .filter(|c| c.kind == Kind::Extension)
+            .filter(|c| send(&c.writer, &event))
+            .count()
     }
 
     fn serve(&self, stream: UnixStream) {
@@ -429,12 +431,12 @@ impl Server {
             .unwrap_or_else(|e| e.into_inner())
             .insert(req, tx);
         let result = (|| {
-            self.broadcast(json!({ "event": "active-tab", "request": req }));
+            let listening = self.broadcast(json!({ "event": "active-tab", "request": req }));
             let mut target = None;
             let deadline = std::time::Instant::now() + Duration::from_secs(4);
             let mut last = Fill::OtherSite;
             let mut answers = 0;
-            while target.is_none() {
+            while target.is_none() && answers < listening {
                 let left = deadline.saturating_duration_since(std::time::Instant::now());
                 let Ok((conn, m)) = rx.recv_timeout(left) else {
                     break;
