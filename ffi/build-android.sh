@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 unset RUSTUP_TOOLCHAIN
+export CARGO_PROFILE_RELEASE_STRIP=false
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
