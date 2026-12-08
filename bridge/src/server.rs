@@ -9,11 +9,11 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use presto_core::site::{self, Fill};
-use presto_core::{Access, Item, ItemType, Vault, generator};
+use presto_core::{Access, Item, ItemType, Vault, crypto, generator, passkey};
 use presto_local::{Home, activity, now_ms};
 use serde_json::{Value, json};
 
-use crate::{AgentAsk, Fail, Host, SavePrompt, fill_payload};
+use crate::{AgentAsk, Fail, Host, PasskeyPrompt, SavePrompt, fill_payload};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Kind {
@@ -286,6 +286,18 @@ impl Server {
                 self.need(kind, Kind::Extension)?;
                 self.save(msg)
             }
+            "passkey-list" => {
+                self.need(kind, Kind::Extension)?;
+                self.passkey_list(msg)
+            }
+            "passkey-create" => {
+                self.need(kind, Kind::Extension)?;
+                self.passkey_create(msg)
+            }
+            "passkey-get" => {
+                self.need(kind, Kind::Extension)?;
+                self.passkey_get(msg)
+            }
             "agent-fill" => {
                 self.need(kind, Kind::Cli)?;
                 self.agent_fill(msg, agent.unwrap_or_else(|| "An agent".into()))
@@ -391,6 +403,179 @@ impl Server {
         let _ = activity::note(&home, "you", &id, &title, "save", None);
         self.inner.host.changed();
         Ok(json!({ "saved": id }))
+    }
+
+    fn rp(&self, msg: &Value) -> Result<String, Fail> {
+        let rp = msg
+            .get("rpId")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_lowercase();
+        let origin = msg.get("origin").and_then(Value::as_str).unwrap_or("");
+        if !passkey::rp_id_ok(&rp, origin) {
+            return Err(Fail::new(
+                "other-site",
+                "this page may not use passkeys for that site",
+            ));
+        }
+        Ok(rp)
+    }
+
+    fn passkey_list(&self, msg: &Value) -> Result<Value, Fail> {
+        let rp = self.rp(msg)?;
+        let allow = b64_list(msg, "allow");
+        let vault = self.vault()?;
+        let mut out = Vec::new();
+        for (id, item) in vault.items() {
+            let Ok(item) = item else { continue };
+            for p in item.passkeys.iter().filter(|p| p.rp_id == rp) {
+                if allow.is_empty() || allow.contains(&p.credential_id) {
+                    out.push(json!({
+                        "item": id,
+                        "title": item.title,
+                        "credentialId": p.credential_id,
+                        "userName": p.user_name,
+                        "displayName": p.display_name,
+                    }));
+                }
+            }
+        }
+        Ok(json!({ "passkeys": out }))
+    }
+
+    fn passkey_create(&self, msg: &Value) -> Result<Value, Fail> {
+        let rp = self.rp(msg)?;
+        let s = |k: &str| msg.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
+        let user_handle = crypto::unb64(&s("userHandle"))
+            .map_err(|_| Fail::new("bad-request", "userHandle is not base64url"))?;
+        let user_name = s("userName");
+        let exclude = b64_list(msg, "exclude");
+        let mut vault = self.vault()?;
+        let mut target = None;
+        for (id, item) in vault.items() {
+            let Ok(item) = item else { continue };
+            if item
+                .passkeys
+                .iter()
+                .any(|p| exclude.contains(&p.credential_id))
+            {
+                return Err(Fail::new(
+                    "exists",
+                    format!("\"{}\" already has a passkey for this site", item.title),
+                ));
+            }
+            let site_ok = site::fills_on(&item, &format!("https://{rp}/")) == Fill::Ok;
+            let user = item
+                .user_field()
+                .and_then(|k| item.fields.get(k))
+                .cloned()
+                .unwrap_or_default();
+            if target.is_none()
+                && item.kind == ItemType::Login
+                && site_ok
+                && (user.is_empty() || user == user_name)
+            {
+                target = Some((id, item));
+            }
+        }
+        let title = target
+            .as_ref()
+            .map(|(_, i)| i.title.clone())
+            .unwrap_or_else(|| {
+                site::registrable(&format!("https://{rp}/")).unwrap_or_else(|| rp.clone())
+            });
+        let prompt = PasskeyPrompt {
+            create: true,
+            rp_id: rp.clone(),
+            user_name: user_name.clone(),
+            title: title.clone(),
+        };
+        if !self.inner.host.ask_passkey(&prompt) {
+            return Err(Fail::new("denied", "the person did not allow it"));
+        }
+        let now = now_ms();
+        let reg = passkey::create(&rp, &user_handle, &user_name, &s("displayName"), now)?;
+        let id = match target {
+            Some((id, mut item)) => {
+                if item.user_field().is_none() && !user_name.is_empty() {
+                    item.set("username", user_name.as_str());
+                }
+                item.passkeys.push(reg.passkey.clone());
+                vault.update(&id, item, now)?;
+                id
+            }
+            None => {
+                let mut item = Item::new(ItemType::Login, title);
+                item.url = format!("https://{rp}");
+                if !user_name.is_empty() {
+                    item.set("username", user_name.as_str());
+                }
+                item.passkeys.push(reg.passkey.clone());
+                vault.add(item, now)?
+            }
+        };
+        let home = Home::open(None).map_err(Fail::from)?;
+        home.save(&mut vault).map_err(Fail::from)?;
+        let title = vault.get(&id).map(|i| i.title.clone()).unwrap_or_default();
+        let _ = activity::note(&home, "you", &id, &title, "passkey-create", None);
+        self.inner.host.changed();
+        Ok(json!({
+            "item": id,
+            "credentialId": crypto::b64(&reg.credential_id),
+            "attestationObject": crypto::b64(&reg.attestation_object),
+            "authenticatorData": crypto::b64(&reg.authenticator_data),
+            "publicKey": crypto::b64(&reg.public_key_spki),
+            "publicKeyAlgorithm": -7,
+            "transports": ["internal", "hybrid"],
+        }))
+    }
+
+    fn passkey_get(&self, msg: &Value) -> Result<Value, Fail> {
+        let rp = self.rp(msg)?;
+        let cred = msg
+            .get("credentialId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| Fail::new("bad-request", "credentialId is missing"))?;
+        let hash = crypto::unb64(
+            msg.get("clientDataHash")
+                .and_then(Value::as_str)
+                .unwrap_or(""),
+        )
+        .map_err(|_| Fail::new("bad-request", "clientDataHash is not base64url"))?;
+        let vault = self.vault()?;
+        let mut found = None;
+        for (id, item) in vault.items() {
+            let Ok(item) = item else { continue };
+            if let Some(p) = item
+                .passkeys
+                .iter()
+                .find(|p| p.credential_id == cred && p.rp_id == rp)
+            {
+                found = Some((id, item.title.clone(), p.clone()));
+                break;
+            }
+        }
+        let (id, title, pk) =
+            found.ok_or_else(|| Fail::new("not-found", "no such passkey for this site"))?;
+        let prompt = PasskeyPrompt {
+            create: false,
+            rp_id: rp,
+            user_name: pk.user_name.clone(),
+            title: title.clone(),
+        };
+        if !self.inner.host.ask_passkey(&prompt) {
+            return Err(Fail::new("denied", "the person did not allow it"));
+        }
+        let a = passkey::assert(&pk, &hash, true)?;
+        if let Ok(home) = Home::open(None) {
+            let _ = activity::note(&home, "you", &id, &title, "passkey-use", None);
+        }
+        Ok(json!({
+            "credentialId": crypto::b64(&a.credential_id),
+            "authenticatorData": crypto::b64(&a.authenticator_data),
+            "signature": crypto::b64(&a.signature),
+            "userHandle": crypto::b64(&a.user_handle),
+        }))
     }
 
     fn agent_fill(&self, msg: &Value, agent: String) -> Result<Value, Fail> {
@@ -510,6 +695,18 @@ impl Server {
         }
         Ok(json!({ "filled": true, "url": url, "title": item.title }))
     }
+}
+
+fn b64_list(msg: &Value, key: &str) -> Vec<String> {
+    msg.get(key)
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn summary(id: &str, item: &Item) -> Value {

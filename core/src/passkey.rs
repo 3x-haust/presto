@@ -37,6 +37,7 @@ pub struct Registration {
     pub authenticator_data: Vec<u8>,
     pub attestation_object: Vec<u8>,
     pub public_key_cose: Vec<u8>,
+    pub public_key_spki: Vec<u8>,
 }
 
 pub struct Assertion {
@@ -168,6 +169,14 @@ pub fn create(
     cbor_head(&mut att, 5, 0);
     cbor_text(&mut att, "authData");
     cbor_bytes(&mut att, &ad);
+    let spki = {
+        use p256::pkcs8::EncodePublicKey;
+        key.verifying_key()
+            .to_public_key_der()
+            .map_err(|_| Error::Format("public key".into()))?
+            .as_bytes()
+            .to_vec()
+    };
     let secret = Zeroizing::new(key.to_bytes().to_vec());
     Ok(Registration {
         passkey: Passkey {
@@ -183,6 +192,7 @@ pub fn create(
         authenticator_data: ad,
         attestation_object: att,
         public_key_cose: cose,
+        public_key_spki: spki,
     })
 }
 

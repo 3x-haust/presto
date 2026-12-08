@@ -1446,10 +1446,12 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "libc",
+ "p256",
  "presto-core",
  "presto-local",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "zeroize",
 ]
 

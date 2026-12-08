@@ -38,7 +38,15 @@ Reply `{"id":1,"ok":true,"app":"0.1.0","locked":false}`. `agent` is absent for a
 | `generate` | extension | `url` | `password` (defaults: 20 chars, four sets) |
 | `save` | extension | `url`, `title?`, `username`, `password` | the app asks the person "Save login?" / "Update password?"; reply `saved` (id) or `declined` |
 | `agent-fill` | cli | `item`, `why?`, `url?` | `filled: true`, `url`, `title`. Values never come back. |
+| `passkey-list` | extension | `origin`, `rpId`, `allow?` (credential ids) | `passkeys`: `[{item,title,credentialId,userName,displayName}]`. No keys. |
+| `passkey-create` | extension | `origin`, `rpId`, `userHandle`, `userName`, `displayName`, `exclude?` | the app asks the person (`Host::ask_passkey`, Touch ID); reply `item`, `credentialId`, `attestationObject`, `authenticatorData`, `publicKey` (SPKI DER), `publicKeyAlgorithm` (-7), `transports`. Code `exists` when an excluded credential is in the vault. |
+| `passkey-get` | extension | `origin`, `rpId`, `credentialId`, `clientDataHash` | the app asks the person; reply `credentialId`, `authenticatorData`, `signature` (DER), `userHandle` |
 | `lock` | any | | locks every client |
+
+All binary values are base64url without padding. For passkeys the extension builds
+`clientDataJSON` itself (type, challenge, the page's origin, crossOrigin) and sends its
+SHA-256. The app refuses any `rpId` that is not the page's host or a registrable parent of it
+(never a public suffix), and plain http except localhost.
 
 ### agent-fill, step by step
 

@@ -25,6 +25,9 @@ impl Host for Mock {
         self.save.load(Ordering::SeqCst)
     }
     fn show_unlock(&self) {}
+    fn ask_passkey(&self, _p: &presto_bridge::PasskeyPrompt) -> bool {
+        self.save.load(Ordering::SeqCst)
+    }
 }
 
 struct Ext {
@@ -136,6 +139,34 @@ fn app_extension_and_agent() {
     assert!(saved["saved"].is_string(), "{saved}");
     let again = ext.call(json!({"op": "save", "url": "https://naver.com/login", "username": "me", "password": "pw1"}));
     assert_eq!(again["unchanged"], true);
+    let made = ext.call(json!({"op": "passkey-create", "origin": "https://github.com", "rpId": "github.com", "userHandle": "dXNlci0x", "userName": "octo", "displayName": "Octo"}));
+    assert_eq!(made["ok"], true, "{made}");
+    let cred = made["credentialId"].as_str().unwrap().to_owned();
+    let again = ext.call(json!({"op": "passkey-create", "origin": "https://github.com", "rpId": "github.com", "userHandle": "dXNlci0x", "userName": "octo", "exclude": [cred]}));
+    assert_eq!(again["code"], "exists");
+    let evil = ext.call(json!({"op": "passkey-list", "origin": "https://github.com.evil.test", "rpId": "github.com"}));
+    assert_eq!(evil["code"], "other-site");
+    let list = ext.call(
+        json!({"op": "passkey-list", "origin": "https://gist.github.com", "rpId": "github.com"}),
+    );
+    assert_eq!(list["passkeys"][0]["credentialId"], cred.as_str());
+    assert!(!list.to_string().contains("\"key\""));
+    let cdh = {
+        use sha2::Digest;
+        presto_core::crypto::b64(&sha2::Sha256::digest(b"client data"))
+    };
+    let got = ext.call(json!({"op": "passkey-get", "origin": "https://github.com", "rpId": "github.com", "credentialId": cred, "clientDataHash": cdh}));
+    assert_eq!(got["userHandle"], "dXNlci0x");
+    {
+        use p256::ecdsa::signature::Verifier;
+        use p256::pkcs8::DecodePublicKey;
+        let b = |k: &str, v: &Value| presto_core::crypto::unb64(v[k].as_str().unwrap()).unwrap();
+        let vk = p256::ecdsa::VerifyingKey::from_public_key_der(&b("publicKey", &made)).unwrap();
+        let mut signed = b("authenticatorData", &got);
+        signed.extend_from_slice(&presto_core::crypto::unb64(&cdh).unwrap());
+        let sig = p256::ecdsa::DerSignature::try_from(b("signature", &got).as_slice()).unwrap();
+        vk.verify(&signed, &sig).unwrap();
+    }
     let cli_only = ext.call(json!({"op": "agent-fill", "item": "Coupang"}));
     assert_eq!(cli_only["code"], "denied");
     drop(ext);

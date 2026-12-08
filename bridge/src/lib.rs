@@ -30,9 +30,20 @@ pub struct SavePrompt {
     pub update: Option<String>,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PasskeyPrompt {
+    pub create: bool,
+    pub rp_id: String,
+    pub user_name: String,
+    pub title: String,
+}
+
 pub trait Host: Send + Sync + 'static {
     fn approve_agent(&self, ask: &AgentAsk) -> bool;
     fn ask_save(&self, prompt: &SavePrompt) -> bool;
+    fn ask_passkey(&self, _prompt: &PasskeyPrompt) -> bool {
+        false
+    }
     fn show_unlock(&self);
     fn changed(&self) {}
 }

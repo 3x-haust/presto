@@ -17,7 +17,7 @@ getrandom = "0.3"
 hkdf = "0.13"
 hmac = "0.13"
 psl = "2"
-p256 = { version = "0.13", features = ["ecdsa"] }
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 indexmap = { version = "2", features = ["serde"] }
 libcrux-ml-kem = "0.0"
 serde = { version = "1", features = ["derive"] }
