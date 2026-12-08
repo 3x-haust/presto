@@ -18,6 +18,7 @@ pub enum Problem {
     Expiring,
     Expired,
     NoSite,
+    Breached,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -180,6 +181,37 @@ pub fn parse_expiry(text: &str) -> Option<u64> {
         return None;
     }
     u64::try_from(days_from_civil(y, m, d)).ok()
+}
+
+pub fn breached(
+    items: &[(String, Item)],
+    mut fetch_range: impl FnMut(&str) -> std::result::Result<String, String>,
+) -> std::result::Result<Vec<Finding>, String> {
+    let mut by_prefix: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+    for (id, item) in items {
+        if let Some(pw) = password_of(item) {
+            let (prefix, suffix) = pwned_range(pw);
+            by_prefix
+                .entry(prefix)
+                .or_default()
+                .push((id.clone(), suffix));
+        }
+    }
+    let mut out = Vec::new();
+    for (prefix, entries) in by_prefix {
+        let body = fetch_range(&prefix)?;
+        for (id, suffix) in entries {
+            let n = pwned_count(&suffix, &body);
+            if n > 0 {
+                out.push(Finding {
+                    problem: Problem::Breached,
+                    items: vec![id],
+                    detail: format!("this password appeared in {n} known data leaks; change it"),
+                });
+            }
+        }
+    }
+    Ok(out)
 }
 
 pub fn pwned_range(password: &str) -> (String, String) {

@@ -146,6 +146,11 @@ enum Cmd {
     Check {
         #[arg(long)]
         json: bool,
+        #[arg(
+            long,
+            help = "Also look passwords up in known leaks (sends only the first 5 characters of each password's SHA-1 to api.pwnedpasswords.com)"
+        )]
+        breach: bool,
     },
     #[command(about = "Merge another copy of this vault into it (e.g. a sync conflict copy)")]
     Merge {
@@ -416,7 +421,7 @@ fn run(cli: Cli) -> Result<()> {
             no_notes,
             no_totp,
         } => export(&home, &file, &format, no_passwords, no_notes, no_totp),
-        Cmd::Check { json } => run_check(&home, json),
+        Cmd::Check { json, breach } => run_check(&home, json, breach),
         Cmd::Merge { file, json } => merge(&home, &file, json),
         Cmd::Run { env, why, command } => run_with(&home, &env, why, &command),
         Cmd::Passwd => passwd(&home),
@@ -1317,7 +1322,20 @@ fn export(
     Ok(())
 }
 
-fn run_check(home: &Home, as_json: bool) -> Result<()> {
+fn pwned_range_online(prefix: &str) -> std::result::Result<String, String> {
+    let base = std::env::var("PRESTO_PWNED_URL")
+        .unwrap_or_else(|_| "https://api.pwnedpasswords.com/range/".into());
+    let mut res = ureq::get(format!("{base}{prefix}"))
+        .header("Add-Padding", "true")
+        .header("User-Agent", "Presto password manager")
+        .call()
+        .map_err(|e| format!("leak check failed: {e}"))?;
+    res.body_mut()
+        .read_to_string()
+        .map_err(|e| format!("leak check failed: {e}"))
+}
+
+fn run_check(home: &Home, as_json: bool, breach: bool) -> Result<()> {
     let vault = home.unlocked()?;
     let items: Vec<(String, Item)> = vault
         .items()
@@ -1325,7 +1343,19 @@ fn run_check(home: &Home, as_json: bool) -> Result<()> {
         .filter_map(|(id, i)| i.ok().map(|i| (id, i)))
         .filter(|(_, i)| !hidden_from_agents(i))
         .collect();
-    let findings = check::check(&items, now_ms());
+    let mut findings = check::check(&items, now_ms());
+    if breach {
+        let found = if let Ok(dir) = std::env::var("PRESTO_PWNED_DIR")
+            && home.store.is_test()
+        {
+            check::breached(&items, |p| {
+                Ok(std::fs::read_to_string(std::path::Path::new(&dir).join(p)).unwrap_or_default())
+            })
+        } else {
+            check::breached(&items, pwned_range_online)
+        };
+        findings.extend(found.map_err(|e| anyhow::anyhow!(e))?);
+    }
     let title = |id: &str| {
         items
             .iter()

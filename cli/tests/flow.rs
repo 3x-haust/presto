@@ -469,3 +469,48 @@ fn share_an_item_with_another_vault() {
     let shown = b.json(&["show", "Netflix", "--json"]);
     assert!(shown.to_string().contains("shared"), "{shown}");
 }
+
+#[test]
+fn leaked_passwords_are_found_without_sending_them() {
+    let d = Dev::new("pwn");
+    d.ok(&["init"]);
+    d.ok(&[
+        "add",
+        "login",
+        "Old forum",
+        "--url",
+        "https://forum.example.com",
+        "--set",
+        "password=password123",
+    ]);
+    d.ok(&[
+        "add",
+        "login",
+        "Bank",
+        "--url",
+        "https://bank.example.com",
+        "--set",
+        "password=Zq8-unique-Tt4!kd0",
+    ]);
+    let ranges = d.home.join("ranges");
+    std::fs::create_dir_all(&ranges).unwrap();
+    std::fs::write(
+        ranges.join("CBFDA"),
+        "C6008F9CAB4083784CBD1874F76618D2A97:251682\r\n0018A45C4D1DEF81644B54AB7F969B88D65:0\r\n",
+    )
+    .unwrap();
+    let out = d
+        .cmd(&["check", "--breach", "--json"])
+        .env("PRESTO_PWNED_DIR", &ranges)
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_str(&out_ok(out, &["check"])).unwrap();
+    let breached: Vec<&Value> = v["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["problem"] == "breached")
+        .collect();
+    assert_eq!(breached.len(), 1);
+    assert_eq!(breached[0]["items"][0]["title"], "Old forum");
+}
