@@ -408,6 +408,7 @@ fn redact(item: &Item, opts: ExportOptions) -> Item {
             out.fields.shift_remove(&k);
         }
         out.history.clear();
+        out.passkeys.clear();
     }
     if !opts.notes {
         out.notes.clear();

@@ -8,6 +8,7 @@ pub mod hybrid;
 pub mod io;
 pub mod item;
 pub mod keys;
+pub mod passkey;
 pub mod shamir;
 pub mod site;
 pub mod sync;

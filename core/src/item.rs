@@ -164,6 +164,8 @@ pub struct Item {
     pub access: Option<Access>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub history: Vec<PasswordChange>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub passkeys: Vec<crate::passkey::Passkey>,
     pub created_at: u64,
     pub updated_at: u64,
 }
@@ -185,6 +187,9 @@ impl Drop for Item {
         }
         for h in self.history.iter_mut() {
             h.value.zeroize();
+        }
+        for p in self.passkeys.iter_mut() {
+            p.key.zeroize();
         }
         self.notes.zeroize();
     }
@@ -208,6 +213,7 @@ impl Item {
             folder: None,
             access: None,
             history: Vec::new(),
+            passkeys: Vec::new(),
             created_at: 0,
             updated_at: 0,
         }
