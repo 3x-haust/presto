@@ -2,7 +2,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
 
-use presto_bridge::{CHROME_EXTENSION_ID, FIREFOX_EXTENSION_ID};
+use presto_bridge::FIREFOX_EXTENSION_ID;
 use serde_json::{Value, json};
 
 fn read_message(input: &mut impl Read) -> Option<Value> {
@@ -26,9 +26,9 @@ fn write_message(out: &Arc<Mutex<std::io::Stdout>>, v: &Value) -> bool {
 }
 
 fn caller_allowed(args: &[String]) -> bool {
-    let chrome = format!("chrome-extension://{CHROME_EXTENSION_ID}/");
+    let chrome = presto_bridge::install::chrome_origins();
     args.iter()
-        .any(|a| *a == chrome || a == FIREFOX_EXTENSION_ID)
+        .any(|a| chrome.contains(a) || a == FIREFOX_EXTENSION_ID)
 }
 
 fn home_dir() -> Option<std::path::PathBuf> {

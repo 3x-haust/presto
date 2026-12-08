@@ -347,14 +347,13 @@ impl Server {
                 break;
             }
         }
-        if let Some((id, item)) = &existing {
-            if item
+        if let Some((id, item)) = &existing
+            && item
                 .password_field()
                 .and_then(|k| item.fields.get(k))
                 .is_some_and(|p| *p == *password)
-            {
-                return Ok(json!({ "saved": id, "unchanged": true }));
-            }
+        {
+            return Ok(json!({ "saved": id, "unchanged": true }));
         }
         let title = {
             let t = s("title");

@@ -169,6 +169,7 @@ mod tests {
             Some(std::path::Path::new("/usr/bin/nc"))
         );
         let _ = child.kill();
+        let _ = child.wait();
         let own = UnixStream::connect(&path).unwrap();
         let (s2, _) = l.accept().unwrap();
         assert!(!meets(&s2, "anchor apple"));

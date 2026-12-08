@@ -31,7 +31,10 @@ impl Host for AppHost {
         let ko = self.core.korean();
         let why = ask.why.as_deref().filter(|w| !w.trim().is_empty());
         let reason = match (ko, why) {
-            (true, Some(w)) => format!("{}가 “{}”(으)로 로그인하도록 허용 (이유: {w})", ask.agent, ask.title),
+            (true, Some(w)) => format!(
+                "{}가 “{}”(으)로 로그인하도록 허용 (이유: {w})",
+                ask.agent, ask.title
+            ),
             (true, None) => format!("{}가 “{}”(으)로 로그인하도록 허용", ask.agent, ask.title),
             (false, Some(w)) => format!("let {} sign in with “{}” ({w})", ask.agent, ask.title),
             (false, None) => format!("let {} sign in with “{}”", ask.agent, ask.title),
@@ -60,9 +63,18 @@ impl Host for AppHost {
         let ko = self.core.korean();
         let reason = match (ko, prompt.create) {
             (true, true) => format!("{}에 {} 패스키 저장", prompt.rp_id, prompt.user_name),
-            (true, false) => format!("{}에 {}(으)로 패스키 로그인", prompt.rp_id, prompt.user_name),
-            (false, true) => format!("save a passkey for {} on {}", prompt.user_name, prompt.rp_id),
-            (false, false) => format!("sign in to {} as {} with a passkey", prompt.rp_id, prompt.user_name),
+            (true, false) => format!(
+                "{}에 {}(으)로 패스키 로그인",
+                prompt.rp_id, prompt.user_name
+            ),
+            (false, true) => format!(
+                "save a passkey for {} on {}",
+                prompt.user_name, prompt.rp_id
+            ),
+            (false, false) => format!(
+                "sign in to {} as {} with a passkey",
+                prompt.rp_id, prompt.user_name
+            ),
         };
         if let Some(answer) = self.touch_id(&reason) {
             return answer;

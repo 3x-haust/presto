@@ -1702,58 +1702,11 @@ fn install_browser(bridge: Option<PathBuf>) -> Result<()> {
         Some(b) => b,
         None => std::env::current_exe()?.with_file_name("presto-bridge"),
     };
-    let bridge = std::fs::canonicalize(&bridge)
-        .with_context(|| format!("no presto-bridge at {}", bridge.display()))?;
+    if !bridge.exists() {
+        bail!("no presto-bridge at {}", bridge.display());
+    }
     let home = dirs::home_dir().context("no home folder")?;
-    let support = home.join("Library/Application Support");
-    let chromium = [
-        "Google/Chrome",
-        "Google/Chrome Beta",
-        "Chromium",
-        "BraveSoftware/Brave-Browser",
-        "Microsoft Edge",
-        "Arc/User Data",
-        "Vivaldi",
-    ];
-    let name = presto_bridge::HOST_NAME;
-    let chrome_manifest = json!({
-        "name": name,
-        "description": "Presto password manager",
-        "path": bridge,
-        "type": "stdio",
-        "allowed_origins": [format!("chrome-extension://{}/", presto_bridge::CHROME_EXTENSION_ID)],
-    });
-    let firefox_manifest = json!({
-        "name": name,
-        "description": "Presto password manager",
-        "path": bridge,
-        "type": "stdio",
-        "allowed_extensions": [presto_bridge::FIREFOX_EXTENSION_ID],
-    });
-    let mut done = Vec::new();
-    for b in chromium {
-        let root = support.join(b);
-        if !root.exists() {
-            continue;
-        }
-        let dir = root.join("NativeMessagingHosts");
-        std::fs::create_dir_all(&dir)?;
-        std::fs::write(
-            dir.join(format!("{name}.json")),
-            serde_json::to_string_pretty(&chrome_manifest)?,
-        )?;
-        done.push(b.split('/').next().unwrap_or(b).to_owned());
-    }
-    let ff = support.join("Mozilla");
-    if ff.exists() {
-        let dir = ff.join("NativeMessagingHosts");
-        std::fs::create_dir_all(&dir)?;
-        std::fs::write(
-            dir.join(format!("{name}.json")),
-            serde_json::to_string_pretty(&firefox_manifest)?,
-        )?;
-        done.push("Firefox".into());
-    }
+    let done = presto_bridge::install::install_native_hosts(&home, &bridge)?;
     if done.is_empty() {
         println!("No supported browser found.");
     } else {
