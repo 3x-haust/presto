@@ -36,12 +36,12 @@ function passkeyRow(p: PasskeyInfo): string {
 function stateBlock(d: MenuData): string | null {
   if (d.state === "ready" && !d.locked) return null;
   if (d.state === "ready" && d.locked) {
-    return `<div class="inline-state"><span class="tile small slate">${icons.lock}</span><span class="text"><div class="title">${esc(t("locked"))}</div><div class="sub">${esc(t("unlockToFill"))}</div></span><button class="btn" data-act="unlock">${esc(t("unlock"))}</button></div>`;
+    return `<div class="inline-state"><span class="tile small slate">${icons.lock}</span><span class="text"><div class="title">${esc(t("locked"))}</div></span><button class="btn" data-act="unlock">${esc(t("unlock"))}</button></div>`;
   }
   if (d.state === "connecting") return `<div class="wait"><span class="dot"></span>${esc(t("connecting"))}</div>`;
   const title = d.state === "no-host" ? t("noHost") : d.state === "denied" ? t("denied") : t("closed");
-  const sub = d.state === "no-host" ? t("noHostHint") : d.state === "denied" ? t("deniedHint") : t("closedHint");
-  return `<div class="inline-state"><span class="tile small slate">${icons.power.replace(/width="28" height="28"/, 'width="16" height="16"')}</span><span class="text"><div class="title">${esc(title)}</div><div class="sub">${esc(sub)}</div></span><button class="btn quiet" data-act="retry">${esc(t("retry"))}</button></div>`;
+  const sub = d.state === "no-host" ? t("noHostHint") : d.state === "denied" ? t("deniedHint") : "";
+  return `<div class="inline-state"><span class="tile small slate">${icons.power.replace(/width="28" height="28"/, 'width="16" height="16"')}</span><span class="text"><div class="title">${esc(title)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</span><button class="btn quiet" data-act="retry">${esc(t("retry"))}</button></div>`;
 }
 
 function emptyText(mode: MenuData["mode"]): string {
@@ -83,11 +83,11 @@ function renderCard(d: MenuData, err: string): void {
   const headHtml = `<div class="head">${mark(14)}<span class="host">Presto</span><button class="x" data-act="other" aria-label="${esc(t("close"))}">${icons.close}</button></div>`;
   const other = `<button class="btn quiet" data-act="other">${esc(t("otherDevice"))}</button>`;
   if (d.state === "ready" && d.locked) {
-    app.innerHTML = `${headHtml}<div class="card-body"><span class="tile slate">${icons.lock}</span><div><h1>${esc(t("locked"))}</h1><p>${esc(t("unlockToFill"))}</p></div></div><div class="actions"><button class="btn" data-act="unlock">${esc(t("unlock"))}</button>${other}</div>${err}`;
+    app.innerHTML = `${headHtml}<div class="card-body"><span class="tile slate">${icons.lock}</span><div><h1>${esc(t("locked"))}</h1></div></div><div class="actions"><button class="btn" data-act="unlock">${esc(t("unlock"))}</button>${other}</div>${err}`;
     return;
   }
   if (d.state !== "ready") {
-    app.innerHTML = `${headHtml}<div class="card-body"><span class="tile slate">${icons.lock}</span><div><h1>${esc(t("closed"))}</h1><p>${esc(t("closedHint"))}</p></div></div><div class="actions">${other}</div>`;
+    app.innerHTML = `${headHtml}<div class="card-body"><span class="tile slate">${icons.lock}</span><div><h1>${esc(t("closed"))}</h1></div></div><div class="actions">${other}</div>`;
     return;
   }
   if (busy) {
@@ -112,7 +112,7 @@ function errorText(code: string | undefined): string {
     case "excluded":
       return t("excluded");
     case "locked":
-      return t("lockedNow");
+      return t("locked");
     default:
       return t("failed");
   }

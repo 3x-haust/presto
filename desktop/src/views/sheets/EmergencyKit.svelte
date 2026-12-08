@@ -73,7 +73,6 @@
     <div>
       <span class="label">{t('ek.words')}</span>
       <RecoveryInput bind:value={words} />
-      <p class="hint">{t('ek.wordsHint')}</p>
     </div>
     <div>
       <span class="label">{t('ek.folder')}</span>

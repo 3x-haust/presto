@@ -29,7 +29,7 @@
 </script>
 
 <Modal title={t('chg.title')} icon="key" {onclose} width={400}>
-  <p>{t('set.changePasswordHint')}</p>
+  <p>{t('chg.body')}</p>
   <div>
     <label class="label" for="cp0">{t('chg.current')}</label>
     <PasswordInput id="cp0" bind:value={cur} autofocus />

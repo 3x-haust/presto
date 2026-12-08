@@ -89,7 +89,6 @@
 <div class="pagewrap">
   <header>
     <h1>{t('wt.title')}</h1>
-    <p class="muted">{t('wt.body')}</p>
   </header>
 
   {#if loaded}
@@ -126,18 +125,15 @@
     </div>
 
     {#if checked === 0}
-      <Empty icon="shield" tone="muted" title={t('wt.allClear')} body={t('wt.empty')} />
+      <Empty icon="shield" tone="muted" title={t('list.empty')} />
     {:else if groups.length === 0}
-      <Empty icon="shieldCheck" tone="ok" title={t('wt.allClear')} body={t('wt.allClearBody', { n: checked })} />
+      <Empty icon="shieldCheck" tone="ok" title={t('wt.allClear')} />
     {:else}
       {#each groups as g (g.problem)}
         <section id={`wt-${g.problem}`}>
           <div class="ghead">
             <span class="gicon {TONE[g.problem]}"><Icon name={ICON[g.problem]} size={16} /></span>
-            <div>
-              <h2>{t(`wt.${g.problem}` as Key)} <em>{g.list.length}</em></h2>
-              <p class="faint">{t(`wt.${g.problem}Hint` as Key)}</p>
-            </div>
+            <h2>{t(`wt.${g.problem}` as Key)} <em>{g.list.length}</em></h2>
           </div>
           <div class="card rows">
             {#each g.list as f}
@@ -185,9 +181,6 @@
   }
   header {
     margin-bottom: var(--sp-5);
-  }
-  header p {
-    margin-top: 2px;
   }
   h1 {
     font-size: var(--text-2xl);
@@ -330,14 +323,13 @@
   .ghead {
     display: flex;
     gap: var(--sp-2);
-    align-items: flex-start;
+    align-items: center;
     margin-bottom: var(--sp-2);
     padding: 0 var(--sp-1);
   }
   .gicon {
     flex: none;
     display: flex;
-    padding-top: 1px;
   }
   .gicon.danger {
     color: var(--danger);
@@ -356,9 +348,6 @@
     font-style: normal;
     font-weight: var(--w-regular);
     color: var(--fg-3);
-  }
-  .ghead p {
-    font-size: var(--text-xs);
   }
   .rows {
     overflow: hidden;

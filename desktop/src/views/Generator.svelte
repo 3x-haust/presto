@@ -6,7 +6,6 @@
 <div class="pagewrap">
   <header>
     <h1>{t('gen.title')}</h1>
-    <p class="muted">{t('gen.body')}</p>
   </header>
   <div class="body"><GeneratorPanel /></div>
 </div>
@@ -27,9 +26,6 @@
   }
   header {
     margin-bottom: var(--sp-5);
-  }
-  header p {
-    margin-top: 2px;
   }
   h1 {
     font-size: var(--text-2xl);

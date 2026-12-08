@@ -135,14 +135,14 @@
       <h2>{t('set.general')}</h2>
       <div class="card">
         <div class="row col">
-          <div class="text"><b>{t('set.autoLock')}</b><span>{t('set.autoLockHint')}</span></div>
+          <div class="text"><b>{t('set.autoLock')}</b></div>
           <select class="input select" value={s.autoLockMinutes} onchange={(e) => run(() => api.setAutoLock(Number((e.target as HTMLSelectElement).value)))}>
             {#each LOCKS as [m, k]}<option value={m}>{t(k)}</option>{/each}
           </select>
         </div>
         <p class="note"><Icon name="moon" size={13} />{t('set.lockAlso')}</p>
         <div class="row">
-          <div class="text"><b>{t('set.quick')}</b><span>{t('set.quickHint')}</span></div>
+          <div class="text"><b>{t('set.quick')}</b></div>
           <span class="kbd big">{shortcut}</span>
         </div>
       </div>
@@ -154,13 +154,13 @@
         <div class="row">
           <div class="text">
             <b><Icon name="fingerprint" size={15} />{t('set.touchId')}</b>
-            <span>{s.biometric.available ? t('set.touchIdHint') : t('set.touchIdNone')}</span>
+            {#if !s.biometric.available}<span>{t('set.touchIdNone')}</span>{/if}
           </div>
           <Switch checked={s.biometric.enabled} disabled={!s.biometric.available} label={t('set.touchId')} onchange={touchId} />
         </div>
         {#if s.biometric.enabled}
           <div class="row col">
-            <div class="text"><b>{t('set.verify')}</b><span>{t('set.verifyHint')}</span></div>
+            <div class="text"><b>{t('set.verify')}</b></div>
             <Segmented
               size="sm"
               value={s.biometric.verifyDays}
@@ -175,7 +175,7 @@
           </div>
         {/if}
         <div class="row">
-          <div class="text"><b>{t('set.changePassword')}</b><span>{t('set.changePasswordHint')}</span></div>
+          <div class="text"><b>{t('set.changePassword')}</b></div>
           <button class="btn" onclick={() => (app.sheet = { name: 'change-password' })}>{t('set.change')}</button>
         </div>
         <div class="row">
@@ -197,7 +197,7 @@
       <h2>{t('set.agents')}</h2>
       <div class="card">
         <div class="row col">
-          <div class="text"><b><Icon name="bot" size={15} />{t('set.agentDefault')}</b><span>{t('set.agentDefaultHint')}</span></div>
+          <div class="text"><b><Icon name="bot" size={15} />{t('set.agentDefault')}</b></div>
           <Segmented
             size="sm"
             value={s.agentDefault}
@@ -208,7 +208,6 @@
               { value: 'never', label: t('access.never') },
             ]}
           />
-          <p class="hint">{t(`access.${s.agentDefault}Hint` as Key)}</p>
         </div>
         <div class="row">
           <div class="text"><b>{t('set.alwaysLocked')}</b><span>{t('set.alwaysLockedHint')}</span></div>
@@ -229,10 +228,7 @@
           {#if s.sync}
             <div class="syncbox">
               <span class="dot" class:ok={s.lastSync?.ok !== false} class:bad={s.lastSync?.ok === false}></span>
-              <div class="text">
-                <span class="faint">{t('set.syncOn')}</span>
-                <span class="mono path">{s.sync}</span>
-              </div>
+              <span class="mono path">{s.sync}</span>
             </div>
             {#if s.lastSync}
               {#if s.lastSync.ok}
@@ -301,7 +297,7 @@
 
 {#if alwaysAsk}
   <Modal title={t('set.alwaysLocked')} icon="lock" onclose={() => ((alwaysAsk = false), (alwaysPw = ''))} width={400}>
-    <p>{t('set.alwaysLockedConfirm')}</p>
+    <p>{t('common.enterPassword')}</p>
     <PasswordInput bind:value={alwaysPw} autofocus onenter={alwaysConfirm} invalid={!!alwaysError} />
     {#if alwaysError}<p class="error-text">{alwaysError}</p>{/if}
     {#snippet footer()}
@@ -466,6 +462,8 @@
     color: var(--danger);
   }
   .path {
+    flex: 1;
+    min-width: 0;
     font-size: var(--text-sm);
     color: var(--fg) !important;
     overflow: hidden;

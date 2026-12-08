@@ -279,7 +279,7 @@
   const access = $derived<Access>(item?.accessSet ? item.access : defaultAccess);
   const accessItems = $derived<MenuEntry[]>(
     (['always', 'unlocked', 'never'] as Access[]).map((v) => ({
-      label: t(`access.row.${v}` as Key),
+      label: t(`access.${v}` as Key),
       sub: t(`access.short.${v}` as Key),
       tag: v === defaultAccess ? t('access.isDefault') : undefined,
       checked: access === v,
@@ -348,8 +348,6 @@
           <dt>{kb('⇧⌘Space')}</dt><dd>{t('keys.quick')}</dd>
         </dl>
       </div>
-    {:else}
-      <Empty icon="shieldCheck" tone="muted" title={t('detail.emptyVaultTitle')} body={t('detail.emptyVaultBody')} />
     {/if}
   {:else}
     {#key item.id}
@@ -478,7 +476,7 @@
           <div class="field">
             <button class="main pickrow" bind:this={accessBtn} class:open={menu === 'access'} onclick={() => (menu = menu === 'access' ? null : 'access')} aria-haspopup="menu">
               <span class="label"><Icon name="bot" size={15} />{t('detail.agentRow')}</span>
-              <span class="value choice">{t(`access.row.${access}` as Key)}<Icon name="chevronDown" size={12} stroke={2} /></span>
+              <span class="value choice">{t(`access.${access}` as Key)}<Icon name="chevronDown" size={12} stroke={2} /></span>
             </button>
           </div>
         </div>
@@ -536,8 +534,7 @@
     anchor={accessBtn}
     items={accessItems}
     align="end"
-    width={300}
-    note={`${t('detail.agentHint')}${SENSITIVE.includes(item.type) ? ` ${t('detail.agentSensitive')}` : ''}`}
+    width={260}
     onclose={() => (menu = null)}
   />
 {/if}
@@ -604,9 +601,6 @@
     flex: 1;
     overflow: auto;
     padding: 0 var(--sp-6) var(--sp-10);
-  }
-  .scroll > :global(.empty) {
-    height: 80%;
   }
   .pick {
     height: 86%;

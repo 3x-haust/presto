@@ -119,7 +119,6 @@
     <div class="head">
       <Logo size={56} />
       <h1>{t('unlock.title')}</h1>
-      <p class="muted">{t('unlock.body')}</p>
     </div>
     {#if canBio}
       <button type="button" class="btn primary lg block bio" disabled={busy} onclick={touchId}><Icon name="fingerprint" size={18} stroke={1.6} />{t('unlock.touchId')}</button>
@@ -137,7 +136,6 @@
     <button class="btn quiet backbtn" onclick={back}><Icon name="chevronLeft" />{t('common.back')}</button>
     <div class="head left">
       <h1>{mode === 'pieces' ? t('forgot.piecesTitle') : t('forgot.title')}</h1>
-      <p class="muted">{mode === 'pieces' ? t('forgot.piecesBody') : t('forgot.body')}</p>
     </div>
     <div class="card form" class:shake>
       <RecoveryInput bind:value={words} bind:mode allowPieces invalid={!!error} />
@@ -167,7 +165,6 @@
     <div class="head">
       <Logo size={56} />
       <h1>{t('forgot.doneTitle')}</h1>
-      <p class="muted">{t('forgot.doneBody')}</p>
     </div>
     {#if newSecret}
       <div class="card sk">

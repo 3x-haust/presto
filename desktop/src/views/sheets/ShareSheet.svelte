@@ -66,7 +66,7 @@
     <input id="sh-from" class="input" bind:value={from} placeholder={t('share.fromPlaceholder')} />
   </div>
   <div>
-    <label class="label" for="sh-pw">{t('share.confirm')}</label>
+    <label class="label" for="sh-pw">{t('common.enterPassword')}</label>
     <PasswordInput id="sh-pw" bind:value={pw} invalid={!!error} />
     {#if error}<p class="error-text">{error}</p>{/if}
   </div>

@@ -58,7 +58,6 @@
             <span class="faint">{p.username}</span>
           </div>
         </div>
-        <p>{p.update ? t('ask.updateBody', { user: p.username, site: siteHost(p.url) }) : t('ask.saveBody', { site: siteHost(p.url) })}</p>
         <p class="timer faint">{t('ask.expires', { n: left })}</p>
         {#snippet footer()}
           <button class="btn" onclick={() => answer(false)}>{t('common.notNow')}</button>
@@ -74,7 +73,6 @@
             <span class="faint">{p.userName}</span>
           </div>
         </div>
-        <p>{p.create ? t('ask.passkeyCreateBody', { user: p.userName, site: p.rpId }) : t('ask.passkeyUseBody', { user: p.userName, site: p.rpId })}</p>
         <p class="timer faint">{t('ask.expires', { n: left })}</p>
         {#snippet footer()}
           <button class="btn" onclick={() => answer(false)}>{t('common.cancel')}</button>

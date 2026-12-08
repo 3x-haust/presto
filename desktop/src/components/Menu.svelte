@@ -21,11 +21,10 @@
   let {
     anchor,
     items,
-    note = '',
     align = 'start',
     width = 0,
     onclose,
-  }: { anchor: HTMLElement; items: MenuEntry[]; note?: string; align?: 'start' | 'end'; width?: number; onclose: () => void } = $props();
+  }: { anchor: HTMLElement; items: MenuEntry[]; align?: 'start' | 'end'; width?: number; onclose: () => void } = $props();
 
   let el = $state<HTMLDivElement>();
   let pos = $state({ top: 0, left: 0, up: false });
@@ -128,7 +127,6 @@
       </button>
     {/if}
   {/each}
-  {#if note}<p class="note">{note}</p>{/if}
 </div>
 
 <style>
@@ -231,14 +229,5 @@
     height: 1px;
     margin: 5px 6px;
     background: var(--border);
-  }
-  .note {
-    margin: 4px 6px 2px;
-    padding-top: 6px;
-    border-top: 1px solid var(--border);
-    font-size: var(--text-xs);
-    color: var(--fg-3);
-    line-height: 1.4;
-    word-break: keep-all;
   }
 </style>

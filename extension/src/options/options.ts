@@ -11,8 +11,8 @@ let error = "";
 let access = true;
 let conn: { state: string; locked: boolean } | null = null;
 
-function toggle(key: keyof Settings, title: string, hint: string): string {
-  return `<div class="item"><div class="text"><div class="title">${esc(title)}</div><div class="hint">${esc(hint)}</div></div><label class="switch"><input type="checkbox" data-key="${key}" ${s[key] ? "checked" : ""} aria-label="${esc(title)}"><span></span></label></div>`;
+function toggle(key: keyof Settings, title: string): string {
+  return `<div class="item"><div class="text"><div class="title">${esc(title)}</div></div><label class="switch"><input type="checkbox" data-key="${key}" ${s[key] ? "checked" : ""} aria-label="${esc(title)}"><span></span></label></div>`;
 }
 
 function connText(): string {
@@ -32,15 +32,15 @@ function render(): void {
     <h1>${mark(26)}${esc(t("settingsTitle"))}</h1>
     ${access ? "" : `<div class="group"><div class="item"><div class="text"><div class="title">${esc(t("siteAccess"))}</div><div class="hint">${esc(t("siteAccessHint"))}</div></div><button class="btn" data-act="access">${esc(t("allow"))}</button></div></div>`}
     <div class="group">
-      ${toggle("autofill", t("autofill"), t("autofillHint"))}
-      <div class="item"><div class="text"><div class="title">${esc(t("inlineMenu"))}</div><div class="hint">${esc(t("inlineMenuHint"))}</div></div>
+      ${toggle("autofill", t("autofill"))}
+      <div class="item"><div class="text"><div class="title">${esc(t("inlineMenu"))}</div></div>
         <div class="seg" role="radiogroup"><button data-menu="focus" class="${s.inlineMenu === "focus" ? "on" : ""}">${esc(t("onFocus"))}</button><button data-menu="off" class="${s.inlineMenu === "off" ? "on" : ""}">${esc(t("off"))}</button></div></div>
-      ${toggle("savePrompt", t("savePrompt"), t("savePromptHint"))}
-      ${toggle("passkeys", t("passkeysSetting"), t("passkeysHint"))}
-      ${toggle("allowInsecure", t("insecureSites"), t("insecureSitesHint"))}
+      ${toggle("savePrompt", t("savePrompt"))}
+      ${toggle("passkeys", t("passkeysSetting"))}
+      ${toggle("allowInsecure", t("insecureSites"))}
     </div>
     <div class="group">
-      <div class="item"><div class="text"><div class="title">${esc(t("excludedSites"))}</div><div class="hint">${esc(t("excludedSitesHint"))}</div></div></div>
+      <div class="item"><div class="text"><div class="title">${esc(t("excludedSites"))}</div></div></div>
       <form class="add" id="add"><input id="domain" placeholder="example.com" autocomplete="off" spellcheck="false"><button class="btn quiet" type="submit">${esc(t("add"))}</button></form>
       ${error ? `<div class="err">${esc(error)}</div>` : ""}
       ${domains}

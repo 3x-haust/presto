@@ -78,9 +78,7 @@
   {#if step === 1}
     <div class="head">
       <Logo size={52} />
-      <p class="welcome">{t('setup.welcome')}</p>
       <h1>{t('setup.passwordTitle')}</h1>
-      <p class="muted">{t('setup.passwordBody')}</p>
     </div>
     <form class="card form" class:shake onsubmit={(e) => (e.preventDefault(), create())}>
       <div>
@@ -105,7 +103,7 @@
       <div class="sk-text">
         <span class="label">{t('setup.secretKey')}</span>
         <span class="mono selectable key">{made.secretKey}</span>
-        <span class="hint">{t('setup.secretKeyHint')}</span>
+        <span class="hint">{t('set.secretKeyHint')}</span>
       </div>
       <button class="btn quiet icon" onclick={() => copyValue(made!.secretKey, true)} aria-label={t('common.copy')}><Icon name="copy" /></button>
     </div>
@@ -124,7 +122,6 @@
     <div class="head done">
       <Logo size={56} />
       <h1>{t('setup.doneTitle')}</h1>
-      <p class="muted">{t('setup.doneBody')}</p>
     </div>
     <div class="col">
       <button class="btn primary lg block" onclick={() => finish('import')}><Icon name="download" />{t('setup.import')}</button>
@@ -159,12 +156,6 @@
   .head.left {
     align-items: flex-start;
     text-align: left;
-  }
-  .welcome {
-    margin-top: var(--sp-3);
-    font-size: var(--text-sm);
-    font-weight: var(--w-semibold);
-    color: var(--accent-text);
   }
   h1 {
     font-size: var(--text-2xl);

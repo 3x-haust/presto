@@ -29,7 +29,7 @@
     </div>
     <p>{t('set.secretKeyHint')}</p>
   {:else}
-    <p>{t('sk.body')}</p>
+    <p>{t('common.enterPassword')}</p>
     <PasswordInput bind:value={pw} autofocus onenter={run} invalid={!!error} />
     {#if error}<p class="error-text">{error}</p>{/if}
   {/if}

@@ -67,7 +67,7 @@
   width={step === 'keep' ? 520 : 420}
 >
   {#if step === 'password'}
-    <p>{t('nrk.confirmIt')}</p>
+    <p>{t('common.enterPassword')}</p>
     <PasswordInput bind:value={pw} autofocus onenter={start} invalid={!!error} />
   {:else if step === 'keep' && data}
     <p>{t('nrk.keepBody')}</p>

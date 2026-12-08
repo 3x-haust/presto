@@ -47,7 +47,7 @@
     <div class="check">
       <span class="label">{t('recv.check')}</span>
       <span class="digits mono">{info.check}</span>
-      <span class="hint">{t('recv.checkHint')}</span>
+      <span class="hint">{t('share.checkHint')}</span>
     </div>
   {/if}
   {#if error}<p class="error-text">{error}</p>{/if}

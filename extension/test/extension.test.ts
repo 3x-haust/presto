@@ -236,13 +236,13 @@ test("excluded domains get no menu", async () => {
   await page.close();
 });
 
-test("app closed: popup says Open Presto, then reconnects", async () => {
+test("app closed: popup says Presto isn't open, then reconnects", async () => {
   await env.app.stop();
   const page = await open("login.html");
   const tab = await env.tabId(page);
   const popup = await env.context.newPage();
   await popup.goto(`chrome-extension://${EXT_ID}/popup.html?tab=${tab}`);
-  await popup.waitForFunction(() => document.querySelector(".state h2")?.textContent === "Open Presto");
+  await popup.waitForFunction(() => document.querySelector(".state h2")?.textContent === "Presto isn't open");
   await env.app.restart();
   await popup.locator('[data-act="retry"]').click();
   await popup.waitForSelector(".row");

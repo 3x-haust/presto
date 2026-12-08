@@ -35,8 +35,7 @@
     else if (key === 'touch') touch();
   }
 
-  function body(key: string, isDone: boolean): string {
-    if (!isDone) return t(`start.${key}Body` as Key);
+  function status(key: string): string {
     if (key === 'import') return t('start.importDone', { n: app.items.length });
     return t(`start.${key}Done` as Key);
   }
@@ -60,7 +59,7 @@
         </span>
         <span class="text">
           <b>{t(`start.${s.key}` as Key)}</b>
-          <span>{body(s.key, s.done)}</span>
+          {#if s.done}<span>{status(s.key)}</span>{/if}
         </span>
         {#if !s.done}
           <button class="btn" class:primary={next === s.key && s.key !== 'ext'} disabled={s.key === 'ext' && checking} onclick={() => act(s.key)}>{t(button[s.key])}</button>

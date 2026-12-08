@@ -268,7 +268,6 @@
           value={d.access ?? defaultAccess}
           onchange={(v) => (d!.access = v === defaultAccess ? null : (v as Draft['access']))}
         />
-        <p class="hint">{t(`access.${d.access ?? defaultAccess}Hint` as Key)}</p>
       </div>
 
       {#if errors.other}<p class="error-text">{errors.other}</p>{/if}
@@ -502,9 +501,6 @@
     display: flex;
     align-items: center;
     gap: var(--sp-1);
-    margin: 0;
-  }
-  .block .hint {
     margin: 0;
   }
 </style>

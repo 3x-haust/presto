@@ -58,7 +58,7 @@
     <p>{t('imp.body')}</p>
     <button class="drop" onclick={choose} disabled={busy}>
       <Icon name="file" size={22} />
-      <span>{t('imp.pick')}</span>
+      <span>{t('common.chooseFile')}</span>
       <span class="faint small">CSV · JSON</span>
     </button>
   {:else}

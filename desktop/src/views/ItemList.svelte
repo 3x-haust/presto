@@ -96,7 +96,7 @@
 
   <div class="rows" role="listbox" aria-label={heading}>
     {#if app.items.length === 0}
-      <Empty icon="key" title={t('list.emptyTitle')} body={t('list.emptyBody')}>
+      <Empty icon="key" title={t('list.empty')}>
         {#if !startOpen()}
           <button class="btn primary" onclick={() => (app.sheet = { name: 'import' })}><Icon name="download" />{t('set.import')}</button>
         {/if}
@@ -104,9 +104,9 @@
       </Empty>
     {:else if list.length === 0}
       {#if app.query}
-        <Empty icon="search" tone="muted" title={t('list.noResultsTitle')} body={t('list.noResultsBody')} />
+        <Empty icon="search" tone="muted" title={t('list.noResults')} />
       {:else}
-        <Empty icon={app.filter.kind === 'favorites' ? 'star' : 'folder'} tone="muted" title={t('list.noneInFilter')} />
+        <Empty icon={app.filter.kind === 'favorites' ? 'star' : 'folder'} tone="muted" title={t('list.empty')} />
       {/if}
     {:else}
       {#each list as item (item.id)}

@@ -3,16 +3,16 @@ export const GITHUB = "#";
 export const mark = (cls = "mark") => `<svg class="${cls}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#B8E548"/><rect x=".16" y=".16" width="31.68" height="31.68" rx="7.05" fill="none" stroke="#1E3A12" stroke-opacity=".14" stroke-width=".32"/><g fill="#1E3A12" stroke="#1E3A12" stroke-width="1.1" stroke-linejoin="round"><circle cx="16" cy="12.8" r="4.2"/><path d="M14.37 14.76h3.26l1.4 9.24h-6.06z"/></g></svg>`;
 
 const titles = {
-  "index.html": ["Presto: 비밀번호를 안 쳐도 되는 비밀번호 관리자", "Presto: the password manager that types for you"],
+  "index.html": ["Presto: 무료 오픈소스 비밀번호 관리자", "Presto: free, open source password manager"],
   "security.html": ["보안 설계 · Presto", "Security design · Presto"],
 };
 const descriptions = {
   "index.html": [
-    "무료 오픈소스 비밀번호 관리자. 어디서나 자동 입력, 서버도 계정도 없이 내 클라우드 폴더에 종단간 암호화로 저장해요.",
+    "무료 오픈소스 비밀번호 관리자. 어디서나 자동 입력하고, 서버나 계정 없이 내 클라우드 폴더에 종단간 암호화해 저장해요.",
     "A free, open source password manager. Autofill everywhere, no server, no account: your vault sits end-to-end encrypted in your own cloud folder.",
   ],
   "security.html": [
-    "Presto의 키 설계, 쓰는 암호, 클라우드와 에이전트가 볼 수 있는 것과 없는 것, 아직 안 된 것.",
+    "Presto의 키 설계, 암호 알고리즘, 클라우드와 에이전트가 볼 수 있는 것과 없는 것, 아직 안 된 것.",
     "Presto's key design, the algorithms it uses, what the cloud and AI agents can and cannot see, and what is not done yet.",
   ],
 };
@@ -40,7 +40,7 @@ export function page({ lang, L, base, file }, body) {
 <link rel="stylesheet" href="${base}assets/style.css">
 </head>
 <body>
-<a class="skip" href="#main">${L("본문으로", "Skip to content")}</a>
+<a class="skip" href="#main">${L("본문 바로가기", "Skip to content")}</a>
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="${home === "" ? "./" : home}" aria-label="Presto">${mark()}<span>Presto</span></a>
@@ -66,8 +66,8 @@ ${body}
       <a href="${other}" hreflang="${lang === "ko" ? "en" : "ko"}" lang="${lang === "ko" ? "en" : "ko"}">${lang === "ko" ? "English" : "한국어"}</a>
     </nav>
     <p class="foot-note">${L(
-      "이 사이트는 Presto의 하나뿐인 서버예요. 쿠키도, 추적도, 외부 글꼴도 없어요.",
-      "This site is the only server Presto has. No cookies, no trackers, no outside fonts."
+      "이 사이트가 Presto의 유일한 서버예요. 쿠키, 추적, 외부 글꼴이 없어요.",
+      "This site is Presto's only server. No cookies, trackers or outside fonts."
     )}</p>
   </div>
 </footer>

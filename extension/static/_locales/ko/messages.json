@@ -1,4 +1,4 @@
 {
   "name": { "message": "Presto" },
-  "description": { "message": "Presto 앱에 있는 비밀번호·인증 코드·카드를 채워 줘요. 무료 오픈소스예요." }
+  "description": { "message": "Presto 앱에 저장된 비밀번호, 일회용 코드, 카드를 웹사이트에 채워요." }
 }

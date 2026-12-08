@@ -49,7 +49,7 @@
     <label><span>{t('exp.totp')}</span><Switch bind:checked={totp} label={t('exp.totp')} /></label>
   </div>
   <div>
-    <label class="label" for="exp-pw">{t('exp.confirm')}</label>
+    <label class="label" for="exp-pw">{t('common.enterPassword')}</label>
     <PasswordInput id="exp-pw" bind:value={pw} invalid={!!error} onenter={run} />
     {#if error}<p class="error-text">{error}</p>{/if}
   </div>

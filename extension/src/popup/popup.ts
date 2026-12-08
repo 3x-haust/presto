@@ -36,8 +36,8 @@ function row(i: Summary): string {
   return `<button class="row" data-item="${esc(i.id)}">${tile}<span class="text"><span class="title">${esc(i.title)}</span><span class="sub">${esc(sub)}</span></span><span class="hint">${esc(t("fill"))}</span></button>`;
 }
 
-function state(glyph: string, title: string, hint: string, button = "", accent = false): string {
-  return `<div class="state"><div class="glyph${accent ? " accent" : ""}">${glyph}</div><h2>${esc(title)}</h2><p>${esc(hint)}</p>${button}</div>`;
+function state(glyph: string, title: string, hint = "", button = "", accent = false): string {
+  return `<div class="state"><div class="glyph${accent ? " accent" : ""}">${glyph}</div><h2>${esc(title)}</h2>${hint ? `<p>${esc(hint)}</p>` : ""}${button}</div>`;
 }
 
 function renderFoot(v: View | null): void {
@@ -56,7 +56,7 @@ function render(): void {
   const v = view;
   renderFoot(v);
   if (!v) {
-    main.innerHTML = state(icons.power, t("connecting"), "");
+    main.innerHTML = state(icons.power, t("connecting"));
     return;
   }
   q.disabled = v.state !== "ready" || v.locked;
@@ -69,11 +69,11 @@ function render(): void {
     return;
   }
   if (v.state !== "ready") {
-    main.innerHTML = state(icons.power, t("closed"), t("closedHint"), `<button class="btn" data-act="retry">${esc(t("retry"))}</button>`, true);
+    main.innerHTML = state(icons.power, t("closed"), "", `<button class="btn" data-act="retry">${esc(t("retry"))}</button>`, true);
     return;
   }
   if (v.locked) {
-    main.innerHTML = state(icons.lockBig, t("locked"), t("lockedHint"), `<button class="btn" data-act="unlock">${esc(t("unlock"))}</button>`, true);
+    main.innerHTML = state(icons.lockBig, t("locked"), "", `<button class="btn" data-act="unlock">${esc(t("unlock"))}</button>`, true);
     return;
   }
   const query = q.value.trim();
@@ -83,8 +83,8 @@ function render(): void {
   const matches = query ? v.matches.filter((m) => m.title.toLowerCase().includes(ql) || (m.username ?? "").toLowerCase().includes(ql) || (m.sites ?? []).some((s) => s.toLowerCase().includes(ql))) : v.matches;
   if (matches.length === 0 && rest.length === 0) {
     main.innerHTML = query
-      ? state(icons.search.replace(/width="16" height="16"/, 'width="26" height="26"'), t("noResults", { q: query }), t("noResultsHint"))
-      : state(mark(28), t("empty"), t("emptyHint"));
+      ? state(icons.search.replace(/width="16" height="16"/, 'width="26" height="26"'), t("noResults"))
+      : state(mark(28), t("empty"));
     return;
   }
   let html = "";
@@ -115,7 +115,7 @@ const ERR: Record<string, () => string> = {
   excluded: () => t("excluded"),
   "not-a-page": () => t("notAPage"),
   nothing: () => t("nothingToFill"),
-  locked: () => t("lockedNow"),
+  locked: () => t("locked"),
 };
 
 async function fill(id: string): Promise<void> {

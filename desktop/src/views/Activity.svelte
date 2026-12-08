@@ -51,10 +51,7 @@
 
 <div class="pagewrap">
   <header>
-    <div>
-      <h1>{t('act.title')}</h1>
-      <p class="muted">{t('act.body')}</p>
-    </div>
+    <h1>{t('act.title')}</h1>
     <Segmented
       size="sm"
       bind:value={who}
@@ -67,7 +64,7 @@
   </header>
 
   {#if loaded && days.length === 0}
-    <Empty icon="clock" tone="muted" title={t('act.empty')} body={t('act.emptyBody')} />
+    <Empty icon="clock" tone="muted" title={t('act.empty')} />
   {/if}
 
   {#each days as d (d.day)}
@@ -105,7 +102,7 @@
   }
   header {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
     margin-bottom: var(--sp-5);
