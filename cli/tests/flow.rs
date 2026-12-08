@@ -514,3 +514,56 @@ fn leaked_passwords_are_found_without_sending_them() {
     assert_eq!(breached.len(), 1);
     assert_eq!(breached[0]["items"][0]["title"], "Old forum");
 }
+
+#[test]
+fn always_items_work_while_locked_only_when_allowed() {
+    let d = Dev::new("alw");
+    d.ok(&["init"]);
+    d.ok(&[
+        "add",
+        "api_credential",
+        "Deploy token",
+        "--set",
+        "secret=tok-123",
+        "--access",
+        "always",
+    ]);
+    d.ok(&[
+        "add",
+        "api_credential",
+        "Other token",
+        "--set",
+        "secret=tok-456",
+    ]);
+    let probe = |name: &str| {
+        d.cmd(&[
+            "run",
+            "--env",
+            &format!("T={name}"),
+            "--",
+            "sh",
+            "-c",
+            "printf %s \"$T\"",
+        ])
+        .env("PRESTO_AGENT", "Claude")
+        .output()
+        .unwrap()
+    };
+    d.ok(&["lock"]);
+    assert!(err(&probe("Deploy token")).contains("locked"));
+    d.ok(&["unlock"]);
+    assert!(err(&d.agent(&["always-while-locked", "on"])).contains("person only"));
+    d.ok(&["always-while-locked", "on"]);
+    d.ok(&["lock"]);
+    assert_eq!(out_ok(probe("Deploy token"), &["run"]), "tok-123");
+    assert!(err(&probe("Other token")).contains("locked"));
+    d.ok(&["unlock"]);
+    d.ok(&["edit", "Deploy token", "--access", "unlocked"]);
+    d.ok(&["lock"]);
+    assert!(err(&probe("Deploy token")).contains("locked"));
+    d.ok(&["unlock"]);
+    d.ok(&["edit", "Deploy token", "--access", "always"]);
+    d.ok(&["always-while-locked", "off"]);
+    d.ok(&["lock"]);
+    assert!(err(&probe("Deploy token")).contains("locked"));
+}

@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod biometric;
 pub mod home;
 pub mod store;
 

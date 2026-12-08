@@ -20,6 +20,8 @@ pub struct Device {
     pub auto_lock_minutes: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sync: Option<PathBuf>,
+    #[serde(default)]
+    pub always_while_locked: bool,
 }
 
 fn default_lock() -> u64 {
@@ -87,6 +89,7 @@ impl Home {
                     vault: None,
                     auto_lock_minutes: default_lock(),
                     sync: None,
+                    always_while_locked: false,
                 };
                 write_private(&cfg, serde_json::to_string_pretty(&d)?.as_bytes())?;
                 d
@@ -166,6 +169,7 @@ impl Home {
         {
             eprintln!("presto: saved here, but could not write to the sync folder: {e}");
         }
+        let _ = self.keep_always(vault);
         Ok(report)
     }
 
@@ -186,6 +190,7 @@ impl Home {
         report.wrote = sync::push(vault, &root, |p, b| {
             write_private(p, b).map_err(|e| std::io::Error::other(e.to_string()))
         })?;
+        let _ = self.keep_always(vault);
         Ok(Some(report))
     }
 
@@ -223,6 +228,7 @@ impl Home {
         let json = Zeroizing::new(serde_json::to_vec(&s)?);
         self.store
             .set(&Self::session_account(vault.vault_id()), &json)?;
+        let _ = self.keep_always(vault);
         Ok(expires)
     }
 
@@ -242,6 +248,67 @@ impl Home {
             .try_into()
             .context("session key has the wrong length")?;
         Ok(Some((Zeroizing::new(key), s.expires)))
+    }
+
+    fn always_account(vault_id: &str) -> String {
+        format!("always:{vault_id}")
+    }
+
+    pub fn keep_always(&self, vault: &Vault) -> Result<usize> {
+        let account = Self::always_account(vault.vault_id());
+        if !self.device.always_while_locked {
+            self.store.delete(&account)?;
+            return Ok(0);
+        }
+        let mut keys = std::collections::BTreeMap::new();
+        for (id, item) in vault.items() {
+            let Ok(item) = item else { continue };
+            if item.access_for(presto_core::Access::Unlocked) == presto_core::Access::Always {
+                keys.insert(id.clone(), crypto::b64(vault.item_key(&id)?.as_ref()));
+            }
+        }
+        let json = Zeroizing::new(serde_json::to_vec(&keys)?);
+        self.store.set(&account, &json)?;
+        Ok(keys.len())
+    }
+
+    pub fn forget_always(&self, vault_id: &str) -> Result<()> {
+        self.store.delete(&Self::always_account(vault_id))
+    }
+
+    pub fn always_item(&self, query: &str) -> Result<Option<(String, presto_core::Item)>> {
+        let q = query.trim().to_lowercase();
+        let mut hits: Vec<(String, presto_core::Item)> = self
+            .always_items()?
+            .into_iter()
+            .filter(|(id, item)| *id == query.trim() || item.title.to_lowercase() == q)
+            .collect();
+        Ok(if hits.len() == 1 { hits.pop() } else { None })
+    }
+
+    pub fn always_items(&self) -> Result<Vec<(String, presto_core::Item)>> {
+        if !self.device.always_while_locked {
+            return Ok(Vec::new());
+        }
+        let doc = self.read_doc()?;
+        let Some(raw) = self.store.get(&Self::always_account(doc.vault_id()))? else {
+            return Ok(Vec::new());
+        };
+        let keys: std::collections::BTreeMap<String, String> = serde_json::from_slice(&raw)?;
+        let mut out = Vec::new();
+        for (id, k) in keys {
+            let bytes = Zeroizing::new(crypto::unb64(&k)?);
+            let Ok(arr) = <[u8; 32]>::try_from(bytes.as_slice()) else {
+                continue;
+            };
+            let ik = Zeroizing::new(arr);
+            if let Ok(item) = presto_core::vault::open_with_item_key(&doc, &id, &ik)
+                && item.access_for(presto_core::Access::Unlocked) == presto_core::Access::Always
+            {
+                out.push((id, item));
+            }
+        }
+        Ok(out)
     }
 
     pub fn end_session(&self, vault_id: &str) -> Result<()> {

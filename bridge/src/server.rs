@@ -584,15 +584,23 @@ impl Server {
             .and_then(Value::as_str)
             .ok_or_else(|| Fail::new("bad-request", "item is missing"))?;
         let why = msg.get("why").and_then(Value::as_str).map(str::to_owned);
-        let vault = match self.vault() {
-            Ok(v) => v,
+        let (id, item) = match self.vault() {
+            Ok(vault) => {
+                let id = vault.find(query)?;
+                let item = vault.get(&id)?;
+                (id, item)
+            }
             Err(f) => {
-                self.inner.host.show_unlock();
-                return Err(f);
+                let home = Home::open(None).map_err(Fail::from)?;
+                match home.always_item(query).map_err(Fail::from)? {
+                    Some(hit) => hit,
+                    None => {
+                        self.inner.host.show_unlock();
+                        return Err(f);
+                    }
+                }
             }
         };
-        let id = vault.find(query)?;
-        let item = vault.get(&id)?;
         if item.access_for(Access::Unlocked) == Access::Never {
             return Err(Fail::new(
                 "never",

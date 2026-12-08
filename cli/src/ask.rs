@@ -111,15 +111,13 @@ pub fn approve(home: &Home, what: &str) -> Result<()> {
     if let Some(yes) = test_answer(home) {
         return if yes { Ok(()) } else { bail!("not approved") };
     }
-    if agent().is_none()
-        && let Some(mut t) = tty()
-    {
-        writeln!(t, "{what}")?;
-        write!(t, "Go ahead? [y/N] ")?;
-        t.flush()?;
-        let mut s = String::new();
-        BufReader::new(t).read_line(&mut s)?;
-        return if matches!(s.trim(), "y" | "Y" | "yes") {
+    if presto_local::biometric::available() {
+        let by = agent().unwrap_or_else(|| "you".into());
+        let reason = format!(
+            "approve a change {by} asked for: {}",
+            what.replace('\n', " ")
+        );
+        return if presto_local::biometric::authenticate_or_password(&reason)? {
             Ok(())
         } else {
             bail!("not approved")

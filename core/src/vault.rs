@@ -286,6 +286,20 @@ impl Vault {
         open_entry(self.vault_id(), &self.vk, e)
     }
 
+    pub fn item_key(&self, id: &str) -> Result<SecretBytes> {
+        let e = self
+            .doc
+            .items
+            .get(id)
+            .filter(|e| !e.deleted)
+            .ok_or_else(|| Error::NoItem(id.to_owned()))?;
+        let key = e
+            .key
+            .as_deref()
+            .ok_or_else(|| Error::Format("entry has no key".into()))?;
+        crypto::open_key(&self.vk, key, &ad::item_key(self.vault_id(), id))
+    }
+
     pub fn items(&self) -> Vec<(String, Result<Item>)> {
         self.doc
             .live_ids()
@@ -503,6 +517,16 @@ fn verify_entry(vid: &str, vk: &SecretBytes, e: &Entry) -> Result<()> {
     } else {
         open_entry(vid, vk, e).map(|_| ())
     }
+}
+
+pub fn open_with_item_key(doc: &Doc, id: &str, ik: &SecretBytes) -> Result<Item> {
+    let e = doc
+        .items
+        .get(id)
+        .filter(|e| !e.deleted)
+        .ok_or_else(|| Error::NoItem(id.to_owned()))?;
+    let body = crypto::open(ik, &e.data, &ad::item(doc.vault_id(), id, e.at, &e.by))?;
+    Ok(serde_json::from_slice(&body)?)
 }
 
 fn open_entry(vid: &str, vk: &SecretBytes, e: &Entry) -> Result<Item> {

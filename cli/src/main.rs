@@ -74,6 +74,10 @@ enum Cmd {
     },
     #[command(about = "Set how long an unlock lasts")]
     AutoLock { duration: String },
+    #[command(
+        about = "Let agents use items marked 'always' while the vault is locked, on this device (on|off, a person only)"
+    )]
+    AlwaysWhileLocked { state: String },
     #[command(about = "List items: names, sites and field labels, never values")]
     List {
         query: Option<String>,
@@ -377,6 +381,35 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Cmd::Status { json } => status(&home, json),
+        Cmd::AlwaysWhileLocked { state } => {
+            let on = match state.as_str() {
+                "on" => true,
+                "off" => false,
+                _ => bail!("say on or off"),
+            };
+            if on {
+                let vault = home.unlocked()?;
+                ask::person(
+                    &home,
+                    vault.doc(),
+                    "Letting agents use 'always' items while locked",
+                )?;
+                home.device.always_while_locked = true;
+                home.save_device()?;
+                let n = home.keep_always(&vault)?;
+                println!(
+                    "On. {n} item(s) marked 'always' stay usable by agents while the vault is locked, with your approval each time."
+                );
+            } else {
+                home.device.always_while_locked = false;
+                home.save_device()?;
+                if let Ok(doc) = home.read_doc() {
+                    home.forget_always(doc.vault_id())?;
+                }
+                println!("Off. Agents need the vault unlocked for every item.");
+            }
+            Ok(())
+        }
         Cmd::AutoLock { duration } => {
             home.device.auto_lock_minutes = parse_minutes(&duration)?;
             home.save_device()?;
@@ -896,8 +929,14 @@ fn pick_value(item: &Item, field: Option<&str>) -> Result<(String, Zeroizing<Str
         None => {
             let label = item
                 .password_field()
-                .ok_or_else(|| anyhow!("{} has no secret field; name one", item.title))?
-                .to_owned();
+                .map(str::to_owned)
+                .or_else(|| {
+                    item.fields
+                        .iter()
+                        .find(|(k, v)| item.is_secret(k) && !v.is_empty())
+                        .map(|(k, _)| k.clone())
+                })
+                .ok_or_else(|| anyhow!("{} has no secret field; name one", item.title))?;
             let v = Zeroizing::new(item.fields[&label].clone());
             Ok((label, v))
         }
@@ -1417,17 +1456,26 @@ fn merge(home: &Home, file: &std::path::Path, as_json: bool) -> Result<()> {
 }
 
 fn run_with(home: &Home, env: &[String], why: Option<String>, command: &[String]) -> Result<()> {
-    let vault = home.unlocked()?;
+    let vault = home.unlocked();
+    let resolve = |q: &str| -> Result<(String, Item)> {
+        match &vault {
+            Ok(v) => find_for(home, v, q),
+            Err(e) => match home.always_item(q)? {
+                Some(hit) => Ok(hit),
+                None => Err(anyhow!("{e:#}")),
+            },
+        }
+    };
     let mut vars: Vec<(String, Zeroizing<String>, String, String)> = Vec::new();
     for spec in env {
         let (name, target) = spec
             .split_once('=')
             .ok_or_else(|| anyhow!("--env takes NAME=ITEM[/FIELD]"))?;
         let (q, field) = match target.rsplit_once('/') {
-            Some((q, f)) if vault.find(q).is_ok() => (q, Some(f)),
+            Some((q, f)) if resolve(q).is_ok() => (q, Some(f)),
             _ => (target, None),
         };
-        let (id, item) = find_for(home, &vault, q)?;
+        let (id, item) = resolve(q)?;
         let (label, value) = pick_value(&item, field)?;
         vars.push((
             name.to_owned(),
