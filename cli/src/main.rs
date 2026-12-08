@@ -1,1 +1,1324 @@
-fn main() {}
+mod activity;
+mod ask;
+mod home;
+mod store;
+
+use std::io::{Read, Write};
+use std::path::PathBuf;
+
+use anyhow::{Context, Result, anyhow, bail};
+use clap::{Args, Parser, Subcommand};
+use presto_core::generator::{PassphraseRules, PasswordRules};
+use presto_core::{
+    Access, Item, ItemType, RecoveryKey, SecretKey, Vault, check, generator, io, totp,
+};
+use serde_json::{Value, json};
+use zeroize::Zeroizing;
+
+use home::{Home, now_ms};
+
+#[derive(Parser)]
+#[command(
+    name = "presto",
+    version,
+    about = "Presto password manager. Agents get names and sites, never secret values."
+)]
+struct Cli {
+    #[arg(
+        long,
+        global = true,
+        help = "Vault file to use (default: this device's vault)"
+    )]
+    vault: Option<PathBuf>,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    #[command(about = "Make a new vault on this device")]
+    Init {
+        #[arg(long, help = "Where to save the recovery kit (default: Downloads)")]
+        kit: Option<PathBuf>,
+    },
+    #[command(about = "Use a vault made on another device (e.g. in a synced folder)")]
+    Join {
+        path: PathBuf,
+        #[arg(
+            long,
+            help = "Open it with the recovery key instead of password + secret key"
+        )]
+        recovery: bool,
+    },
+    #[command(about = "Unlock the vault on this device")]
+    Unlock {
+        #[arg(
+            long = "for",
+            help = "15m, 1h, 4h, 8h, 1d, 1w or never (default: the auto-lock setting)"
+        )]
+        duration: Option<String>,
+    },
+    #[command(about = "Lock the vault now")]
+    Lock,
+    #[command(about = "Vault, lock and device state")]
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Set how long an unlock lasts")]
+    AutoLock { duration: String },
+    #[command(about = "List items: names, sites and field labels, never values")]
+    List {
+        query: Option<String>,
+        #[arg(long = "type")]
+        kind: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Show one item; secret values stay hidden")]
+    Show {
+        item: String,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Print secret values (a person only, asks for the vault password)")]
+    Reveal { item: String, field: Option<String> },
+    #[command(about = "Copy a value to the clipboard for 30 seconds (a person only)")]
+    Copy { item: String, field: Option<String> },
+    #[command(about = "Current one-time code (a person only)")]
+    Totp { item: String },
+    #[command(about = "Add an item")]
+    Add {
+        #[arg(
+            help = "login, card, identity, note, bank_account, national_id, passport, driver_license, health_insurance, wifi, api_credential, ssh_key, software_license"
+        )]
+        kind: String,
+        title: String,
+        #[command(flatten)]
+        edit: EditArgs,
+    },
+    #[command(about = "Change an item")]
+    Edit {
+        item: String,
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long = "remove", help = "Remove a field")]
+        remove: Vec<String>,
+        #[command(flatten)]
+        edit: EditArgs,
+    },
+    #[command(about = "Delete items (asks for approval)")]
+    Rm {
+        items: Vec<String>,
+        #[arg(long)]
+        why: Option<String>,
+    },
+    #[command(about = "Generate a password or passphrase and print it")]
+    Generate(GenArgs),
+    #[command(about = "Import a CSV or Presto JSON export (asks for approval)")]
+    Import {
+        file: PathBuf,
+        #[arg(long, help = "Only show what would be imported")]
+        dry_run: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Export to a file (a person only)")]
+    Export {
+        file: PathBuf,
+        #[arg(long, default_value = "csv", help = "csv or json")]
+        format: String,
+        #[arg(long)]
+        no_passwords: bool,
+        #[arg(long)]
+        no_notes: bool,
+        #[arg(long)]
+        no_totp: bool,
+    },
+    #[command(about = "Find weak, reused, old, duplicate and expiring items")]
+    Check {
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Merge another copy of this vault into it (e.g. a sync conflict copy)")]
+    Merge {
+        file: PathBuf,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Run a command with secrets in its environment (asks for approval)")]
+    Run {
+        #[arg(long = "env", value_name = "NAME=ITEM[/FIELD]", required = true)]
+        env: Vec<String>,
+        #[arg(long)]
+        why: Option<String>,
+        #[arg(last = true, required = true)]
+        command: Vec<String>,
+    },
+    #[command(about = "Change the vault password")]
+    Passwd,
+    #[command(about = "Make a new recovery key; the old one stops working")]
+    RecoveryKey,
+    #[command(about = "Forgot the password: open with the recovery key and set a new one")]
+    Recover,
+    #[command(about = "What was used, when, by whom and why (this device)")]
+    Activity {
+        item: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(hide = true, name = "__clear-clipboard")]
+    ClearClipboard { seconds: u64 },
+}
+
+#[derive(Args, Default)]
+struct EditArgs {
+    #[arg(long = "url", help = "Website (repeat for more)")]
+    urls: Vec<String>,
+    #[arg(
+        long = "set",
+        value_name = "LABEL=VALUE",
+        help = "Set a field; do not put secrets on the command line"
+    )]
+    set: Vec<String>,
+    #[arg(long = "secret", value_name = "LABEL", help = "Mark a field as secret")]
+    secret: Vec<String>,
+    #[arg(
+        long = "ask",
+        value_name = "LABEL",
+        help = "Type a field's value at the terminal, hidden"
+    )]
+    ask: Vec<String>,
+    #[arg(
+        long = "stdin",
+        value_name = "LABEL",
+        help = "Read one field's value from standard input"
+    )]
+    stdin: Option<String>,
+    #[arg(long, value_name = "LABEL", num_args = 0..=1, default_missing_value = "", help = "Generate a new password into the item without showing it")]
+    generate: Option<String>,
+    #[arg(long, help = "With --generate: a passphrase of this many words")]
+    words: Option<usize>,
+    #[arg(long, help = "Type the 2FA key or otpauth link at the terminal")]
+    totp_ask: bool,
+    #[arg(long)]
+    notes: Option<String>,
+    #[arg(long = "tag")]
+    tags: Vec<String>,
+    #[arg(long)]
+    folder: Option<String>,
+    #[arg(long)]
+    favorite: Option<bool>,
+    #[arg(long, help = "Agent access: always, unlocked or never")]
+    access: Option<String>,
+    #[arg(long)]
+    why: Option<String>,
+}
+
+#[derive(Args)]
+struct GenArgs {
+    #[arg(long, default_value_t = 20)]
+    length: usize,
+    #[arg(long, help = "A passphrase of this many words instead")]
+    words: Option<usize>,
+    #[arg(long)]
+    no_upper: bool,
+    #[arg(long)]
+    no_lower: bool,
+    #[arg(long)]
+    no_digits: bool,
+    #[arg(long)]
+    no_symbols: bool,
+    #[arg(long, default_value = "-")]
+    separator: String,
+    #[arg(long, help = "Add a number to a passphrase")]
+    number: bool,
+}
+
+fn main() {
+    let cli = Cli::parse();
+    if let Err(e) = run(cli) {
+        eprintln!("presto: {e:#}");
+        std::process::exit(1);
+    }
+}
+
+fn parse_minutes(text: &str) -> Result<u64> {
+    Ok(match text.trim().to_lowercase().as_str() {
+        "15m" => 15,
+        "1h" => 60,
+        "4h" => 240,
+        "8h" => 480,
+        "1d" => 1440,
+        "1w" => 10080,
+        "never" | "0" => 0,
+        other => bail!("{other} is not one of 15m, 1h, 4h, 8h, 1d, 1w, never"),
+    })
+}
+
+fn when(ms: u64) -> String {
+    if ms == 0 {
+        return "never".into();
+    }
+    let left = ms.saturating_sub(now_ms()) / 60_000;
+    match left {
+        0 => "in under a minute".into(),
+        m if m < 120 => format!("in {m} minutes"),
+        m if m < 2880 => format!("in {} hours", m / 60),
+        m => format!("in {} days", m / 1440),
+    }
+}
+
+fn run(cli: Cli) -> Result<()> {
+    if let Cmd::ClearClipboard { seconds } = cli.cmd {
+        return clear_clipboard(seconds);
+    }
+    if let Cmd::Generate(g) = &cli.cmd {
+        let value = generate(g)?;
+        println!("{}", value.as_str());
+        return Ok(());
+    }
+    let mut home = Home::open(cli.vault.clone())?;
+    match cli.cmd {
+        Cmd::Init { kit } => init(&mut home, kit),
+        Cmd::Join { path, recovery } => join(&mut home, path, recovery),
+        Cmd::Unlock { duration } => {
+            let doc = home.read_doc()?;
+            let sk = home.secret_key(doc.vault_id())?.ok_or_else(|| {
+                anyhow!("this device has no secret key for this vault; run `presto join`")
+            })?;
+            let pw = ask::password(&home, "Vault password: ")?;
+            let vault = Vault::unlock(doc, &pw, &sk, &home.device.device_id)?;
+            let minutes = duration.as_deref().map(parse_minutes).transpose()?;
+            let until = home.keep_session(&vault, minutes)?;
+            println!("Unlocked. Locks {}.", when(until));
+            Ok(())
+        }
+        Cmd::Lock => {
+            let doc = home.read_doc()?;
+            home.end_session(doc.vault_id())?;
+            println!("Locked.");
+            Ok(())
+        }
+        Cmd::Status { json } => status(&home, json),
+        Cmd::AutoLock { duration } => {
+            home.device.auto_lock_minutes = parse_minutes(&duration)?;
+            home.save_device()?;
+            println!("Auto-lock set to {duration}. It applies from the next unlock.");
+            Ok(())
+        }
+        Cmd::List { query, kind, json } => list(&home, query, kind, json),
+        Cmd::Show { item, json } => show(&home, &item, json),
+        Cmd::Reveal { item, field } => reveal(&home, &item, field),
+        Cmd::Copy { item, field } => copy(&home, &item, field),
+        Cmd::Totp { item } => {
+            let vault = home.unlocked()?;
+            let id = vault.find(&item)?;
+            let it = vault.get(&id)?;
+            let seed = it
+                .totp
+                .as_deref()
+                .ok_or_else(|| anyhow!("{} has no 2FA key", it.title))?;
+            ask::person(&home, vault.doc(), "Showing a one-time code")?;
+            let t = totp::Totp::parse(seed)?;
+            let secs = now_ms() / 1000;
+            println!("{}  ({}s left)", t.code_at(secs), t.seconds_left(secs));
+            activity::note(&home, &id, &it.title, "totp", None)
+        }
+        Cmd::Add { kind, title, edit } => add(&home, &kind, &title, edit),
+        Cmd::Edit {
+            item,
+            title,
+            remove,
+            edit,
+        } => edit_item(&home, &item, title, remove, edit),
+        Cmd::Rm { items, why } => remove(&home, &items, why),
+        Cmd::Import {
+            file,
+            dry_run,
+            json,
+        } => import(&home, &file, dry_run, json),
+        Cmd::Export {
+            file,
+            format,
+            no_passwords,
+            no_notes,
+            no_totp,
+        } => export(&home, &file, &format, no_passwords, no_notes, no_totp),
+        Cmd::Check { json } => run_check(&home, json),
+        Cmd::Merge { file, json } => merge(&home, &file, json),
+        Cmd::Run { env, why, command } => run_with(&home, &env, why, &command),
+        Cmd::Passwd => passwd(&home),
+        Cmd::RecoveryKey => new_recovery(&home),
+        Cmd::Recover => recover(&home),
+        Cmd::Activity { item, json } => show_activity(&home, item, json),
+        Cmd::Generate(_) | Cmd::ClearClipboard { .. } => unreachable!(),
+    }
+}
+
+fn generate(g: &GenArgs) -> Result<Zeroizing<String>> {
+    Ok(match g.words {
+        Some(words) => generator::passphrase(&PassphraseRules {
+            words,
+            separator: g.separator.clone(),
+            capitalize: true,
+            number: g.number,
+        })?,
+        None => generator::password(&PasswordRules {
+            length: g.length,
+            upper: !g.no_upper,
+            lower: !g.no_lower,
+            digits: !g.no_digits,
+            symbols: !g.no_symbols,
+            ..Default::default()
+        })?,
+    })
+}
+
+fn kit_path(home: &Home, kit: Option<PathBuf>, vault_id: &str) -> PathBuf {
+    kit.unwrap_or_else(|| {
+        let dir = if home.store.is_test() {
+            home.dir.clone()
+        } else {
+            dirs::download_dir().unwrap_or_else(|| home.dir.clone())
+        };
+        dir.join(format!("presto-recovery-kit-{}.txt", &vault_id[..6]))
+    })
+}
+
+fn print_words(words: &RecoveryKey) {
+    for (i, w) in words.words().iter().enumerate() {
+        print!("{:02}. {:<10}", i + 1, w);
+        if i % 3 == 2 {
+            println!();
+        }
+    }
+}
+
+fn init(home: &mut Home, kit: Option<PathBuf>) -> Result<()> {
+    if home.exists() {
+        bail!(
+            "there is already a vault at {}",
+            home.vault_path().display()
+        );
+    }
+    if ask::agent().is_some() && !home.store.is_test() {
+        bail!("making a vault needs the person: ask them to run `presto init` in a terminal");
+    }
+    println!("Set up Presto. Your vault password encrypts everything before it is saved.");
+    let pw = ask::new_password(home)?;
+    let created = Vault::create(&pw, &home.device.device_id, now_ms())?;
+    let vault = created.vault;
+    home.write_new(&vault)?;
+    home.keep_secret_key(vault.vault_id(), &created.secret_key)?;
+    if home.vault_override.is_some() {
+        home.device.vault = Some(std::fs::canonicalize(home.vault_path())?);
+        home.save_device()?;
+    }
+    let kit = kit_path(home, kit, vault.vault_id());
+    home::write_private(
+        &kit,
+        created
+            .recovery
+            .file(Some(&created.secret_key), vault.vault_id())
+            .as_bytes(),
+    )?;
+    let until = home.keep_session(&vault, None)?;
+    println!();
+    println!(
+        "Your recovery key. If you lose it, nobody can reset your password or recover the vault."
+    );
+    println!();
+    print_words(&created.recovery);
+    println!();
+    println!(
+        "Secret key (needed with your password on a new device): {}",
+        created.secret_key.display().as_str()
+    );
+    println!();
+    println!("Saved both to {} (only you can read it).", kit.display());
+    println!("Print it or move it somewhere outside this device, then delete it here.");
+    println!();
+    println!(
+        "Your vault is ready at {}. Unlocked; locks {}.",
+        home.vault_path().display(),
+        when(until)
+    );
+    Ok(())
+}
+
+fn join(home: &mut Home, path: PathBuf, recovery: bool) -> Result<()> {
+    let path =
+        std::fs::canonicalize(&path).with_context(|| format!("no vault at {}", path.display()))?;
+    home.vault_override = Some(path.clone());
+    let doc = home.read_doc()?;
+    let vault = if recovery {
+        let words = ask::secret_line(home, "Recovery key (12 words): ")?;
+        let rk = RecoveryKey::parse(&words)?;
+        Vault::recover(doc, &rk, &home.device.device_id)?
+    } else {
+        let sk = match home.secret_key(doc.vault_id())? {
+            Some(sk) => sk,
+            None => SecretKey::parse(&ask::secret_line(home, "Secret key (P1-...): ")?)?,
+        };
+        let pw = ask::password(home, "Vault password: ")?;
+        let v = Vault::unlock(doc, &pw, &sk, &home.device.device_id)?;
+        home.keep_secret_key(v.vault_id(), &sk)?;
+        v
+    };
+    home.device.vault = Some(path);
+    home.save_device()?;
+    let until = home.keep_session(&vault, None)?;
+    if recovery && home.secret_key(vault.vault_id())?.is_none() {
+        println!(
+            "Opened with the recovery key. Run `presto recover` to set a password for this device."
+        );
+    }
+    println!(
+        "This device now uses {}. Unlocked; locks {}.",
+        home.vault_path().display(),
+        when(until)
+    );
+    Ok(())
+}
+
+fn status(home: &Home, as_json: bool) -> Result<()> {
+    let path = home.vault_path();
+    let doc = if path.exists() {
+        Some(home.read_doc()?)
+    } else {
+        None
+    };
+    let session = match &doc {
+        Some(d) => home.session(d)?,
+        None => None,
+    };
+    let v = json!({
+        "vault": path,
+        "exists": doc.is_some(),
+        "vaultId": doc.as_ref().map(|d| d.vault_id().to_owned()),
+        "items": doc.as_ref().map(|d| d.live_ids().count()),
+        "locked": session.is_none(),
+        "locksAt": session.as_ref().map(|s| s.1),
+        "secretKeyOnDevice": match &doc { Some(d) => home.secret_key(d.vault_id())?.is_some(), None => false },
+        "device": home.device.device_id,
+        "autoLockMinutes": home.device.auto_lock_minutes,
+        "agent": ask::agent(),
+    });
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&v)?);
+        return Ok(());
+    }
+    match doc {
+        None => println!("No vault yet at {}. Run `presto init`.", path.display()),
+        Some(d) => {
+            println!("Vault {}", path.display());
+            println!("Items {}", d.live_ids().count());
+            match session {
+                Some((_, until)) => println!("Unlocked, locks {}", when(until)),
+                None => println!("Locked"),
+            }
+        }
+    }
+    Ok(())
+}
+
+fn hidden_from_agents(item: &Item) -> bool {
+    ask::agent().is_some() && item.access_for(Access::Unlocked) == Access::Never
+}
+
+fn overview(id: &str, item: &Item) -> Value {
+    let show_values = !item.kind.sensitive();
+    let fields: Vec<Value> = item
+        .fields
+        .iter()
+        .map(|(k, v)| {
+            let secret = item.is_secret(k);
+            let mut f = json!({ "label": k, "secret": secret });
+            if !secret && show_values && !v.is_empty() {
+                f["value"] = json!(v);
+            }
+            f
+        })
+        .collect();
+    json!({
+        "id": id,
+        "type": item.kind.name(),
+        "title": item.title,
+        "sites": item.sites(),
+        "fields": fields,
+        "totp": item.totp.is_some(),
+        "notes": !item.notes.is_empty(),
+        "favorite": item.favorite,
+        "folder": item.folder,
+        "tags": item.tags,
+        "access": match item.access_for(Access::Unlocked) { Access::Always => "always", Access::Unlocked => "unlocked", Access::Never => "never" },
+        "createdAt": item.created_at,
+        "updatedAt": item.updated_at,
+    })
+}
+
+fn matches(item: &Item, q: &str) -> bool {
+    let q = q.to_lowercase();
+    item.title.to_lowercase().contains(&q)
+        || item.sites().iter().any(|s| s.to_lowercase().contains(&q))
+        || item.tags.iter().any(|t| t.to_lowercase().contains(&q))
+        || item
+            .folder
+            .as_deref()
+            .is_some_and(|f| f.to_lowercase().contains(&q))
+}
+
+fn list(home: &Home, query: Option<String>, kind: Option<String>, as_json: bool) -> Result<()> {
+    let vault = home.unlocked()?;
+    let kind = kind
+        .map(|k| ItemType::parse(&k).ok_or_else(|| anyhow!("unknown type {k}")))
+        .transpose()?;
+    let mut rows = Vec::new();
+    let mut unreadable = 0;
+    for (id, item) in vault.items() {
+        let Ok(item) = item else {
+            unreadable += 1;
+            continue;
+        };
+        if hidden_from_agents(&item)
+            || kind.is_some_and(|k| item.kind != k)
+            || query.as_deref().is_some_and(|q| !matches(&item, q))
+        {
+            continue;
+        }
+        rows.push((id, item));
+    }
+    rows.sort_by_key(|a| a.1.title.to_lowercase());
+    if as_json {
+        let items: Vec<Value> = rows.iter().map(|(id, i)| overview(id, i)).collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "items": items, "unreadable": unreadable }))?
+        );
+        return Ok(());
+    }
+    if rows.is_empty() {
+        println!(
+            "{}",
+            if query.is_some() || kind.is_some() {
+                "No items found."
+            } else {
+                "Your vault is empty. Import passwords with `presto import <file.csv>`."
+            }
+        );
+    }
+    for (id, i) in &rows {
+        let site = i.sites().first().map(|s| s.to_string()).unwrap_or_default();
+        println!(
+            "{:<24} {:<16} {:<32} {}",
+            &id[..id.len().min(22)],
+            i.kind.name(),
+            i.title,
+            site
+        );
+    }
+    if unreadable > 0 {
+        eprintln!("{unreadable} items could not be opened.");
+    }
+    Ok(())
+}
+
+fn find_for(home: &Home, vault: &Vault, query: &str) -> Result<(String, Item)> {
+    let _ = home;
+    let id = vault.find(query)?;
+    let item = vault.get(&id)?;
+    if hidden_from_agents(&item) {
+        bail!(
+            "agents may not use \"{}\" (its agent access is Never)",
+            item.title
+        );
+    }
+    Ok((id, item))
+}
+
+fn show(home: &Home, query: &str, as_json: bool) -> Result<()> {
+    let vault = home.unlocked()?;
+    let (id, item) = find_for(home, &vault, query)?;
+    let v = overview(&id, &item);
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&v)?);
+        return Ok(());
+    }
+    println!("{}  ({})", item.title, item.kind.name());
+    println!("id      {id}");
+    for s in item.sites() {
+        println!("site    {s}");
+    }
+    for f in v["fields"].as_array().into_iter().flatten() {
+        let label = f["label"].as_str().unwrap_or_default();
+        let value = f["value"].as_str().unwrap_or("••••••••");
+        println!("{label:<24} {value}");
+    }
+    if item.totp.is_some() {
+        println!("{:<24} ••••••", "one-time code");
+    }
+    if !item.notes.is_empty() {
+        println!("notes   (hidden; `presto reveal {id} notes`)");
+    }
+    Ok(())
+}
+
+fn pick_value(item: &Item, field: Option<&str>) -> Result<(String, Zeroizing<String>)> {
+    match field {
+        Some(f) if f.eq_ignore_ascii_case("notes") => {
+            Ok(("notes".into(), Zeroizing::new(item.notes.clone())))
+        }
+        Some(f) => {
+            let label = item
+                .label(f)
+                .ok_or_else(|| anyhow!("{} has no field {f}", item.title))?
+                .to_owned();
+            let v = Zeroizing::new(item.fields[&label].clone());
+            Ok((label, v))
+        }
+        None => {
+            let label = item
+                .password_field()
+                .ok_or_else(|| anyhow!("{} has no secret field; name one", item.title))?
+                .to_owned();
+            let v = Zeroizing::new(item.fields[&label].clone());
+            Ok((label, v))
+        }
+    }
+}
+
+fn reveal(home: &Home, query: &str, field: Option<String>) -> Result<()> {
+    let vault = home.unlocked()?;
+    let (id, item) = find_for(home, &vault, query)?;
+    ask::person(home, vault.doc(), "Showing secret values")?;
+    match field {
+        Some(f) => {
+            let (_, v) = pick_value(&item, Some(&f))?;
+            println!("{}", v.as_str());
+        }
+        None => {
+            for (k, v) in &item.fields {
+                println!("{k:<24} {v}");
+            }
+            if !item.notes.is_empty() {
+                println!("notes\n{}", item.notes);
+            }
+        }
+    }
+    activity::note(home, &id, &item.title, "reveal", None)
+}
+
+fn copy(home: &Home, query: &str, field: Option<String>) -> Result<()> {
+    let vault = home.unlocked()?;
+    let (id, item) = find_for(home, &vault, query)?;
+    let (label, value) = pick_value(&item, field.as_deref())?;
+    ask::person(home, vault.doc(), "Copying a secret")?;
+    set_clipboard(&value)?;
+    let exe = std::env::current_exe()?;
+    let mut child = std::process::Command::new(exe)
+        .args(["__clear-clipboard", "30"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()?;
+    child
+        .stdin
+        .take()
+        .context("clipboard helper")?
+        .write_all(value.as_bytes())?;
+    println!(
+        "Copied {label} of {}. It is cleared from the clipboard in 30 seconds.",
+        item.title
+    );
+    activity::note(home, &id, &item.title, "copy", None)
+}
+
+fn set_clipboard(value: &str) -> Result<()> {
+    let mut child = std::process::Command::new("pbcopy")
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .context("pbcopy")?;
+    child
+        .stdin
+        .take()
+        .context("pbcopy")?
+        .write_all(value.as_bytes())?;
+    child.wait()?;
+    Ok(())
+}
+
+fn clear_clipboard(seconds: u64) -> Result<()> {
+    let mut value = Zeroizing::new(String::new());
+    std::io::stdin().read_to_string(&mut value)?;
+    std::thread::sleep(std::time::Duration::from_secs(seconds));
+    let now = std::process::Command::new("pbpaste").output()?;
+    let now = Zeroizing::new(now.stdout);
+    if presto_core::crypto::ct_eq(&now, value.as_bytes()) {
+        set_clipboard("")?;
+    }
+    Ok(())
+}
+
+fn split_set(s: &str) -> Result<(String, String)> {
+    let (k, v) = s
+        .split_once('=')
+        .ok_or_else(|| anyhow!("--set takes LABEL=VALUE, got {s}"))?;
+    if k.trim().is_empty() {
+        bail!("--set needs a label");
+    }
+    Ok((k.trim().to_owned(), v.to_owned()))
+}
+
+fn apply(home: &Home, item: &mut Item, e: &EditArgs, now: u64) -> Result<Vec<String>> {
+    let mut changed = Vec::new();
+    for u in &e.urls {
+        if item.url.is_empty() {
+            item.url = u.clone();
+        } else if !item.sites().contains(&u.as_str()) {
+            item.urls.push(u.clone());
+        }
+        changed.push("website".to_owned());
+    }
+    for s in &e.set {
+        let (k, v) = split_set(s)?;
+        if item.is_secret(&k) || e.secret.iter().any(|x| x.eq_ignore_ascii_case(&k)) {
+            eprintln!(
+                "warning: {k} is secret; prefer --ask {k} or --stdin {k} so it stays out of shell history"
+            );
+        }
+        if presto_core::item::is_password_name(&k) {
+            item.set_password(v, now);
+        } else {
+            item.set(&k, v);
+        }
+        changed.push(k);
+    }
+    for k in &e.ask {
+        let v = ask::secret_line(home, &format!("{k}: "))?;
+        if presto_core::item::is_password_name(k) {
+            item.set_password(v.as_str(), now);
+        } else {
+            item.set(k, v.as_str());
+        }
+        changed.push(k.clone());
+    }
+    if let Some(k) = &e.stdin {
+        let mut v = Zeroizing::new(String::new());
+        std::io::stdin().read_to_string(&mut v)?;
+        let v = v.trim_end_matches(['\n', '\r']);
+        if presto_core::item::is_password_name(k) {
+            item.set_password(v, now);
+        } else {
+            item.set(k, v);
+        }
+        changed.push(k.clone());
+    }
+    if let Some(label) = &e.generate {
+        let value = match e.words {
+            Some(words) => generator::passphrase(&PassphraseRules {
+                words,
+                ..Default::default()
+            })?,
+            None => generator::password(&PasswordRules::default())?,
+        };
+        if label.is_empty() || presto_core::item::is_password_name(label) {
+            item.set_password(value.as_str(), now);
+        } else {
+            item.set(label, value.as_str());
+            if !item.is_secret(label) {
+                item.secret.push(label.clone());
+            }
+        }
+        changed.push(format!(
+            "{} (generated)",
+            if label.is_empty() { "password" } else { label }
+        ));
+    }
+    for k in &e.secret {
+        let label = item
+            .label(k)
+            .map(str::to_owned)
+            .unwrap_or_else(|| k.clone());
+        if !item.secret.iter().any(|s| s.eq_ignore_ascii_case(&label)) {
+            item.secret.push(label);
+        }
+    }
+    if e.totp_ask {
+        let t = ask::secret_line(home, "2FA key or otpauth:// link: ")?;
+        totp::Totp::parse(&t)?;
+        item.totp = Some(t.to_string());
+        changed.push("one-time code".into());
+    }
+    if let Some(n) = &e.notes {
+        item.notes = n.clone();
+        changed.push("notes".into());
+    }
+    for t in &e.tags {
+        if !item.tags.contains(t) {
+            item.tags.push(t.clone());
+        }
+    }
+    if let Some(f) = &e.folder {
+        item.folder = if f.is_empty() { None } else { Some(f.clone()) };
+    }
+    if let Some(f) = e.favorite {
+        item.favorite = f;
+    }
+    if let Some(a) = &e.access {
+        item.access =
+            Some(Access::parse(a).ok_or_else(|| anyhow!("access is always, unlocked or never"))?);
+        changed.push("agent access".into());
+    }
+    Ok(changed)
+}
+
+fn add(home: &Home, kind: &str, title: &str, e: EditArgs) -> Result<()> {
+    let kind = ItemType::parse(kind).ok_or_else(|| anyhow!("unknown type {kind}"))?;
+    let mut vault = home.unlocked()?;
+    let now = now_ms();
+    let mut item = Item::new(kind, title);
+    if ask::agent().is_some()
+        && e.access
+            .as_deref()
+            .is_some_and(|a| Access::parse(a) == Some(Access::Always))
+    {
+        bail!("only a person can set agent access to always");
+    }
+    apply(home, &mut item, &e, now)?;
+    let id = vault.add(item, now)?;
+    home.save(&mut vault)?;
+    let item = vault.get(&id)?;
+    activity::note(home, &id, &item.title, "save", e.why.as_deref())?;
+    println!(
+        "{}",
+        serde_json::to_string(&json!({ "saved": id, "title": item.title }))?
+    );
+    Ok(())
+}
+
+fn edit_item(
+    home: &Home,
+    query: &str,
+    title: Option<String>,
+    remove: Vec<String>,
+    e: EditArgs,
+) -> Result<()> {
+    let mut vault = home.unlocked()?;
+    let (id, mut item) = find_for(home, &vault, query)?;
+    let now = now_ms();
+    if ask::agent().is_some() && e.access.is_some() {
+        bail!("only a person can change an item's agent access");
+    }
+    let mut changed = apply(home, &mut item, &e, now)?;
+    if let Some(t) = title {
+        item.title = t;
+        changed.push("title".into());
+    }
+    for r in &remove {
+        if !item.remove(r) {
+            bail!("{} has no field {r}", item.title);
+        }
+        changed.push(format!("{r} (removed)"));
+    }
+    if !remove.is_empty() {
+        ask::approve(
+            home,
+            &format!("Remove {} from \"{}\".", remove.join(", "), item.title),
+        )?;
+    }
+    let title = item.title.clone();
+    vault.update(&id, item, now)?;
+    home.save(&mut vault)?;
+    activity::note(home, &id, &title, "save", e.why.as_deref())?;
+    println!(
+        "{}",
+        serde_json::to_string(&json!({ "saved": id, "title": title, "changed": changed }))?
+    );
+    Ok(())
+}
+
+fn remove(home: &Home, queries: &[String], why: Option<String>) -> Result<()> {
+    if queries.is_empty() {
+        bail!("name the items to delete");
+    }
+    let mut vault = home.unlocked()?;
+    let mut doomed = Vec::new();
+    for q in queries {
+        let (id, item) = find_for(home, &vault, q)?;
+        if !doomed.iter().any(|(i, _): &(String, String)| *i == id) {
+            doomed.push((id, item.title.clone()));
+        }
+    }
+    let names: Vec<String> = doomed.iter().map(|(_, t)| format!("• {t}")).collect();
+    let reason = why
+        .as_deref()
+        .map(|w| format!("\nWhy: {w}"))
+        .unwrap_or_default();
+    ask::approve(
+        home,
+        &format!(
+            "Delete {} item(s):\n{}{reason}",
+            doomed.len(),
+            names.join("\n")
+        ),
+    )?;
+    let now = now_ms();
+    for (id, _) in &doomed {
+        vault.delete(id, now)?;
+    }
+    home.save(&mut vault)?;
+    for (id, title) in &doomed {
+        activity::note(home, id, title, "delete", why.as_deref())?;
+    }
+    println!(
+        "{}",
+        serde_json::to_string(
+            &json!({ "deleted": doomed.iter().map(|(i, t)| json!({"id": i, "title": t})).collect::<Vec<_>>() })
+        )?
+    );
+    Ok(())
+}
+
+fn import(home: &Home, file: &std::path::Path, dry_run: bool, as_json: bool) -> Result<()> {
+    let text = Zeroizing::new(
+        std::fs::read_to_string(file).with_context(|| format!("reading {}", file.display()))?,
+    );
+    let mut vault = home.unlocked()?;
+    let now = now_ms();
+    let parsed = if text.trim_start().starts_with('{') {
+        io::import_json(&text)?
+    } else {
+        io::import_csv(&text, now)?
+    };
+    let existing: Vec<Item> = vault
+        .items()
+        .into_iter()
+        .filter_map(|(_, i)| i.ok())
+        .collect();
+    let plan = io::without_duplicates(&existing, parsed);
+    let summary = json!({
+        "source": plan.source,
+        "new": plan.items.len(),
+        "skipped": plan.skipped,
+        "titles": plan.items.iter().map(|i| i.title.clone()).collect::<Vec<_>>(),
+    });
+    if dry_run || plan.items.is_empty() {
+        if as_json {
+            println!("{}", serde_json::to_string_pretty(&summary)?);
+        } else {
+            println!(
+                "{} new item(s) from {}, {} skipped.",
+                plan.items.len(),
+                plan.source,
+                plan.skipped.len()
+            );
+            for s in &plan.skipped {
+                println!("  skipped row {} {}: {}", s.row, s.title, s.reason);
+            }
+        }
+        return Ok(());
+    }
+    ask::approve(
+        home,
+        &format!(
+            "Import {} item(s) from {} ({}). {} skipped; nothing already saved is changed.",
+            plan.items.len(),
+            plan.source,
+            file.display(),
+            plan.skipped.len()
+        ),
+    )?;
+    let count = plan.items.len();
+    for item in plan.items {
+        vault.add(item, now)?;
+    }
+    home.save(&mut vault)?;
+    activity::note(
+        home,
+        "-",
+        &format!("{count} items from {}", plan.source),
+        "import",
+        None,
+    )?;
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&summary)?);
+    } else {
+        println!("Imported {count} item(s) from {}.", plan.source);
+        for s in &plan.skipped {
+            println!("  skipped row {} {}: {}", s.row, s.title, s.reason);
+        }
+        println!(
+            "Delete {} once you no longer need it; it is not encrypted.",
+            file.display()
+        );
+    }
+    Ok(())
+}
+
+fn export(
+    home: &Home,
+    file: &std::path::Path,
+    format: &str,
+    no_passwords: bool,
+    no_notes: bool,
+    no_totp: bool,
+) -> Result<()> {
+    let vault = home.unlocked()?;
+    ask::person(home, vault.doc(), "Exporting the vault")?;
+    let items: Vec<Item> = vault
+        .items()
+        .into_iter()
+        .filter_map(|(_, i)| i.ok())
+        .collect();
+    let opts = io::ExportOptions {
+        passwords: !no_passwords,
+        notes: !no_notes,
+        totp: !no_totp,
+    };
+    let text = match format {
+        "csv" => io::export_csv(&items, opts),
+        "json" => io::export_json(&items, opts),
+        other => bail!("format is csv or json, not {other}"),
+    };
+    home::write_private(file, text.as_bytes())?;
+    activity::note(
+        home,
+        "-",
+        &format!("{} items to {}", items.len(), file.display()),
+        "export",
+        None,
+    )?;
+    println!(
+        "Exported {} item(s) to {}. The file is not encrypted: keep it safe and delete it when done.",
+        items.len(),
+        file.display()
+    );
+    Ok(())
+}
+
+fn run_check(home: &Home, as_json: bool) -> Result<()> {
+    let vault = home.unlocked()?;
+    let items: Vec<(String, Item)> = vault
+        .items()
+        .into_iter()
+        .filter_map(|(id, i)| i.ok().map(|i| (id, i)))
+        .filter(|(_, i)| !hidden_from_agents(i))
+        .collect();
+    let findings = check::check(&items, now_ms());
+    let title = |id: &str| {
+        items
+            .iter()
+            .find(|(i, _)| i == id)
+            .map(|(_, it)| it.title.clone())
+            .unwrap_or_default()
+    };
+    if as_json {
+        let out: Vec<Value> = findings
+            .iter()
+            .map(|f| json!({ "problem": f.problem, "detail": f.detail, "items": f.items.iter().map(|i| json!({"id": i, "title": title(i)})).collect::<Vec<_>>() }))
+            .collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "findings": out, "checked": items.len() }))?
+        );
+        return Ok(());
+    }
+    if findings.is_empty() {
+        println!("Checked {} items. Nothing to fix.", items.len());
+    }
+    for f in &findings {
+        let names: Vec<String> = f.items.iter().map(|i| title(i)).collect();
+        println!(
+            "{:<10} {:<40} {}",
+            serde_json::to_value(&f.problem)?
+                .as_str()
+                .unwrap_or_default(),
+            names.join(", "),
+            f.detail
+        );
+    }
+    Ok(())
+}
+
+fn merge(home: &Home, file: &std::path::Path, as_json: bool) -> Result<()> {
+    let other = presto_core::Doc::from_json(&std::fs::read_to_string(file)?)?;
+    let mut vault = home.unlocked()?;
+    let report = vault.merge(&other)?;
+    home.save(&mut vault)?;
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        println!(
+            "{} added, {} updated, {} deleted{}.",
+            report.added,
+            report.updated,
+            report.deleted,
+            if report.keyring { ", keys updated" } else { "" }
+        );
+        if !report.rejected.is_empty() {
+            println!(
+                "{} entries were refused: they were not made with this vault's key.",
+                report.rejected.len()
+            );
+        }
+    }
+    Ok(())
+}
+
+fn run_with(home: &Home, env: &[String], why: Option<String>, command: &[String]) -> Result<()> {
+    let vault = home.unlocked()?;
+    let mut vars: Vec<(String, Zeroizing<String>, String, String)> = Vec::new();
+    for spec in env {
+        let (name, target) = spec
+            .split_once('=')
+            .ok_or_else(|| anyhow!("--env takes NAME=ITEM[/FIELD]"))?;
+        let (q, field) = match target.rsplit_once('/') {
+            Some((q, f)) if vault.find(q).is_ok() => (q, Some(f)),
+            _ => (target, None),
+        };
+        let (id, item) = find_for(home, &vault, q)?;
+        let (label, value) = pick_value(&item, field)?;
+        vars.push((
+            name.to_owned(),
+            value,
+            id,
+            format!("{} / {label}", item.title),
+        ));
+    }
+    let used: Vec<String> = vars
+        .iter()
+        .map(|(n, _, _, what)| format!("• {n} ← {what}"))
+        .collect();
+    let reason = why
+        .as_deref()
+        .map(|w| format!("\nWhy: {w}"))
+        .unwrap_or_default();
+    ask::approve(
+        home,
+        &format!(
+            "Run `{}` with:\n{}{reason}",
+            command.join(" "),
+            used.join("\n")
+        ),
+    )?;
+    let mut cmd = std::process::Command::new(&command[0]);
+    cmd.args(&command[1..]);
+    for (name, value, _, _) in &vars {
+        cmd.env(name, value.as_str());
+    }
+    for (_, _, id, what) in &vars {
+        activity::note(home, id, what, "run", why.as_deref())?;
+    }
+    let status = cmd
+        .status()
+        .with_context(|| format!("running {}", command[0]))?;
+    std::process::exit(status.code().unwrap_or(1));
+}
+
+fn passwd(home: &Home) -> Result<()> {
+    let doc = home.read_doc()?;
+    let sk = home
+        .secret_key(doc.vault_id())?
+        .ok_or_else(|| anyhow!("this device has no secret key; use `presto recover`"))?;
+    let current = ask::password(home, "Current vault password: ")?;
+    let mut vault = Vault::unlock(doc, &current, &sk, &home.device.device_id)?;
+    let new = if home.store.is_test() {
+        Zeroizing::new(
+            std::env::var("PRESTO_TEST_NEW_PASSWORD").context("PRESTO_TEST_NEW_PASSWORD")?,
+        )
+    } else {
+        ask::new_password(home)?
+    };
+    vault.change_password(&new, &sk, now_ms())?;
+    home.save(&mut vault)?;
+    println!(
+        "Vault password changed. Other devices use the new password the next time they unlock."
+    );
+    Ok(())
+}
+
+fn new_recovery(home: &Home) -> Result<()> {
+    let doc = home.read_doc()?;
+    let sk = home
+        .secret_key(doc.vault_id())?
+        .ok_or_else(|| anyhow!("this device has no secret key"))?;
+    let pw = ask::password(
+        home,
+        "Enter your vault password to change the recovery key: ",
+    )?;
+    let mut vault = Vault::unlock(doc, &pw, &sk, &home.device.device_id)?;
+    let fresh = vault.new_recovery(now_ms())?;
+    println!("Your new recovery key. The previous key stops working once you confirm.");
+    println!();
+    print_words(&fresh);
+    println!();
+    let words = fresh.words();
+    let picks = [1usize, 6, 11].map(|i| i.min(words.len() - 1));
+    for i in picks {
+        let typed = ask::line(home, &format!("Word {:02}: ", i + 1))?;
+        if !home.store.is_test() && typed.trim().to_lowercase() != words[i] {
+            bail!("those words don't match your new recovery key; nothing changed");
+        }
+    }
+    home.save(&mut vault)?;
+    let kit = kit_path(home, None, vault.vault_id());
+    home::write_private(&kit, fresh.file(Some(&sk), vault.vault_id()).as_bytes())?;
+    println!(
+        "Recovery key updated. Your previous key no longer works. Saved to {}.",
+        kit.display()
+    );
+    Ok(())
+}
+
+fn recover(home: &Home) -> Result<()> {
+    let doc = home.read_doc()?;
+    let words = ask::secret_line(home, "Recovery key (12 words, or paste the kit): ")?;
+    let rk = RecoveryKey::parse(&words)?;
+    let mut vault = Vault::recover(doc, &rk, &home.device.device_id)?;
+    let (sk, fresh) = match home.secret_key(vault.vault_id())? {
+        Some(sk) => (sk, false),
+        None => (SecretKey::generate(), true),
+    };
+    let pw = if home.store.is_test() {
+        Zeroizing::new(
+            std::env::var("PRESTO_TEST_NEW_PASSWORD").context("PRESTO_TEST_NEW_PASSWORD")?,
+        )
+    } else {
+        ask::new_password(home)?
+    };
+    vault.change_password(&pw, &sk, now_ms())?;
+    home.save(&mut vault)?;
+    home.keep_secret_key(vault.vault_id(), &sk)?;
+    let until = home.keep_session(&vault, None)?;
+    if fresh {
+        println!("New secret key: {}", sk.display().as_str());
+        println!("Your other devices need this secret key with the new password.");
+    }
+    println!("Vault password updated. Unlocked; locks {}.", when(until));
+    Ok(())
+}
+
+fn show_activity(home: &Home, item: Option<String>, as_json: bool) -> Result<()> {
+    let mut all = activity::read(home)?;
+    if let Some(q) = &item {
+        let vault = home.unlocked()?;
+        let id = vault.find(q)?;
+        all.retain(|e| e.item == id);
+    }
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&all)?);
+        return Ok(());
+    }
+    for e in all.iter().rev().take(50) {
+        println!(
+            "{:<14} {:<8} {:<28} {:<14} {}",
+            e.at,
+            e.action,
+            e.title,
+            e.by,
+            e.why.clone().unwrap_or_default()
+        );
+    }
+    Ok(())
+}

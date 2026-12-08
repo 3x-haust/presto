@@ -1,0 +1,302 @@
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+use serde_json::Value;
+
+struct Dev {
+    home: PathBuf,
+}
+
+impl Dev {
+    fn new(name: &str) -> Dev {
+        let home = std::env::temp_dir().join(format!("presto-test-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).unwrap();
+        Dev { home }
+    }
+
+    fn cmd(&self, args: &[&str]) -> Command {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_presto"));
+        c.args(args)
+            .env("PRESTO_HOME", &self.home)
+            .env("PRESTO_INSECURE_TEST_STORE", "1")
+            .env("PRESTO_TEST_PASSWORD", "correct horse battery")
+            .env("PRESTO_TEST_APPROVE", "yes")
+            .env_remove("CLAUDECODE")
+            .env_remove("PRESTO_AGENT")
+            .env_remove("PRESTO_VAULT")
+            .stdin(Stdio::null());
+        c
+    }
+
+    fn ok(&self, args: &[&str]) -> String {
+        out_ok(self.cmd(args).output().unwrap(), args)
+    }
+
+    fn json(&self, args: &[&str]) -> Value {
+        serde_json::from_str(&self.ok(args)).unwrap()
+    }
+
+    fn agent(&self, args: &[&str]) -> Output {
+        self.cmd(args)
+            .env("PRESTO_AGENT", "Claude")
+            .output()
+            .unwrap()
+    }
+
+    fn vault(&self) -> PathBuf {
+        self.home.join("vault.presto")
+    }
+}
+
+impl Drop for Dev {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.home);
+    }
+}
+
+fn out_ok(o: Output, args: &[&str]) -> String {
+    assert!(
+        o.status.success(),
+        "presto {args:?} failed: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    String::from_utf8(o.stdout).unwrap()
+}
+
+fn err(o: &Output) -> String {
+    assert!(
+        !o.status.success(),
+        "expected failure, got {}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+    String::from_utf8_lossy(&o.stderr).into_owned()
+}
+
+fn read(p: &Path) -> String {
+    std::fs::read_to_string(p).unwrap()
+}
+
+#[test]
+fn a_person_and_an_agent_share_a_vault() {
+    let d = Dev::new("flow");
+    let out = d.ok(&["init"]);
+    assert!(out.contains("Your recovery key"));
+    assert!(out.contains("P1-"));
+    let file = read(&d.vault());
+    assert!(!file.contains("Coupang"));
+
+    let saved = d.json(&[
+        "add",
+        "login",
+        "Coupang",
+        "--url",
+        "https://wing.coupang.com",
+        "--set",
+        "username=seller",
+        "--generate",
+    ]);
+    let id = saved["saved"].as_str().unwrap().to_owned();
+    let mut c = d.cmd(&[
+        "add",
+        "national_id",
+        "주민등록증",
+        "--stdin",
+        "resident registration number",
+    ]);
+    c.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = c.spawn().unwrap();
+    std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"900101-1234567\n").unwrap();
+    out_ok(child.wait_with_output().unwrap(), &["add national_id"]);
+
+    let file = read(&d.vault());
+    assert!(!file.contains("Coupang") && !file.contains("900101") && !file.contains("seller"));
+
+    let list = d.agent(&["list", "--json"]);
+    let list: Value = serde_json::from_slice(&list.stdout).unwrap();
+    let items = list["items"].as_array().unwrap();
+    assert_eq!(
+        items.len(),
+        1,
+        "agents do not see items whose access is never"
+    );
+    assert_eq!(items[0]["title"], "Coupang");
+    let text = serde_json::to_string(&items[0]).unwrap();
+    assert!(text.contains("seller"));
+    let pw_field = items[0]["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["label"] == "password")
+        .unwrap();
+    assert!(pw_field.get("value").is_none());
+
+    assert!(err(&d.agent(&["reveal", "Coupang"])).contains("agents never get secret values"));
+    assert!(err(&d.agent(&["show", "주민등록증"])).contains("Never"));
+    assert!(err(&d.agent(&["edit", "Coupang", "--access", "always"])).contains("only a person"));
+
+    let revealed = d.ok(&["reveal", "Coupang", "password"]);
+    assert_eq!(revealed.trim().chars().count(), 20);
+    let human = d.json(&["list", "--json"]);
+    assert_eq!(human["items"].as_array().unwrap().len(), 2);
+
+    d.ok(&["edit", "Coupang", "--generate", "--why", "rotate"]);
+    let again = d.ok(&["reveal", "Coupang", "password"]);
+    assert_ne!(again, revealed);
+
+    let acts = d.json(&["activity", "Coupang", "--json"]);
+    assert!(
+        acts.as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["why"] == "rotate")
+    );
+
+    d.ok(&["lock"]);
+    assert!(err(&d.agent(&["list"])).contains("locked"));
+    d.ok(&["unlock", "--for", "15m"]);
+
+    let csv = d.home.join("chrome.csv");
+    std::fs::write(&csv, "name,url,username,password,note\nCoupang,https://www.coupang.com,seller,x,\nNaver,https://naver.com,me,Abc12345!,\n").unwrap();
+    let plan = d.json(&["import", csv.to_str().unwrap(), "--dry-run", "--json"]);
+    assert_eq!(plan["new"], 1);
+    assert_eq!(plan["skipped"][0]["reason"], "already in the vault");
+    let refused = d
+        .cmd(&["import", csv.to_str().unwrap()])
+        .env("PRESTO_TEST_APPROVE", "no")
+        .output()
+        .unwrap();
+    assert!(err(&refused).contains("not approved"));
+    d.ok(&["import", csv.to_str().unwrap()]);
+    assert_eq!(
+        d.json(&["list", "--json"])["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+
+    let findings = d.json(&["check", "--json"]);
+    assert!(
+        findings["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["problem"] == "weak")
+    );
+
+    let env_out = d.ok(&[
+        "run",
+        "--env",
+        "PW=Coupang",
+        "--",
+        "sh",
+        "-c",
+        "test ${#PW} -eq 20 && echo ok",
+    ]);
+    assert_eq!(env_out.trim(), "ok");
+
+    d.ok(&["rm", "Naver", "--why", "duplicate"]);
+    assert_eq!(
+        d.json(&["list", "--json"])["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        d.ok(&["show", &id]).lines().next().unwrap().trim(),
+        "Coupang  (login)"
+    );
+}
+
+#[test]
+fn two_devices_sync_through_a_shared_file_and_recover() {
+    let a = Dev::new("a");
+    let kit = a.home.join("kit.txt");
+    a.ok(&["init", "--kit", kit.to_str().unwrap()]);
+    a.ok(&[
+        "add",
+        "login",
+        "GitHub",
+        "--url",
+        "github.com",
+        "--set",
+        "username=me",
+        "--generate",
+    ]);
+    let kit_text = read(&kit);
+    let sk = kit_text
+        .lines()
+        .find_map(|l| l.strip_prefix("Secret key: "))
+        .unwrap()
+        .to_owned();
+    let words = kit_text.lines().last().unwrap().to_owned();
+
+    let shared = a.home.join("shared.presto");
+    std::fs::copy(a.vault(), &shared).unwrap();
+
+    let b = Dev::new("b");
+    b.cmd(&["join", shared.to_str().unwrap()])
+        .env("PRESTO_TEST_LINE", &sk)
+        .output()
+        .map(|o| out_ok(o, &["join"]))
+        .unwrap();
+    b.ok(&["add", "note", "from b", "--notes", "hello"]);
+    assert_eq!(
+        b.json(&["list", "--json"])["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let report: Value = a.json(&["merge", shared.to_str().unwrap(), "--json"]);
+    assert_eq!(report["added"], 1);
+    assert_eq!(
+        a.json(&["list", "--json"])["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let wrong = b
+        .cmd(&["unlock"])
+        .env("PRESTO_TEST_PASSWORD", "not the password")
+        .output()
+        .unwrap();
+    assert!(err(&wrong).contains("wrong password"));
+
+    b.cmd(&["recover"])
+        .env("PRESTO_TEST_LINE", &words)
+        .env("PRESTO_TEST_NEW_PASSWORD", "brand new password")
+        .output()
+        .map(|o| out_ok(o, &["recover"]))
+        .unwrap();
+    b.ok(&["lock"]);
+    b.cmd(&["unlock"])
+        .env("PRESTO_TEST_PASSWORD", "brand new password")
+        .output()
+        .map(|o| out_ok(o, &["unlock new"]))
+        .unwrap();
+
+    let c = Dev::new("c");
+    let bad = c
+        .cmd(&["join", shared.to_str().unwrap()])
+        .env("PRESTO_TEST_LINE", "P1-AAAA")
+        .output()
+        .unwrap();
+    assert!(err(&bad).contains("secret key is invalid"));
+}
+
+#[test]
+fn generate_prints_and_follows_rules() {
+    let d = Dev::new("gen");
+    let p = d.ok(&["generate", "--length", "32"]);
+    assert_eq!(p.trim().chars().count(), 32);
+    let w = d.ok(&["generate", "--words", "5"]);
+    assert_eq!(w.trim().split('-').count(), 5);
+}

@@ -96,3 +96,36 @@ site/        랜딩 페이지 + 서명한 긴급 설정 파일
 ## 정할 것
 - 도메인: presto.dev (비어 보임, 프리미엄 가격일 수 있음) 또는 prestopass.app
 - GitHub 레포 공개 시점
+
+## 참고한 것 (2026-12-08)
+- 방식·보안은 금고 명세 v2를 따름
+- 같게 한 것: XChaCha20-Poly1305(봉인 = base64url(nonce24‖암호문‖태그)), Argon2id 3회·64MiB·병렬 4·32바이트, 비밀번호 NFKC, 복구 키 BIP39 12단어(Argon2id, 따로 소금), 금고 키(VK) → 항목 키(IK) → 항목, 항목 모양(type·title·url·urls·fields·secret·totp·notes·favorite·access), 에이전트 접근 always/unlocked/never(기본 unlocked), 생성기 기본값, 자동 잠금 선택지(기본 1주), 30초 클립보드, 활동 기록(무엇·언제·누가·왜, 기기별 500개)
+- 기준 시험 값이 바이트 단위로 통과함
+- Presto에서 더한 것
+  - 기기 비밀 키(P1-…): 클라우드 파일이 새도 비밀번호 대입이 안 되게. 비밀번호 키 = HKDF(Argon2id(비밀번호) ‖ 비밀 키)
+  - 연결 데이터(AD)에 금고 id, 항목 본문엔 at·by까지 묶음
+  - 삭제 표시도 VK로 봉인: 클라우드가 삭제를 위조 못 함
+  - 열쇠고리(keyring) 확인값: 옛 열쇠고리로 되돌리기 막음
+  - 병합할 때 새 항목을 먼저 열어 보고, 안 열리면 거절
+  - 사이트 확인은 공개 접미사 목록(psl) 전체 + 같은 회사 도메인 묶음
+  - ML-KEM은 libcrux(정형 검증된 구현) 사용
+  - 신분증·카드·계좌 종류는 에이전트 접근 기본 never
+
+## 진행 상태
+### 1단계-가: Rust 코어 + CLI (2026-12-08)
+- core: crypto·keys·vault(만들기·열기·복구·비밀번호 변경·새 복구 키·병합)·item(13종류)·site·generator·totp·check(약함·재사용·오래됨·중복·만료·사이트 없음·유출 확인 준비)·io(CSV 10종 자동 판별·Presto CSV/JSON, 중복은 건너뜀)·hybrid(X25519+ML-KEM-768 봉인)
+- cli `presto`: init·join·unlock·lock·status·auto-lock·list·show·reveal·copy·totp·add·edit·rm·generate·import·export·check·merge·run·passwd·recovery-key·recover·activity
+- 에이전트 규칙(CLI): PRESTO_AGENT 또는 CLAUDECODE=1이면 에이전트로 봄
+  - 목록·보기는 이름·사이트·라벨만(비밀 아닌 값은 신분증 종류가 아닐 때만), never 항목은 안 보임
+  - reveal·copy·totp·export는 사람만: 에이전트면 거절, 사람은 터미널에서 금고 비밀번호를 다시 침
+  - 삭제·필드 지우기·가져오기·run은 승인: 사람이면 터미널 y/N, 에이전트면 맥 확인 창(Allow/Deny)
+  - 비밀번호는 `--generate`로 만들어 바로 저장, 값을 돌려주지 않음
+  - 에이전트는 접근 정책을 못 바꿈
+- 세션(VK)·비밀 키·활동 기록 키는 맥 키체인. 테스트는 PRESTO_INSECURE_TEST_STORE=1 파일 저장소
+- 테스트: 코어 41개 + CLI 흐름 3개 통과
+
+### 다음
+- 동기화 폴더: 클라우드 폴더 안에 `Presto/<금고 id>/<기기 id>.presto`를 기기마다 따로 쓰고, 다른 기기 파일을 읽어 병합(같은 파일을 두 기기가 덮어쓰지 않음 → 충돌 사본이 안 생김)
+- 맥 Touch ID 승인(LocalAuthentication): 지금의 터미널 비밀번호·확인 창 자리를 대신함
+- always 항목의 잠긴 상태 사용(키체인 캐시)
+- 컴퓨터 앱(Tauri) + 브라우저 확장 + 에이전트 대신 로그인
