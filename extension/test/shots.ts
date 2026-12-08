@@ -2,6 +2,16 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { setup, waitConnected, EXT_ID, root, type Env } from "./harness.ts";
 import { defaultItems } from "./fake-app.ts";
+
+function shotItems() {
+  return [
+    ...defaultItems(),
+    { id: "gh", title: "GitHub", type: "login", sites: ["https://github.com"], fields: { username: "ada-lovelace", password: "gh-pass-1" } },
+    { id: "fg", title: "Figma", type: "login", sites: ["https://figma.com"], fields: { username: "ada@studio.kr", password: "fg-pass-1" } },
+    { id: "nf", title: "Netflix", type: "login", sites: ["https://netflix.com"], fields: { username: "ada@example.com", password: "nf-pass-1" } },
+    { id: "nt", title: "Notion", type: "login", sites: ["https://notion.so"], fields: { username: "ada@studio.kr", password: "nt-pass-1" } },
+  ];
+}
 import type { Page } from "playwright-core";
 
 const out = join(root, "..", "docs", "shots", "extension");
@@ -14,7 +24,7 @@ async function waitMenuShown(env: Env, page: Page): Promise<void> {
 
 async function popup(env: Env, tab: number, name: string, prep?: (p: Page) => Promise<void>): Promise<void> {
   const p = await env.context.newPage();
-  await p.setViewportSize({ width: 360, height: 540 });
+  await p.setViewportSize({ width: 640, height: 520 });
   await p.goto(`chrome-extension://${EXT_ID}/popup.html?tab=${tab}`);
   await p.waitForSelector(".row, .state h2");
   if (prep) await prep(p);
@@ -65,7 +75,12 @@ for (const locale of ["en-US", "ko-KR"]) {
     await env.settings({ excluded: [] });
 
     const tab = await env.tabId(page);
+    env.app.items = shotItems() as any;
     await popup(env, tab, `popup-unlocked-${tag}`);
+    await popup(env, tab, `popup-menu-${tag}`, async (p) => {
+      await p.locator(".row.sel [data-act=\"more\"]").click();
+      await p.waitForTimeout(150);
+    });
     await popup(env, tab, `popup-search-${tag}`, async (p) => {
       await p.fill("#q", locale === "ko-KR" ? "한국" : "visa");
       await p.waitForTimeout(400);

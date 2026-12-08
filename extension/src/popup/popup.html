@@ -12,9 +12,13 @@
   <label class="search"><span id="search-icon"></span><input id="q" type="search" autocomplete="off" spellcheck="false"></label>
   <button class="icon-btn" id="settings"></button>
 </header>
-<main id="main"></main>
+<div class="split">
+  <main id="main" role="listbox"></main>
+  <section id="detail"></section>
+</div>
 <footer id="foot"></footer>
-<div class="toast" id="toast" hidden></div>
+<div class="pop" id="pop" role="menu" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 <script src="popup.js"></script>
 </body>
 </html>

@@ -1,7 +1,6 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import Switch from '../components/Switch.svelte';
-  import Segmented from '../components/Segmented.svelte';
   import Modal from '../components/Modal.svelte';
   import PasswordInput from '../components/PasswordInput.svelte';
   import { api, failOf, pickFile, pickFolder } from '../lib/api';
@@ -9,9 +8,10 @@
   import { app, copyValue, refreshStatus, toast, toastError } from '../lib/state.svelte';
   import { ago, isMac } from '../lib/util';
 
-  let { section }: { section?: string } = $props();
+  let { section, mode = 'wide' }: { section?: string; mode?: 'wide' | 'medium' | 'compact' } = $props();
 
   const SECTIONS = ['general', 'security', 'agents', 'sync', 'sharing', 'data'] as const;
+  const ICONS: Record<string, string> = { general: 'gear', security: 'lock', agents: 'bot', sync: 'cloud', sharing: 'share', data: 'download' };
   const LOCKS: [number, Key][] = [
     [15, 'set.lock15m'],
     [60, 'set.lock1h'],
@@ -22,7 +22,6 @@
     [0, 'set.lockNever'],
   ];
 
-  let scroller = $state<HTMLElement>();
   let current = $state<string>('general');
   let shareKey = $state<{ key: string; check: string } | null>(null);
   let syncBusy = $state(false);
@@ -53,32 +52,12 @@
   const s = $derived(app.status);
 
   $effect(() => {
-    if (section) jump(section);
+    if (section && (SECTIONS as readonly string[]).includes(section)) current = section;
   });
 
   $effect(() => {
     if (app.status && !app.status.locked && !shareKey) api.shareKey().then((r) => (shareKey = r)).catch(() => {});
   });
-
-  let pinned = 0;
-
-  function jump(id: string, smooth = false) {
-    pinned = Date.now() + 800;
-    document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
-    current = id;
-  }
-
-  function onScroll() {
-    if (!scroller || Date.now() < pinned) return;
-    const top = scroller.getBoundingClientRect().top;
-    let best: string = SECTIONS[0];
-    for (const id of SECTIONS) {
-      const el = document.getElementById(`set-${id}`);
-      if (el && el.getBoundingClientRect().top - top <= 140) best = id;
-    }
-    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) best = SECTIONS[SECTIONS.length - 1];
-    current = best;
-  }
 
   async function run<T>(fn: () => Promise<T>) {
     try {
@@ -120,179 +99,185 @@
   const shortcut = isMac ? '⌘ ⇧ Space' : 'Ctrl Shift Space';
 </script>
 
-<div class="wrap" bind:this={scroller} onscroll={onScroll}>
-  <header>
-    <h1>{t('set.title')}</h1>
-    <div class="tabs" role="tablist">
-      {#each SECTIONS as id}
-        <button role="tab" aria-selected={current === id} class:on={current === id} onclick={() => jump(id, true)}>{t(`set.${id}` as Key)}</button>
-      {/each}
-    </div>
-  </header>
+{#snippet updown()}
+  <svg class="ud" width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.2 4.2 2.8-2.8 2.8 2.8M1.2 7.8 4 10.6l2.8-2.8" /></svg>
+{/snippet}
 
-  {#if s}
-    <section id="set-general">
-      <h2>{t('set.general')}</h2>
-      <div class="card">
-        <div class="row col">
-          <div class="text"><b>{t('set.autoLock')}</b></div>
-          <select class="input select" value={s.autoLockMinutes} onchange={(e) => run(() => api.setAutoLock(Number((e.target as HTMLSelectElement).value)))}>
-            {#each LOCKS as [m, k]}<option value={m}>{t(k)}</option>{/each}
-          </select>
-        </div>
-        <p class="note"><Icon name="moon" size={13} />{t('set.lockAlso')}</p>
-        <div class="row">
-          <div class="text"><b>{t('set.quick')}</b></div>
-          <span class="kbd big">{shortcut}</span>
-        </div>
-      </div>
-    </section>
+<div class="settings" class:compact={mode === 'compact'}>
+  <nav class="sections" aria-label={t('set.title')}>
+    {#each SECTIONS as id}
+      <button class="sec" class:on={current === id} aria-current={current === id ? 'page' : undefined} onclick={() => (current = id)}>
+        <Icon name={ICONS[id]} />
+        <span>{t(`set.${id}` as Key)}</span>
+      </button>
+    {/each}
+  </nav>
 
-    <section id="set-security">
-      <h2>{t('set.security')}</h2>
-      <div class="card">
-        <div class="row">
-          <div class="text">
-            <b><Icon name="fingerprint" size={15} />{t('set.touchId')}</b>
-            {#if !s.biometric.available}<span>{t('set.touchIdNone')}</span>{/if}
-          </div>
-          <Switch checked={s.biometric.enabled} disabled={!s.biometric.available} label={t('set.touchId')} onchange={touchId} />
-        </div>
-        {#if s.biometric.enabled}
-          <div class="row col">
-            <div class="text"><b>{t('set.verify')}</b></div>
-            <Segmented
-              size="sm"
-              value={s.biometric.verifyDays}
-              onchange={(v) => run(() => api.setVerifyDays(v))}
-              options={[
-                { value: 0, label: t('set.verifyOff') },
-                { value: 14, label: t('set.verifyDays', { n: 14 }) },
-                { value: 30, label: t('set.verifyDays', { n: 30 }) },
-                { value: 90, label: t('set.verifyDays', { n: 90 }) },
-              ]}
-            />
-          </div>
-        {/if}
-        <div class="row">
-          <div class="text"><b>{t('set.changePassword')}</b></div>
-          <button class="btn" onclick={() => (app.sheet = { name: 'change-password' })}>{t('set.change')}</button>
-        </div>
-        <div class="row">
-          <div class="text"><b>{t('set.recoveryKey')}</b><span>{t('set.recoveryKeyHint')}</span></div>
-          <button class="btn" onclick={() => (app.sheet = { name: 'new-recovery' })}>{t('set.newKey')}</button>
-        </div>
-        <div class="row">
-          <div class="text"><b>{t('set.secretKey')}</b><span>{t('set.secretKeyHint')}</span></div>
-          <button class="btn" onclick={() => (app.sheet = { name: 'secret-key' })}>{t('set.showSecretKey')}</button>
-        </div>
-        <div class="row">
-          <div class="text"><b>{t('set.emergency')}</b><span>{t('set.emergencyHint')}</span></div>
-          <button class="btn" onclick={() => (app.sheet = { name: 'emergency' })}>{t('set.emergencyButton')}</button>
-        </div>
-      </div>
-    </section>
+  <div class="wrap">
+    {#if s}
+      {#key current}
+        <div class="content">
+          <h1>{t(`set.${current}` as Key)}</h1>
 
-    <section id="set-agents">
-      <h2>{t('set.agents')}</h2>
-      <div class="card">
-        <div class="row col">
-          <div class="text"><b><Icon name="bot" size={15} />{t('set.agentDefault')}</b></div>
-          <Segmented
-            size="sm"
-            value={s.agentDefault}
-            onchange={(v) => run(() => api.setAgentDefault(v))}
-            options={[
-              { value: 'always', label: t('access.always') },
-              { value: 'unlocked', label: t('access.unlocked') },
-              { value: 'never', label: t('access.never') },
-            ]}
-          />
-        </div>
-        <div class="row">
-          <div class="text"><b>{t('set.alwaysLocked')}</b><span>{t('set.alwaysLockedHint')}</span></div>
-          <Switch checked={s.alwaysWhileLocked} label={t('set.alwaysLocked')} onchange={always} />
-        </div>
-        <p class="note"><Icon name="card" size={13} />{t('set.agentSensitive')}</p>
-        <div class="row">
-          <button class="btn link" onclick={() => (app.page = { kind: 'activity' })}>{t('set.agentActivity')}<Icon name="chevronRight" size={14} /></button>
-        </div>
-      </div>
-    </section>
-
-    <section id="set-sync">
-      <h2>{t('set.sync')}</h2>
-      <div class="card">
-        <div class="row col">
-          <div class="text"><b><Icon name="cloud" size={15} />{t('set.syncTitle')}</b><span>{t('set.syncHint')}</span></div>
-          {#if s.sync}
-            <div class="syncbox">
-              <span class="dot" class:ok={s.lastSync?.ok !== false} class:bad={s.lastSync?.ok === false}></span>
-              <span class="mono path">{s.sync}</span>
+          {#if current === 'general'}
+            <div class="group">
+              <div class="row">
+                <div class="text"><b>{t('set.autoLock')}</b><span>{t('set.lockAlso')}</span></div>
+                <label class="pop">
+                  <select value={s.autoLockMinutes} onchange={(e) => run(() => api.setAutoLock(Number((e.target as HTMLSelectElement).value)))} aria-label={t('set.autoLock')}>
+                    {#each LOCKS as [m, k]}<option value={m}>{t(k)}</option>{/each}
+                  </select>
+                  {@render updown()}
+                </label>
+              </div>
+              <div class="row">
+                <div class="text"><b>{t('set.quick')}</b></div>
+                <span class="keys">{shortcut}</span>
+              </div>
             </div>
-            {#if s.lastSync}
-              {#if s.lastSync.ok}
-                <p class="hint">{t('set.syncLast', { when: ago(s.lastSync.at), n: s.lastSync.devices ?? 1 })}</p>
-              {:else}
-                <p class="error-text">{t('set.syncFailed', { error: s.lastSync.error ?? '' })}</p>
+          {:else if current === 'security'}
+            <h2>{t('set.groupUnlock')}</h2>
+            <div class="group">
+              <div class="row">
+                <div class="text">
+                  <b>{t('set.touchId')}</b>
+                  {#if !s.biometric.available}<span>{t('set.touchIdNone')}</span>{/if}
+                </div>
+                <Switch checked={s.biometric.enabled} disabled={!s.biometric.available} label={t('set.touchId')} onchange={touchId} />
+              </div>
+              {#if s.biometric.enabled}
+                <div class="row">
+                  <div class="text"><b>{t('set.verify')}</b></div>
+                  <label class="pop">
+                    <select value={s.biometric.verifyDays} onchange={(e) => run(() => api.setVerifyDays(Number((e.target as HTMLSelectElement).value)))} aria-label={t('set.verify')}>
+                      <option value={0}>{t('set.verifyOff')}</option>
+                      {#each [14, 30, 90] as n}<option value={n}>{t('set.verifyDays', { n })}</option>{/each}
+                    </select>
+                    {@render updown()}
+                  </label>
+                </div>
               {/if}
-            {/if}
-            <div class="btns">
-              <button class="btn" disabled={syncBusy} onclick={syncNow}><Icon name="refresh" />{t('set.syncNow')}</button>
-              <button class="btn" disabled={syncBusy} onclick={chooseSync}>{t('set.syncChange')}</button>
-              <button class="btn quiet" disabled={syncBusy} onclick={() => run(() => api.syncOff())}>{t('set.syncStop')}</button>
+              <div class="row">
+                <div class="text"><b>{t('set.changePassword')}</b></div>
+                <button class="btn" onclick={() => (app.sheet = { name: 'change-password' })}>{t('set.change')}</button>
+              </div>
             </div>
-          {:else}
-            <p class="faint">{t('set.syncOff')}</p>
-            <div class="btns"><button class="btn primary" disabled={syncBusy} onclick={chooseSync}><Icon name="folder" />{t('set.syncChoose')}</button></div>
+            <h2>{t('set.groupRecovery')}</h2>
+            <div class="group">
+              <div class="row">
+                <div class="text"><b>{t('set.recoveryKey')}</b><span>{t('set.recoveryKeyHint')}</span></div>
+                <button class="btn" onclick={() => (app.sheet = { name: 'new-recovery' })}>{t('set.newKey')}</button>
+              </div>
+              <div class="row">
+                <div class="text"><b>{t('set.secretKey')}</b><span>{t('set.secretKeyHint')}</span></div>
+                <button class="btn" onclick={() => (app.sheet = { name: 'secret-key' })}>{t('set.showSecretKey')}</button>
+              </div>
+              <div class="row">
+                <div class="text"><b>{t('set.emergency')}</b><span>{t('set.emergencyHint')}</span></div>
+                <button class="btn" onclick={() => (app.sheet = { name: 'emergency' })}>{t('set.emergencyButton')}</button>
+              </div>
+            </div>
+          {:else if current === 'agents'}
+            <div class="group">
+              <div class="row">
+                <div class="text"><b>{t('set.agentDefault')}</b><span>{t('set.agentSensitive')}</span></div>
+                <label class="pop">
+                  <select value={s.agentDefault} onchange={(e) => run(() => api.setAgentDefault((e.target as HTMLSelectElement).value))} aria-label={t('set.agentDefault')}>
+                    {#each ['always', 'unlocked', 'never'] as v}<option value={v}>{t(`access.${v}` as Key)}</option>{/each}
+                  </select>
+                  {@render updown()}
+                </label>
+              </div>
+              <div class="row">
+                <div class="text"><b>{t('set.alwaysLocked')}</b><span>{t('set.alwaysLockedHint')}</span></div>
+                <Switch checked={s.alwaysWhileLocked} label={t('set.alwaysLocked')} onchange={always} />
+              </div>
+            </div>
+            <div class="group">
+              <button class="row link" onclick={() => (app.page = { kind: 'activity' })}>
+                <div class="text"><b>{t('set.agentActivity')}</b></div>
+                <Icon name="chevronRight" size={14} />
+              </button>
+            </div>
+          {:else if current === 'sync'}
+            <div class="group">
+              <div class="row">
+                <div class="text">
+                  <b>{t('set.syncTitle')}</b>
+                  {#if s.sync}<span class="mono path">{s.sync}</span>{:else}<span>{t('set.syncOff')}</span>{/if}
+                </div>
+                {#if s.sync}
+                  <button class="btn" disabled={syncBusy} onclick={chooseSync}>{t('set.syncChange')}</button>
+                {:else}
+                  <button class="btn primary" disabled={syncBusy} onclick={chooseSync}>{t('set.syncChoose')}</button>
+                {/if}
+              </div>
+              {#if s.sync}
+                <div class="row">
+                  <div class="text">
+                    <b>{t('set.syncNow')}</b>
+                    {#if s.lastSync}
+                      {#if s.lastSync.ok}
+                        <span>{t('set.syncLast', { when: ago(s.lastSync.at), n: s.lastSync.devices ?? 1 })}</span>
+                      {:else}
+                        <span class="bad">{t('set.syncFailed', { error: s.lastSync.error ?? '' })}</span>
+                      {/if}
+                    {/if}
+                  </div>
+                  <button class="btn" disabled={syncBusy} onclick={syncNow}><Icon name="refresh" size={14} />{t('set.syncNow')}</button>
+                </div>
+                <div class="row">
+                  <div class="text"><b>{t('set.syncStop')}</b></div>
+                  <button class="btn" disabled={syncBusy} onclick={() => run(() => api.syncOff())}>{t('set.syncStop')}</button>
+                </div>
+              {/if}
+            </div>
+            <p class="foot">{t('set.syncHint')}</p>
+          {:else if current === 'sharing'}
+            <div class="group">
+              <div class="row col">
+                <div class="text"><b>{t('set.shareKey')}</b><span>{t('set.shareKeyHint')}</span></div>
+                {#if shareKey}
+                  <div class="sharekey mono selectable">{shareKey.key}</div>
+                  <div class="checkline">
+                    <span class="faint">{t('set.shareCheck')}</span><span class="digits mono">{shareKey.check}</span>
+                    <span class="grow"></span>
+                    <button class="btn" onclick={() => copyValue(shareKey!.key, false)}><Icon name="copy" size={14} />{t('set.shareCopy')}</button>
+                  </div>
+                {/if}
+              </div>
+            </div>
+            <div class="group">
+              <button class="row link" onclick={openShare}>
+                <div class="text"><b>{t('set.openShare')}</b></div>
+                <Icon name="chevronRight" size={14} />
+              </button>
+            </div>
+          {:else if current === 'data'}
+            <h2>{t('set.groupData')}</h2>
+            <div class="group">
+              <button class="row link" onclick={() => (app.sheet = { name: 'import' })}>
+                <div class="text"><b>{t('set.import')}</b><span>{t('set.importHint')}</span></div>
+                <Icon name="chevronRight" size={14} />
+              </button>
+              <button class="row link" onclick={() => (app.sheet = { name: 'export' })}>
+                <div class="text"><b>{t('set.export')}</b><span>{t('set.exportHint')}</span></div>
+                <Icon name="chevronRight" size={14} />
+              </button>
+            </div>
+            <h2 class="danger-title">{t('set.danger')}</h2>
+            <div class="group">
+              <div class="row">
+                <div class="text"><b>{t('set.reset')}</b><span>{t('set.resetHint')}</span></div>
+                <button class="btn danger-outline" onclick={() => (app.sheet = { name: 'reset' })}>{t('set.reset')}…</button>
+              </div>
+            </div>
+            <p class="version faint">{t('set.version', { v: __APP_VERSION__ })}<br /><span class="mono">{s.vaultPath}</span></p>
           {/if}
         </div>
-      </div>
-    </section>
-
-    <section id="set-sharing">
-      <h2>{t('set.sharing')}</h2>
-      <div class="card">
-        <div class="row col">
-          <div class="text"><b><Icon name="share" size={15} />{t('set.shareKey')}</b><span>{t('set.shareKeyHint')}</span></div>
-          {#if shareKey}
-            <div class="sharekey mono selectable">{shareKey.key}</div>
-            <div class="checkline">
-              <div class="text"><span class="faint">{t('set.shareCheck')}</span><span class="digits mono">{shareKey.check}</span></div>
-              <button class="btn" onclick={() => copyValue(shareKey!.key, false)}><Icon name="copy" />{t('set.shareCopy')}</button>
-            </div>
-          {/if}
-        </div>
-        <div class="row">
-          <button class="btn" onclick={openShare}><Icon name="download" />{t('set.openShare')}</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="set-data">
-      <h2>{t('set.data')}</h2>
-      <div class="card">
-        <div class="row">
-          <div class="text"><b>{t('set.import')}</b><span>{t('set.importHint')}</span></div>
-          <button class="btn" onclick={() => (app.sheet = { name: 'import' })}><Icon name="download" />{t('set.import')}</button>
-        </div>
-        <div class="row">
-          <div class="text"><b>{t('set.export')}</b><span>{t('set.exportHint')}</span></div>
-          <button class="btn" onclick={() => (app.sheet = { name: 'export' })}><Icon name="upload" />{t('set.export')}</button>
-        </div>
-      </div>
-
-      <h2 class="danger-title">{t('set.danger')}</h2>
-      <div class="card">
-        <div class="row">
-          <div class="text"><b>{t('set.reset')}</b><span>{t('set.resetHint')}</span></div>
-          <button class="btn danger" onclick={() => (app.sheet = { name: 'reset' })}>{t('set.reset')}</button>
-        </div>
-      </div>
-    </section>
-
-    <p class="version faint">{t('set.version', { v: __APP_VERSION__ })}<br /><span class="mono">{s.vaultPath}</span></p>
-  {/if}
+      {/key}
+    {/if}
+  </div>
 </div>
 
 {#if alwaysAsk}
@@ -308,178 +293,206 @@
 {/if}
 
 <style>
-  .wrap {
+  .settings {
     flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: var(--w-list) minmax(0, 1fr);
+  }
+  .settings.compact {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .sections {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: var(--sp-3) var(--sp-2);
+    border-right: 1px solid var(--border);
+    background: var(--bg-list);
     overflow: auto;
-    padding: var(--h-titlebar) var(--sp-6) var(--sp-10);
   }
-  :global(.page .pagebar) + .wrap {
-    padding-top: 0;
+  .compact .sections {
+    flex-direction: row;
+    padding: var(--sp-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
   }
-  .wrap > * {
-    max-width: 640px;
-    margin-left: auto;
-    margin-right: auto;
+  .sec {
+    flex: none;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--fg);
+    font-size: var(--text-md);
+    text-align: left;
   }
-  header {
-    position: sticky;
-    top: calc(-1 * var(--h-titlebar));
-    z-index: 2;
-    padding: 0 0 var(--sp-3);
-    background: var(--bg);
-    box-shadow: 0 0 0 6px var(--bg);
+  .sec :global(svg) {
+    color: var(--fg-2);
+  }
+  .sec:hover {
+    background: var(--bg-hover);
+  }
+  .sec.on {
+    background: var(--bg-selected);
+    font-weight: var(--w-medium);
+  }
+  .sec.on :global(svg) {
+    color: var(--fg);
+  }
+  .wrap {
+    min-width: 0;
+    overflow: auto;
+    padding: var(--sp-6) var(--sp-6) var(--sp-10);
+  }
+  .content {
+    max-width: 600px;
+    margin: 0 auto;
+    animation: fade-in var(--dur) var(--ease-out);
   }
   h1 {
+    margin: 0 0 var(--sp-4);
     font-size: var(--text-2xl);
     font-weight: var(--w-semibold);
     letter-spacing: var(--tracking-tight);
-    margin-bottom: var(--sp-3);
-  }
-  .tabs {
-    display: flex;
-    gap: var(--sp-1);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .tabs button {
-    flex: none;
-    height: 28px;
-    padding: 0 var(--sp-3);
-    border: 0;
-    border-radius: var(--r-full);
-    background: transparent;
-    color: var(--fg-2);
-    font-size: var(--text-sm);
-    font-weight: var(--w-medium);
-    transition: all var(--dur-fast) var(--ease);
-  }
-  .tabs button:hover {
-    color: var(--fg);
-    background: var(--bg-hover);
-  }
-  .tabs button.on {
-    background: var(--bg-selected);
-    color: var(--fg);
-  }
-  section {
-    padding-top: var(--sp-4);
-    scroll-margin-top: 96px;
   }
   h2 {
-    margin: 0 0 6px var(--sp-1);
+    margin: var(--sp-6) 0 7px 2px;
     font-size: var(--text-sm);
-    font-weight: var(--w-semibold);
+    font-weight: var(--w-regular);
     color: var(--fg-2);
   }
+  h1 + h2 {
+    margin-top: 0;
+  }
   .danger-title {
-    margin-top: var(--sp-5);
     color: var(--danger);
   }
-  .card {
+  .group {
     overflow: hidden;
+    border-radius: var(--r-xl);
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .group + .group {
+    margin-top: var(--sp-3);
   }
   .row {
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-4);
-    min-height: 44px;
-    padding: 10px var(--sp-3);
+    min-height: 52px;
+    padding: 9px var(--sp-3) 9px var(--sp-4);
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    text-align: left;
+  }
+  .row + .row {
+    border-top: 1px solid var(--border);
   }
   .row.col {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--sp-2);
+    gap: var(--sp-3);
   }
-  .row.col > :global(.seg) {
-    align-self: flex-start;
-    max-width: 100%;
-    overflow-x: auto;
+  .row.link:hover {
+    background: var(--bg-hover);
   }
-  .row + .row,
-  .note + .row,
-  .row + .note {
-    border-top: 1px solid var(--border);
+  .row.link > :global(svg) {
+    flex: none;
+    color: var(--fg-3);
   }
   .text {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
   }
   .text b {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
     font-weight: var(--w-medium);
     color: var(--fg);
-  }
-  .text b :global(svg) {
-    color: var(--fg-3);
   }
   .text > span {
     font-size: var(--text-xs);
     color: var(--fg-2);
   }
-  .select {
-    align-self: flex-start;
-    width: auto;
-    min-width: 180px;
-  }
-  .note {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--sp-2);
-    padding: var(--sp-2) var(--sp-3);
-    font-size: var(--text-xs);
-    color: var(--fg-2);
-  }
-  .note :global(svg) {
-    flex: none;
-    margin-top: 2px;
-  }
-  .kbd.big {
-    padding: 2px var(--sp-2);
-    font-size: var(--text-sm);
-    white-space: nowrap;
-  }
-  .hint {
-    margin: 0;
-  }
-  .syncbox {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--r-md);
-    background: var(--bg);
-    box-shadow: 0 0 0 1px var(--border);
-  }
-  .syncbox .dot.ok {
-    color: var(--accent-press);
-  }
-  .syncbox .dot.bad {
+  .text > span.bad {
     color: var(--danger);
   }
   .path {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--text-sm);
-    color: var(--fg) !important;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .btns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
+  .row > :global(.btn) {
+    flex: none;
+  }
+  .pop {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .pop select {
+    appearance: none;
+    height: 28px;
+    padding: 0 26px 0 10px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: var(--bg-elev);
+    box-shadow: var(--shadow-sm);
+    color: var(--fg);
+    font-size: var(--text-md);
+    font-weight: var(--w-medium);
+  }
+  .pop select:hover {
+    background: color-mix(in srgb, var(--bg-elev) 95%, var(--fg));
+  }
+  .pop select:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+  .pop :global(.ud) {
+    position: absolute;
+    right: 10px;
+    pointer-events: none;
+    color: var(--fg-2);
+  }
+  .keys {
+    padding: 3px 8px;
+    border-radius: var(--r-sm);
+    background: var(--bg-sunken);
+    color: var(--fg-2);
+    font-size: var(--text-sm);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .btn.danger-outline {
+    background: transparent;
+    color: var(--danger);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent);
+  }
+  .btn.danger-outline:hover {
+    background: var(--danger-soft);
+  }
+  .foot {
+    margin: 7px 2px 0;
+    font-size: var(--text-xs);
+    color: var(--fg-3);
   }
   .sharekey {
     padding: var(--sp-2) var(--sp-3);
     border-radius: var(--r-md);
-    background: var(--bg);
-    box-shadow: 0 0 0 1px var(--border);
+    background: var(--bg-group);
     font-size: var(--text-xs);
     line-height: 1.5;
     color: var(--fg-2);
@@ -491,13 +504,16 @@
   .checkline {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-3);
+    gap: var(--sp-2);
     flex-wrap: wrap;
+    font-size: var(--text-sm);
+  }
+  .grow {
+    flex: 1;
   }
   .digits {
     font-size: var(--text-lg);
-    color: var(--fg) !important;
+    color: var(--fg);
     letter-spacing: 0.04em;
   }
   .version {

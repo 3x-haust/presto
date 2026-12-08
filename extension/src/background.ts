@@ -442,6 +442,17 @@ const handlers: Record<string, Handler> = {
     else chrome.tabs.sendMessage(ctx.tabId, { type: "menu-close", token: msg.token }, { frameId: ctx.frameId }).catch(() => {});
     return {};
   },
+  async "menu-others"(msg, sender) {
+    const ctx = menuCtxFor(msg, sender);
+    if (!ctx) return null;
+    try {
+      await chrome.action.openPopup();
+    } catch {
+      return { ok: false };
+    }
+    chrome.tabs.sendMessage(ctx.tabId, { type: "menu-close", token: msg.token }, { frameId: ctx.frameId }).catch(() => {});
+    return { ok: true };
+  },
   "menu-focus"(msg, sender) {
     if (!fromContent(sender)) return null;
     const ctx = menus.get(msg.token);

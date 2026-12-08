@@ -117,13 +117,14 @@
         onclick={() => choose(i)}
       >
         <span class="mark">
-          {#if x.checked}<Icon name="check" size={13} stroke={2} />{:else if x.icon}<Icon name={x.icon} size={15} />{/if}
+          {#if x.icon}<Icon name={x.icon} size={15} />{:else if x.checked}<Icon name="check" size={13} stroke={2} />{/if}
         </span>
         <span class="text">
-          <span class="label">{x.label}{#if x.tag}<em>{x.tag}</em>{/if}</span>
+          <span class="name">{x.label}{#if x.tag}<em>{x.tag}</em>{/if}</span>
           {#if x.sub}<span class="sub">{x.sub}</span>{/if}
         </span>
         {#if x.kbd}<span class="keys">{x.kbd}</span>{/if}
+        {#if x.icon && x.checked !== undefined}<span class="tick">{#if x.checked}<Icon name="check" size={13} stroke={2} />{/if}</span>{/if}
       </button>
     {/if}
   {/each}
@@ -189,7 +190,14 @@
     justify-content: center;
     color: var(--fg-2);
   }
-  .item[aria-checked='true'] .mark {
+  .item[aria-checked='true'] .mark:not(:has(+ .text ~ .tick)) {
+    color: var(--accent-text);
+  }
+  .tick {
+    flex: none;
+    width: 14px;
+    margin-left: var(--sp-2);
+    display: flex;
     color: var(--accent-text);
   }
   .text {
@@ -199,14 +207,14 @@
     flex-direction: column;
     gap: 1px;
   }
-  .label {
+  .name {
     display: flex;
     align-items: baseline;
     gap: 6px;
     line-height: 18px;
     white-space: nowrap;
   }
-  .label em {
+  .name em {
     font-style: normal;
     font-size: var(--text-xs);
     color: var(--fg-3);

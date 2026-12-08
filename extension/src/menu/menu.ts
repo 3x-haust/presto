@@ -9,6 +9,7 @@ const app = document.getElementById("app")!;
 let data: MenuData | null = null;
 let busy = false;
 let error = "";
+let note = "";
 
 const send = (msg: Record<string, unknown>): Promise<any> => chrome.runtime.sendMessage({ ...msg, token }).catch(() => null);
 
@@ -24,7 +25,7 @@ function head(host: string): string {
 function itemRow(i: Summary): string {
   const sub = i.username || typeName(i.type);
   const tileIcon = i.type === "card" ? icons.card : i.type === "identity" || i.type === "national_id" ? icons.person : esc(initial(i.title));
-  const tile = brandTile(i.sites, true) ?? `<span class="tile small">${tileIcon}</span>`;
+  const tile = brandTile(i.sites) ?? `<span class="tile">${tileIcon}</span>`;
   return `<button class="row" data-item="${esc(i.id)}">${tile}<span class="text"><span class="title">${esc(i.title)}</span><span class="sub">${esc(sub)}</span></span>${i.totp && data?.mode === "otp" ? `<span class="aside">${icons.clock}</span>` : ""}</button>`;
 }
 
@@ -57,7 +58,7 @@ function render(): void {
     app.innerHTML = `${head("")}<div class="wait"><span class="dot"></span>${esc(t("connecting"))}</div>`;
     return;
   }
-  const err = error ? `<div class="err">${esc(error)}</div>` : "";
+  const err = error ? `<div class="err">${esc(error)}</div>` : note ? `<div class="note">${esc(note)}</div>` : "";
   if (d.mode === "passkey-create" || d.mode === "passkey-get") return renderCard(d, err);
   const st = stateBlock(d);
   if (st) {
@@ -75,7 +76,8 @@ function render(): void {
   for (const p of d.passkeys) rows.push(passkeyRow(p));
   for (const i of d.items) rows.push(itemRow(i));
   const empty = d.items.length === 0 && d.passkeys.length === 0 && d.mode !== "new-password" ? `<div class="empty">${esc(emptyText(d.mode))}</div>` : "";
-  app.innerHTML = `${head(d.host)}<div class="list">${rows.join("")}</div>${empty}${err}`;
+  const others = d.mode === "login" || d.mode === "otp" ? `<div class="foot"><button class="other" data-act="others"><span class="glyph">${icons.list}</span><span>${esc(t("otherItems"))}</span></button></div>` : "";
+  app.innerHTML = `${head(d.host)}<div class="list">${rows.join("")}</div>${empty}${others}${err}`;
 }
 
 function renderCard(d: MenuData, err: string): void {
@@ -130,10 +132,19 @@ async function load(): Promise<void> {
 async function act(el: HTMLElement): Promise<void> {
   if (busy) return;
   error = "";
+  note = "";
   const a = el.dataset.act;
   if (a === "dismiss") return void send({ type: "menu-dismiss" });
   if (a === "other") return void send({ type: "menu-passkey", action: "other" }).then((r) => r ?? send({ type: "menu-dismiss" }));
   if (a === "unlock") return void chrome.runtime.sendMessage({ type: "unlock" });
+  if (a === "others") {
+    const r = await send({ type: "menu-others" });
+    if (!r?.ok) {
+      note = t("useToolbar");
+      render();
+    }
+    return;
+  }
   if (a === "retry") {
     data = null;
     render();
@@ -167,7 +178,7 @@ app.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  const rows = [...app.querySelectorAll<HTMLElement>(".row")];
+  const rows = [...app.querySelectorAll<HTMLElement>(".row, .other")];
   const i = rows.indexOf(document.activeElement as HTMLElement);
   if (e.key === "ArrowDown") {
     e.preventDefault();

@@ -154,7 +154,7 @@
             onclick={() => main(item)}
             onkeydown={() => {}}
           >
-            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={28} />
+            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={32} fav={item.favorite} />
             <span class="text">
               <b>{item.title}</b>
               <span class="faint">{item.subtitle || typeName(item.type)}</span>
@@ -237,14 +237,16 @@
     overflow: auto;
   }
   li {
+    --ring: var(--bg-elev);
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 44px;
-    padding: 0 var(--sp-2);
-    border-radius: var(--r-md);
+    gap: 11px;
+    height: 50px;
+    padding: 0 10px;
+    border-radius: var(--r-lg);
   }
   li.on {
+    --ring: var(--row-selected);
     background: var(--row-selected);
   }
   .text {
@@ -255,13 +257,14 @@
     line-height: 1.25;
   }
   .text b {
-    font-weight: var(--w-medium);
+    font-weight: var(--w-semibold);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .text span {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
+    color: var(--fg-2);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

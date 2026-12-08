@@ -131,7 +131,8 @@
   .out {
     padding: var(--sp-3) var(--sp-4);
     border-radius: var(--r-xl);
-    background: var(--bg-group);
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
   .value {
     min-height: 48px;

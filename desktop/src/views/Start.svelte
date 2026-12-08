@@ -108,7 +108,8 @@
     list-style: none;
     overflow: hidden;
     border-radius: var(--r-xl);
-    background: var(--bg-group);
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
   li {
     position: relative;

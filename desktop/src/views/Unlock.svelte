@@ -1,5 +1,6 @@
 <script lang="ts">
   import Shell from '../components/Shell.svelte';
+  import { inTauri } from '../lib/api';
   import Logo from '../components/Logo.svelte';
   import Icon from '../components/Icon.svelte';
   import PasswordInput from '../components/PasswordInput.svelte';
@@ -77,6 +78,24 @@
     if (app.showUnlockPulse) input?.focus();
   });
 
+  $effect(() => {
+    if (step !== 'unlock') return;
+    const clear = () => (pw = '');
+    window.addEventListener('blur', clear);
+    window.addEventListener('pagehide', clear);
+    return () => {
+      window.removeEventListener('blur', clear);
+      window.removeEventListener('pagehide', clear);
+    };
+  });
+
+  $effect(() => {
+    if (step === 'unlock' && !canBio) input?.focus();
+  });
+
+  const fakeChrome = !inTauri && new URLSearchParams(location.search).get('chrome') !== '0';
+  let width = $state(window.innerWidth);
+
   async function checkWords() {
     busy = true;
     error = '';
@@ -114,25 +133,43 @@
   }
 </script>
 
-<Shell width={step === 'unlock' ? 280 : 420}>
-  {#if step === 'unlock'}
-    <div class="head">
-      <Logo size={56} />
-      <h1>{t('unlock.title')}</h1>
+<svelte:window onresize={() => (width = window.innerWidth)} />
+
+{#if step === 'unlock'}
+  <div class="locked" class:narrow={width < 640}>
+    <div class="drag strip"></div>
+    <div class="drag topbar"></div>
+    {#if fakeChrome}<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>{/if}
+    <div class="stage">
+      <Logo size={72} />
+      <form class="field" class:shake class:invalid={!!error} onsubmit={(e) => (e.preventDefault(), unlock())}>
+        <input
+          bind:this={input}
+          type="password"
+          bind:value={pw}
+          placeholder={t('common.passwordPlaceholder')}
+          aria-label={t('common.passwordPlaceholder')}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        {#if pw || !canBio}
+          <button class="go" disabled={!pw || busy} aria-label={t('unlock.button')} title={t('unlock.button')}><Icon name="arrowRight" size={16} stroke={1.8} /></button>
+        {:else}
+          <button type="button" class="go bio" disabled={busy} onclick={touchId} aria-label={t('unlock.touchId')} title={t('unlock.touchId')}><Icon name="fingerprint" size={18} stroke={1.5} /></button>
+        {/if}
+      </form>
+      <div class="under">
+        {#if error}<p class="error-text">{error}</p>
+        {:else if bioError}<p class="error-text">{bioError}</p>
+        {:else if bio?.enabled && bio.due}<p class="hint">{t('unlock.due', { n: bio.verifyDays })}</p>{/if}
+      </div>
     </div>
-    {#if canBio}
-      <button type="button" class="btn primary lg block bio" disabled={busy} onclick={touchId}><Icon name="fingerprint" size={18} stroke={1.6} />{t('unlock.touchId')}</button>
-      {#if bioError}<p class="error-text center-text">{bioError}</p>{/if}
-      <p class="or">{t('unlock.orPassword')}</p>
-    {/if}
-    <form class="form bare" class:shake onsubmit={(e) => (e.preventDefault(), unlock())}>
-      <PasswordInput bind:value={pw} bind:el={input} placeholder={t('common.passwordPlaceholder')} autofocus={!canBio} invalid={!!error} clearOnBlur />
-      {#if error}<p class="error-text">{error}</p>{/if}
-      {#if bio?.enabled && bio.due}<p class="hint">{t('unlock.due', { n: bio.verifyDays })}</p>{/if}
-      <button class="btn lg block" class:primary={!canBio} disabled={!pw || busy}>{busy && pw ? t('unlock.unlocking') : t('unlock.button')}</button>
-    </form>
-    <button class="btn link center forgot" onclick={() => ((step = 'recover'), (error = ''))}>{t('unlock.forgot')}</button>
-  {:else if step === 'recover'}
+    <button class="btn link forgot" onclick={() => ((step = 'recover'), (error = ''))}>{t('unlock.forgot')}</button>
+  </div>
+{:else}
+<Shell width={420}>
+  {#if step === 'recover'}
     <button class="btn quiet backbtn" onclick={back}><Icon name="chevronLeft" />{t('common.back')}</button>
     <div class="head left">
       <h1>{mode === 'pieces' ? t('forgot.piecesTitle') : t('forgot.title')}</h1>
@@ -175,12 +212,150 @@
     <button class="btn primary lg block" onclick={refreshAll}>{t('common.done')}</button>
   {/if}
 </Shell>
+{/if}
 
 {#if resetting}
   <ResetSheet onclose={() => (resetting = false)} />
 {/if}
 
 <style>
+  .locked {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: var(--w-sidebar) minmax(0, 1fr);
+    background: var(--bg);
+  }
+  .locked.narrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .strip {
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+  }
+  .narrow .strip {
+    display: none;
+  }
+  .topbar {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: var(--h-titlebar);
+  }
+  .lights {
+    position: absolute;
+    top: 16px;
+    left: 14px;
+    display: flex;
+    gap: 8px;
+  }
+  .lights i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff5f57;
+    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+  }
+  .lights i:nth-child(2) {
+    background: #febc2e;
+  }
+  .lights i:nth-child(3) {
+    background: #28c840;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-6);
+    padding: 0 var(--sp-6) var(--sp-10);
+    animation: fade-in var(--dur-slow) var(--ease-out);
+  }
+  .field {
+    width: min(300px, 100%);
+    height: 36px;
+    display: flex;
+    align-items: center;
+    padding: 0 4px 0 12px;
+    border-radius: var(--r-lg);
+    background: var(--bg-field);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    transition: box-shadow var(--dur-fast) var(--ease);
+  }
+  .field:focus-within {
+    box-shadow:
+      inset 0 0 0 1px var(--accent-press),
+      var(--focus-ring);
+  }
+  .field.invalid {
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+  .field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: var(--text-md);
+    color: var(--fg);
+  }
+  .field input::placeholder {
+    color: var(--fg-3);
+  }
+  .go {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid transparent;
+    border-radius: var(--r-md);
+    background: var(--accent);
+    color: var(--fg-on-accent);
+    transition:
+      background var(--dur-fast) var(--ease),
+      opacity var(--dur-fast) var(--ease);
+  }
+  .go:hover {
+    background: var(--accent-hover);
+  }
+  .go:disabled {
+    background: transparent;
+    color: var(--fg-3);
+  }
+  .go.bio {
+    background: transparent;
+    color: var(--fg-2);
+  }
+  .go.bio:hover {
+    background: var(--bg-hover);
+    color: var(--fg);
+  }
+  .under {
+    min-height: 18px;
+    margin-top: calc(-1 * var(--sp-4));
+    text-align: center;
+  }
+  .under p {
+    margin: 0;
+  }
+  .forgot {
+    position: absolute;
+    left: calc(var(--w-sidebar) / 2 + 50%);
+    bottom: var(--sp-5);
+    transform: translateX(-50%);
+    color: var(--fg-3);
+    font-size: var(--text-sm);
+    font-weight: var(--w-regular);
+  }
+  .narrow .forgot {
+    left: 50%;
+  }
+  .forgot:hover {
+    color: var(--fg-2);
+  }
   .head {
     display: flex;
     flex-direction: column;
@@ -213,43 +388,8 @@
     gap: var(--sp-3);
     padding: var(--sp-5);
   }
-  .form.bare {
-    gap: var(--sp-2);
-    padding: var(--sp-2) 0 0;
-  }
   .center {
     align-self: center;
-  }
-  .center-text {
-    margin-top: calc(-1 * var(--sp-2));
-    text-align: center;
-  }
-  .bio {
-    margin-top: var(--sp-2);
-  }
-  .or {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    margin-top: calc(-1 * var(--sp-1));
-    font-size: var(--text-xs);
-    color: var(--fg-3);
-    white-space: nowrap;
-  }
-  .or::before,
-  .or::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border-strong);
-  }
-  .forgot {
-    color: var(--fg-2);
-    font-size: var(--text-sm);
-    font-weight: var(--w-regular);
-  }
-  .forgot:hover {
-    color: var(--fg);
   }
   .danger-link {
     color: var(--fg-3);

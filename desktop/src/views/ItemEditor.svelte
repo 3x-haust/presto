@@ -123,7 +123,7 @@
   {#if d}
     <form class="editor" onsubmit={(e) => (e.preventDefault(), save())}>
       <div class="hero">
-        <ItemIcon type={d.type} title={d.title} sites={d.sites} size={48} />
+        <ItemIcon type={d.type} title={d.title} sites={d.sites} size={64} />
         <div class="titlebox">
           <input
             bind:this={titleEl}
@@ -278,7 +278,7 @@
 <style>
   .bar {
     flex: none;
-    height: var(--h-titlebar);
+    height: var(--h-bar);
     display: flex;
     align-items: center;
     gap: var(--sp-2);
@@ -289,6 +289,7 @@
   }
   .bar :global(.btn) {
     -webkit-app-region: no-drag;
+    height: 28px;
   }
   .spacer {
     flex: 1;
@@ -296,10 +297,10 @@
   .scroll {
     flex: 1;
     overflow: auto;
-    padding: 0 var(--sp-6) var(--sp-10);
+    padding: var(--sp-2) var(--sp-8) var(--sp-10);
   }
   .editor {
-    max-width: 600px;
+    max-width: 640px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -309,8 +310,8 @@
   .hero {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-1) 0;
+    gap: var(--sp-5);
+    padding: var(--sp-2) 0 var(--sp-1) var(--sp-1);
   }
   .titlebox {
     flex: 1;
@@ -325,7 +326,7 @@
     outline: 0;
     background: transparent;
     font-size: var(--text-2xl);
-    font-weight: var(--w-semibold);
+    font-weight: var(--w-bold);
     letter-spacing: var(--tracking-tight);
     color: var(--fg);
   }
@@ -339,30 +340,31 @@
     color: var(--danger);
   }
   .fav {
-    color: var(--fg);
+    color: var(--star);
   }
   .group {
     overflow: visible;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
   .frow {
     position: relative;
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    align-items: center;
-    column-gap: var(--sp-3);
-    min-height: 38px;
-    padding: 4px var(--sp-1) 4px var(--sp-3);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+    min-height: 54px;
+    padding: 8px var(--sp-2) 6px var(--sp-4);
   }
-  .frow > .genpop,
-  .frow > .pad {
-    grid-column: 1 / -1;
+  .frow:first-child {
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
   }
   .frow + .frow::before,
   .adds::before {
     content: '';
     position: absolute;
     top: 0;
-    left: var(--sp-3);
+    left: 0;
     right: 0;
     border-top: 1px solid var(--border);
   }
@@ -370,7 +372,8 @@
     background: color-mix(in srgb, var(--accent) 9%, transparent);
   }
   .flabel {
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
+    line-height: 1.3;
     color: var(--fg-2);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -396,7 +399,7 @@
     outline: 0;
     background: transparent;
     color: var(--fg);
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
     resize: vertical;
   }
   .plain::placeholder {
@@ -434,7 +437,7 @@
     display: flex;
     gap: var(--sp-1);
     position: relative;
-    padding: var(--sp-1) var(--sp-1);
+    padding: var(--sp-1) var(--sp-2);
     flex-wrap: wrap;
   }
   .pad {
@@ -450,7 +453,7 @@
       grid-template-columns: 1fr;
     }
     .scroll {
-      padding: 0 var(--sp-4) var(--sp-8);
+      padding: var(--sp-2) var(--sp-4) var(--sp-8);
     }
   }
   .tagbox {

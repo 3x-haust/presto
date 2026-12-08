@@ -142,7 +142,7 @@ export async function play(scene: string) {
     case 'plus-menu':
       app.selected = first;
       await wait(100);
-      await click('.list header .btn.primary');
+      await click('.toolbar .new');
       break;
     case 'issue':
       select('Google');
@@ -152,7 +152,7 @@ export async function play(scene: string) {
       await wait(200);
       await click('.bar .btn[aria-haspopup="menu"]');
       await wait(100);
-      await click('.menu .item');
+      await click('.menu .item', t('detail.largeType'));
       break;
     case 'records':
       app.selected = first;
@@ -165,12 +165,39 @@ export async function play(scene: string) {
       await click('.field .eye');
       break;
     case 'folded':
-      remember('folded', ['kinds']);
+      remember('folded', ['tags']);
       app.selected = first;
       break;
     case 'side-hidden':
       remember('sidebarHidden', true);
       app.selected = first;
+      break;
+    case 'category-menu':
+      app.selected = first;
+      await wait(150);
+      await click('.list .cat');
+      break;
+    case 'category':
+      app.category = 'login';
+      app.selected = first;
+      break;
+    case 'recent':
+      app.sort = 'recent';
+      app.selected = first;
+      break;
+    case 'vault-menu':
+      app.selected = first;
+      await wait(150);
+      await click('.sidebar .vault');
+      break;
+    case 'settings-security':
+      app.page = { kind: 'settings', section: 'security' };
+      break;
+    case 'settings-agents':
+      app.page = { kind: 'settings', section: 'agents' };
+      break;
+    case 'settings-data':
+      app.page = { kind: 'settings', section: 'data' };
       break;
     case 'pick':
       remember('startHidden', true);

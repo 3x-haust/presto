@@ -2,47 +2,53 @@
   import { t, type Key } from '../lib/i18n';
   let { score, label = true }: { score: number; label?: boolean } = $props();
   const tone = $derived(score <= 1 ? 'danger' : score === 2 ? 'warn' : 'ok');
+  const r = 5.5;
+  const c = 2 * Math.PI * r;
+  const frac = $derived(Math.max(0.12, Math.min(1, (score + 1) / 5)));
 </script>
 
 <span class="strength {tone}">
-  <span class="bars">
-    {#each [0, 1, 2, 3] as i}<span class:on={i < Math.max(score, 1)}></span>{/each}
-  </span>
   {#if label}<span class="text">{t(`detail.strength${score}` as Key)}</span>{/if}
+  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+    <circle cx="7" cy="7" r={r} class="track" />
+    <circle cx="7" cy="7" r={r} class="arc" stroke-dasharray={c} stroke-dashoffset={c * (1 - frac)} />
+  </svg>
 </span>
 
 <style>
   .strength {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-2);
-    font-size: var(--text-xs);
-    font-weight: var(--w-medium);
+    gap: 6px;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+    white-space: nowrap;
   }
-  .bars {
-    display: inline-flex;
-    gap: 3px;
+  svg {
+    flex: none;
+    transform: rotate(-90deg);
   }
-  .bars span {
-    width: 10px;
-    height: 3px;
-    border-radius: var(--r-full);
-    background: var(--border-strong);
-    transition: background var(--dur) var(--ease);
+  circle {
+    fill: none;
+    stroke-width: 2.2;
   }
-  .danger {
+  .track {
+    stroke: var(--border);
+  }
+  .arc {
+    stroke-linecap: round;
+    transition: stroke-dashoffset var(--dur-slow) var(--ease);
+  }
+  .ok .arc {
+    stroke: var(--accent-press);
+  }
+  .warn .arc {
+    stroke: var(--warn);
+  }
+  .danger .arc {
+    stroke: var(--danger);
+  }
+  .danger .text {
     color: var(--danger);
-  }
-  .warn {
-    color: var(--warn);
-  }
-  .ok {
-    color: var(--accent-text);
-  }
-  .bars span.on {
-    background: currentColor;
-  }
-  .ok .bars span.on {
-    background: var(--accent-press);
   }
 </style>

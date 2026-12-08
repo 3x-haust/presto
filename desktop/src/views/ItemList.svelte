@@ -2,51 +2,52 @@
   import Icon from '../components/Icon.svelte';
   import ItemIcon from '../components/ItemIcon.svelte';
   import Empty from '../components/Empty.svelte';
-  import { t, typeName } from '../lib/i18n';
   import Menu, { type MenuEntry } from '../components/Menu.svelte';
-  import { app, remember, startOpen, visibleItems } from '../lib/state.svelte';
-  import { kb, mod, tip } from '../lib/util';
+  import { KINDS, kind } from '../lib/kinds';
+  import { t, typeName } from '../lib/i18n';
+  import { app, groupedItems, startOpen } from '../lib/state.svelte';
 
   let { mode }: { mode: 'wide' | 'medium' | 'compact' } = $props();
 
-  const list = $derived.by(() => {
+  const groups = $derived.by(() => {
     void app.revision;
     void app.query;
     void app.filter;
+    void app.category;
     void app.sort;
-    return visibleItems();
+    return groupedItems();
+  });
+  const total = $derived(groups.reduce((n, g) => n + g.items.length, 0));
+
+  const byType = $derived.by(() => {
+    const m = new Map<string, number>();
+    for (const i of app.items) m.set(i.type, (m.get(i.type) ?? 0) + 1);
+    return m;
   });
 
-  const heading = $derived.by(() => {
-    const f = app.filter;
-    if (f.kind === 'favorites') return t('nav.favorites');
-    if (f.kind === 'type') return typeName(f.type);
-    if (f.kind === 'folder' || f.kind === 'tag') return f.name;
-    return t('nav.all');
-  });
+  let catBtn = $state<HTMLButtonElement>();
+  let sortBtn = $state<HTMLButtonElement>();
+  let menu = $state<'cat' | 'sort' | null>(null);
 
-  let plusBtn = $state<HTMLButtonElement>();
-  let plusOpen = $state(false);
-  const sideButton = $derived(mode !== 'wide' || app.sidebarHidden);
-
-  const plusItems = $derived<MenuEntry[]>([
-    { label: t('plus.login'), icon: 'key', onselect: () => newItem('login') },
-    { label: t('plus.other'), icon: 'plus', kbd: kb('⌘N'), onselect: () => (app.sheet = { name: 'new-item' }) },
+  const catItems = $derived<MenuEntry[]>([
+    { label: t('list.allCategories'), icon: 'grid', checked: !app.category, kbd: String(app.items.length), onselect: () => (app.category = null) },
     'sep',
-    { label: t('plus.generate'), icon: 'wand', onselect: () => (app.page = { kind: 'generator' }) },
-    { label: t('plus.import'), icon: 'download', onselect: () => (app.sheet = { name: 'import' }) },
+    ...KINDS.filter((k) => byType.has(k.type)).map((k) => ({
+      label: typeName(k.type),
+      icon: k.icon,
+      checked: app.category === k.type,
+      kbd: String(byType.get(k.type)),
+      onselect: () => (app.category = k.type),
+    })),
+  ]);
+  const sortItems = $derived<MenuEntry[]>([
+    { label: t('list.sortName'), checked: app.sort === 'name', onselect: () => (app.sort = 'name') },
+    { label: t('list.sortRecent'), checked: app.sort === 'recent', onselect: () => (app.sort = 'recent') },
   ]);
 
-  function newItem(type: string) {
-    app.page = { kind: 'items' };
-    app.editing = { id: null, type };
-    app.compactPane = 'detail';
-  }
-
-  function nav() {
-    if (mode === 'wide') remember('sidebarHidden', false);
-    else app.compactPane = 'nav';
-  }
+  $effect(() => {
+    if (app.category && !byType.has(app.category)) app.category = null;
+  });
 
   function select(id: string) {
     app.selected = id;
@@ -56,45 +57,18 @@
 </script>
 
 <section class="list">
-  <header class="drag">
-    {#if sideButton}
-      <button class="btn quiet icon" onclick={nav} title={mode === 'wide' ? tip(t('nav.showSidebar'), '⌃⌘S') : t('nav.menu')} aria-label={mode === 'wide' ? t('nav.showSidebar') : t('nav.menu')}><Icon name="sidebar" /></button>
-    {/if}
-    <div class="search">
-      <Icon name="search" size={14} />
-      <input
-        id="search"
-        type="search"
-        placeholder={t('list.search')}
-        bind:value={app.query}
-        autocomplete="off"
-        spellcheck="false"
-        onkeydown={(e) => {
-          if (e.key === 'Escape') {
-            app.query = '';
-            (e.target as HTMLInputElement).blur();
-          } else if (e.key === 'ArrowDown' && list.length) {
-            e.preventDefault();
-            (e.target as HTMLInputElement).blur();
-            select(list[0].id);
-          } else if (e.key === 'Enter' && list.length) {
-            select(list[0].id);
-          }
-        }}
-      />
-      {#if !app.query}<span class="kbd">{mod}F</span>{/if}
-    </div>
-    <button class="btn primary icon" bind:this={plusBtn} onclick={() => (plusOpen = !plusOpen)} title={tip(t('nav.newItem'), '⌘N')} aria-label={t('nav.newItem')} aria-haspopup="menu"><Icon name="plus" stroke={2} /></button>
-  </header>
-
-  <div class="sub">
-    <h2>{heading}</h2>
-    <button class="sort" onclick={() => (app.sort = app.sort === 'name' ? 'recent' : 'name')}>
-      {app.sort === 'name' ? t('list.sortName') : t('list.sortRecent')}<Icon name="chevronDown" size={12} />
+  <div class="head">
+    <button class="cat" class:open={menu === 'cat'} bind:this={catBtn} onclick={() => (menu = menu === 'cat' ? null : 'cat')} aria-haspopup="menu">
+      <Icon name={app.category ? kind(app.category).icon : 'grid'} size={15} />
+      <span>{app.category ? typeName(app.category) : t('list.allCategories')}</span>
+      <Icon name="chevronDown" size={12} stroke={2} />
+    </button>
+    <button class="btn quiet icon sort" class:open={menu === 'sort'} bind:this={sortBtn} onclick={() => (menu = menu === 'sort' ? null : 'sort')} title={t('list.sortBy')} aria-label={t('list.sortBy')} aria-haspopup="menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14M3.5 15.5 7 19l3.5-3.5M13 7h8M13 12h6M13 17h4" /></svg>
     </button>
   </div>
 
-  <div class="rows" role="listbox" aria-label={heading}>
+  <div class="rows" role="listbox" aria-label={t('nav.all')}>
     {#if app.items.length === 0}
       <Empty icon="key" title={t('list.empty')}>
         {#if !startOpen()}
@@ -102,38 +76,42 @@
         {/if}
         <button class="btn" onclick={() => (app.sheet = { name: 'new-item' })}><Icon name="plus" />{t('nav.newItem')}</button>
       </Empty>
-    {:else if list.length === 0}
+    {:else if total === 0}
       {#if app.query}
         <Empty icon="search" tone="muted" title={t('list.noResults')} />
       {:else}
         <Empty icon={app.filter.kind === 'favorites' ? 'star' : 'folder'} tone="muted" title={t('list.empty')} />
       {/if}
     {:else}
-      {#each list as item (item.id)}
-        <button
-          class="row"
-          class:on={app.selected === item.id}
-          data-item={item.id}
-          role="option"
-          aria-selected={app.selected === item.id}
-          onclick={() => select(item.id)}
-        >
-          <ItemIcon type={item.type} title={item.title} sites={item.sites} size={28} />
-          <span class="text">
-            <span class="title">{item.title}</span>
-            <span class="subtitle">{item.subtitle || typeName(item.type)}</span>
-          </span>
-          {#if item.favorite}<span class="fav"><Icon name="starFill" size={11} /></span>{/if}
-        </button>
+      {#each groups as g (g.key)}
+        <h3 class="group"><span>{g.title}</span><em>{g.items.length}</em></h3>
+        {#each g.items as item (item.id)}
+          <button
+            class="row"
+            class:on={app.selected === item.id}
+            data-item={item.id}
+            role="option"
+            aria-selected={app.selected === item.id}
+            onclick={() => select(item.id)}
+          >
+            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={32} fav={item.favorite} />
+            <span class="text">
+              <span class="title">{item.title}</span>
+              <span class="subtitle">{item.subtitle || typeName(item.type)}</span>
+            </span>
+          </button>
+        {/each}
       {/each}
     {/if}
     {#if app.unreadable}<p class="unreadable"><Icon name="alert" size={14} />{t('list.unreadable', { n: app.unreadable })}</p>{/if}
   </div>
-  <footer class="faint">{list.length === 1 ? t('list.count1') : t('list.count', { n: list.length })}</footer>
 </section>
 
-{#if plusOpen && plusBtn}
-  <Menu anchor={plusBtn} items={plusItems} align="end" onclose={() => (plusOpen = false)} />
+{#if menu === 'cat' && catBtn}
+  <Menu anchor={catBtn} items={catItems} width={232} onclose={() => (menu = null)} />
+{/if}
+{#if menu === 'sort' && sortBtn}
+  <Menu anchor={sortBtn} items={sortItems} align="end" width={180} onclose={() => (menu = null)} />
 {/if}
 
 <style>
@@ -145,109 +123,99 @@
     background: var(--bg-list);
     border-right: 1px solid var(--border);
   }
-  header {
+  .head {
     flex: none;
-    height: var(--h-titlebar);
+    height: var(--h-bar);
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--sp-2);
-    padding: 0 var(--sp-3);
+    padding: 0 var(--sp-2) 0 var(--sp-3);
   }
-  :global(.inset:not(.wide)) header,
-  :global(.inset.side-hidden) header {
-    padding-left: 84px;
-  }
-  .search {
-    flex: 1;
+  .cat {
     min-width: 0;
     height: 28px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 0 var(--sp-2);
-    border-radius: var(--r-md);
-    background: var(--bg-sunken);
-    color: var(--fg-3);
-    -webkit-app-region: no-drag;
-    transition: box-shadow var(--dur-fast) var(--ease);
-  }
-  .search:focus-within {
-    box-shadow: var(--focus-ring);
-  }
-  .search input {
-    flex: 1;
-    min-width: 0;
+    padding: 0 8px 0 7px;
     border: 0;
-    outline: 0;
+    border-radius: var(--r-md);
     background: transparent;
-    font-size: var(--text-md);
     color: var(--fg);
-  }
-  .search input::placeholder {
-    color: var(--fg-3);
-  }
-  .search input::-webkit-search-cancel-button {
-    display: none;
-  }
-  .search .kbd {
-    background: transparent;
-  }
-  header :global(.btn) {
-    -webkit-app-region: no-drag;
-  }
-  header :global(.btn.primary.icon) {
-    width: 28px;
-    height: 28px;
-  }
-  .sub {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: var(--sp-1) var(--sp-4) var(--sp-2);
-  }
-  h2 {
     font-size: var(--text-md);
-    font-weight: var(--w-semibold);
+    font-weight: var(--w-medium);
+    white-space: nowrap;
+  }
+  .cat span {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+  .cat :global(svg) {
+    flex: none;
+    color: var(--fg-2);
+  }
+  .cat:hover,
+  .cat.open {
+    background: var(--bg-hover);
   }
   .sort {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    border: 0;
-    padding: 0;
-    background: transparent;
     color: var(--fg-2);
-    font-size: var(--text-xs);
-    white-space: nowrap;
   }
-  .sort:hover {
-    color: var(--fg);
+  .sort.open {
+    background: var(--bg-press);
   }
   .rows {
     flex: 1;
     overflow: auto;
-    padding: 0 var(--sp-2) var(--sp-2);
+    padding: 0 var(--sp-2) var(--sp-3);
+  }
+  .group {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0;
+    padding: 14px 10px 6px;
+    font-size: var(--text-xs);
+    font-weight: var(--w-semibold);
+    color: var(--fg-2);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+  }
+  .group:first-child {
+    padding-top: 4px;
+  }
+  .group span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .group em {
+    font-style: normal;
+    font-weight: var(--w-regular);
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
   }
   .row {
+    --ring: var(--bg-list);
     width: 100%;
     height: var(--size-row);
-    transition: background var(--dur-fast) var(--ease);
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 var(--sp-2);
+    gap: 11px;
+    padding: 0 10px;
     border: 0;
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     background: transparent;
     text-align: left;
+    transition: background var(--dur-fast) var(--ease);
   }
   .row:hover {
+    --ring: color-mix(in srgb, var(--bg-list) 95.5%, var(--fg));
     background: var(--bg-hover);
   }
   .row.on {
+    --ring: var(--row-selected);
     background: var(--row-selected);
   }
   .text {
@@ -255,6 +223,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 1px;
     line-height: 1.3;
   }
   .title,
@@ -265,15 +234,12 @@
   }
   .title {
     font-size: var(--text-md);
-    font-weight: var(--w-medium);
+    font-weight: var(--w-semibold);
     color: var(--fg);
   }
   .subtitle {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--fg-2);
-  }
-  .fav {
-    color: var(--fg-3);
   }
   .unreadable {
     display: flex;
@@ -282,11 +248,5 @@
     padding: var(--sp-2);
     font-size: var(--text-sm);
     color: var(--warn);
-  }
-  footer {
-    flex: none;
-    padding: 6px var(--sp-4);
-    font-size: var(--text-xs);
-    border-top: 1px solid var(--border);
   }
 </style>

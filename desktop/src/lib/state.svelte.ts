@@ -1,11 +1,10 @@
 import { api, failOf, on } from './api';
-import { errorText, fieldLabel, t } from './i18n';
+import { errorText, fieldLabel, lang, t } from './i18n';
 import type { Finding, Overview, Prompt, Status } from './types';
 
 export type Filter =
   | { kind: 'all' }
   | { kind: 'favorites' }
-  | { kind: 'type'; type: string }
   | { kind: 'folder'; name: string }
   | { kind: 'tag'; name: string };
 
@@ -35,6 +34,7 @@ export const app = $state({
   items: [] as Overview[],
   unreadable: 0,
   filter: { kind: 'all' } as Filter,
+  category: null as string | null,
   page: { kind: 'items' } as Page,
   query: '',
   sort: 'name' as 'name' | 'recent',
@@ -234,14 +234,16 @@ export async function wireEvents() {
   });
 }
 
-export function visibleItems(): Overview[] {
+export type Group = { key: string; title: string; items: Overview[] };
+
+function filtered(): Overview[] {
   const q = app.query.trim().toLowerCase();
   const f = app.filter;
-  let list = app.items.filter((i) => {
+  const list = app.items.filter((i) => {
     if (f.kind === 'favorites' && !i.favorite) return false;
-    if (f.kind === 'type' && i.type !== f.type) return false;
     if (f.kind === 'folder' && i.folder !== f.name) return false;
     if (f.kind === 'tag' && !i.tags.includes(f.name)) return false;
+    if (app.category && i.type !== app.category) return false;
     if (!q) return true;
     return (
       i.title.toLowerCase().includes(q) ||
@@ -251,10 +253,41 @@ export function visibleItems(): Overview[] {
       (i.folder ?? '').toLowerCase().includes(q)
     );
   });
-  list = [...list].sort((a, b) =>
+  return list.sort((a, b) =>
     app.sort === 'recent' ? b.updatedAt - a.updatedAt : a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
   );
-  return list;
+}
+
+export function groupedItems(): Group[] {
+  const list = filtered();
+  if (!list.length) return [];
+  if (app.sort === 'recent') {
+    const fmt = new Intl.DateTimeFormat(lang === 'ko' ? 'ko-KR' : 'en-US', { year: 'numeric', month: 'long' });
+    const groups: Group[] = [];
+    for (const i of list) {
+      const d = new Date(i.updatedAt);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const last = groups[groups.length - 1];
+      if (last?.key === key) last.items.push(i);
+      else groups.push({ key, title: fmt.format(d), items: [i] });
+    }
+    return groups;
+  }
+  const f = app.filter;
+  const whole =
+    app.query.trim() ? t('list.results') : f.kind === 'favorites' ? t('nav.favorites') : f.kind === 'folder' || f.kind === 'tag' ? f.name : t('nav.all');
+  if (app.query.trim() || f.kind === 'favorites') return [{ key: 'all', title: whole, items: list }];
+  const fav = list.filter((i) => i.favorite);
+  const rest = list.filter((i) => !i.favorite);
+  if (!fav.length || !rest.length) return [{ key: 'all', title: whole, items: list }];
+  return [
+    { key: 'fav', title: t('nav.favorites'), items: fav },
+    { key: 'all', title: whole, items: rest },
+  ];
+}
+
+export function visibleItems(): Overview[] {
+  return groupedItems().flatMap((g) => g.items);
 }
 
 export type StartStep = { key: 'import' | 'ext' | 'touch'; done: boolean };

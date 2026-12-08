@@ -243,8 +243,9 @@ textarea.input {
 }
 
 .card {
-  background: var(--bg-group);
+  background: var(--bg);
   border-radius: var(--r-xl);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .section-title {

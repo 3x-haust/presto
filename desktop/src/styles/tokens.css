@@ -47,11 +47,12 @@
 
   --size-control: 26px;
   --size-control-lg: 30px;
-  --size-row: 46px;
+  --size-row: 52px;
   --size-side-row: 28px;
-  --w-sidebar: 208px;
-  --w-list: 280px;
+  --w-sidebar: 220px;
+  --w-list: 300px;
   --h-titlebar: 52px;
+  --h-bar: 44px;
 
   --lime: #b8e548;
   --lime-press: #9bcb2f;
@@ -87,6 +88,7 @@
   --tile-fg: #ffffff;
   --tile-ring: rgba(0, 0, 0, 0.08);
   --row-selected: #ecf6d2;
+  --star: #8cbf1f;
   --toast-ok: #b8e548;
   --pw-digit: #3f6b12;
   --pw-symbol: #b25b1e;
@@ -148,6 +150,7 @@
     --tile-fg: #ededea;
     --tile-ring: rgba(255, 255, 255, 0.14);
     --row-selected: rgba(255, 255, 255, 0.09);
+    --star: #b8e548;
     --toast-ok: #3f6b12;
     --pw-digit: #c9ee6e;
     --pw-symbol: #f0965a;

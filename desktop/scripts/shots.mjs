@@ -31,6 +31,10 @@ const shots = [
   ['08g-issue', '', WIDE, null, 'issue'],
   ['08h-plus-menu', '', WIDE, null, 'plus-menu'],
   ['08i-sidebar-folded', '', WIDE, null, 'folded'],
+  ['08k-category-menu', '', WIDE, null, 'category-menu'],
+  ['08l-category-login', '', WIDE, null, 'category'],
+  ['08m-sort-recent', '', WIDE, null, 'recent'],
+  ['08n-vault-menu', '', WIDE, null, 'vault-menu'],
   ['08j-sidebar-hidden', '', WIDE, null, 'side-hidden'],
   ['09-card', '', WIDE, null, 'card'],
   ['10-edit', '', WIDE, null, 'edit'],
@@ -42,6 +46,9 @@ const shots = [
   ['16-generator', '', WIDE, null, 'generator'],
   ['17-activity', '', WIDE, null, 'activity'],
   ['18-settings', 'sync=on&bio=on', WIDE, null, 'settings'],
+  ['18b-settings-security', 'sync=on&bio=on', WIDE, null, 'settings-security'],
+  ['18c-settings-agents', 'sync=on&bio=on', WIDE, null, 'settings-agents'],
+  ['18d-settings-data', 'sync=on&bio=on', WIDE, null, 'settings-data'],
   ['19-settings-sharing', 'sync=on&bio=on', WIDE, null, 'settings-sharing'],
   ['20-import', '', WIDE, null, 'import'],
   ['21-export', '', WIDE, null, 'export'],
@@ -104,7 +111,7 @@ try {
           await page.waitForTimeout(300);
         }
         if (scene === 'narrow-nav') {
-          await page.click('.list header .btn.icon');
+          await page.click('.toolbar .side');
           await page.waitForTimeout(300);
         }
         await page.waitForTimeout(scene ? 700 : 300);

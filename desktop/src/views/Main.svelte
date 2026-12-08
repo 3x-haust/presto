@@ -9,6 +9,7 @@
   import Generator from './Generator.svelte';
   import Settings from './Settings.svelte';
   import Sheets from './Sheets.svelte';
+  import Toolbar from './Toolbar.svelte';
   import Icon from '../components/Icon.svelte';
   import { inTauri, on, onFileDrop, pickFile } from '../lib/api';
   import { t } from '../lib/i18n';
@@ -29,8 +30,8 @@
   }
 
   $effect(() => {
-    const side = mode === 'wide' && !app.sidebarHidden ? 208 : 0;
-    const list = itemsPage && mode !== 'compact' ? 280 : 0;
+    const side = mode === 'wide' && !app.sidebarHidden ? 220 : 0;
+    const list = (itemsPage || app.page.kind === 'settings') && mode !== 'compact' ? 300 : 0;
     const left = side + list;
     document.documentElement.style.setProperty('--toast-x', mode === 'compact' ? '50%' : `${left + (width - left) / 2}px`);
     return () => document.documentElement.style.removeProperty('--toast-x');
@@ -177,33 +178,33 @@
     <div class="drawer"><Sidebar {mode} /></div>
   {/if}
 
-  {#if itemsPage}
-    {#if mode !== 'compact' || app.compactPane !== 'detail'}
-      <ItemList {mode} />
-    {/if}
-    {#if mode !== 'compact' || app.compactPane === 'detail'}
-      <section class="detail">
-        {#if app.editing}
-          {#key `${app.editing.id}:${app.editing.type}`}<ItemEditor {mode} />{/key}
-        {:else}
-          <ItemDetail {mode} />
+  <div class="right">
+    <Toolbar {mode} sideButton={mode !== 'wide' || sideHidden} />
+    {#if itemsPage}
+      <div class="body">
+        {#if mode !== 'compact' || app.compactPane !== 'detail'}
+          <ItemList {mode} />
+        {/if}
+        {#if mode !== 'compact' || app.compactPane === 'detail'}
+          <section class="detail">
+            {#if app.editing}
+              {#key `${app.editing.id}:${app.editing.type}`}<ItemEditor {mode} />{/key}
+            {:else}
+              <ItemDetail {mode} />
+            {/if}
+          </section>
+        {/if}
+      </div>
+    {:else}
+      <section class="page">
+        {#if app.page.kind === 'watchtower'}<Watchtower />
+        {:else if app.page.kind === 'activity'}<Activity />
+        {:else if app.page.kind === 'generator'}<Generator />
+        {:else if app.page.kind === 'settings'}<Settings section={app.page.section} {mode} />
         {/if}
       </section>
     {/if}
-  {:else}
-    <section class="page">
-      {#if mode !== 'wide' || sideHidden}
-        <div class="pagebar drag">
-          <button class="btn quiet icon" onclick={toggleSidebar} aria-label={sideHidden ? t('nav.showSidebar') : t('nav.menu')} title={sideHidden ? t('nav.showSidebar') : t('nav.menu')}><Icon name="sidebar" /></button>
-        </div>
-      {/if}
-      {#if app.page.kind === 'watchtower'}<Watchtower />
-      {:else if app.page.kind === 'activity'}<Activity />
-      {:else if app.page.kind === 'generator'}<Generator />
-      {:else if app.page.kind === 'settings'}<Settings section={app.page.section} />
-      {/if}
-    </section>
-  {/if}
+  </div>
 
   {#if dropping}
     <div class="dropzone">
@@ -224,45 +225,43 @@
     overflow: hidden;
     background: var(--bg);
   }
-  .main.wide.items {
-    grid-template-columns: var(--w-sidebar) var(--w-list) minmax(0, 1fr);
-  }
-  .main.wide.side-hidden {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .main.wide.side-hidden.items {
-    grid-template-columns: var(--w-list) minmax(0, 1fr);
-  }
-  .main.medium {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .main.medium.items {
-    grid-template-columns: var(--w-list) minmax(0, 1fr);
-  }
+  .main.side-hidden,
+  .main.medium,
   .main.compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .right {
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: var(--w-list) minmax(0, 1fr);
+  }
+  .compact .body {
     grid-template-columns: minmax(0, 1fr);
   }
   .detail,
   .page {
     min-width: 0;
+    min-height: 0;
     height: 100%;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     background: var(--bg);
   }
-  .pagebar {
-    flex: none;
-    height: var(--h-titlebar);
-    display: flex;
-    align-items: center;
-    padding: 0 var(--sp-3);
+  .page {
+    flex: 1;
   }
-  .inset .pagebar {
-    padding-left: 84px;
-  }
-  .pagebar :global(.btn) {
-    -webkit-app-region: no-drag;
+  .page > :global(.pagewrap),
+  .page > :global(.wrap) {
+    padding-top: var(--sp-6);
   }
   .lights {
     position: fixed;

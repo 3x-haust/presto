@@ -106,9 +106,9 @@
     color: var(--fg-2);
   }
   .why {
-    padding: var(--sp-3);
-    border-radius: var(--r-md);
-    background: var(--bg-group);
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-xl);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
   .why .label {
     margin: 0 0 2px;

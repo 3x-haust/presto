@@ -1,6 +1,5 @@
 <script lang="ts">
   import { app } from '../lib/state.svelte';
-  import NewItem from './sheets/NewItem.svelte';
   import ImportSheet from './sheets/ImportSheet.svelte';
   import ExportSheet from './sheets/ExportSheet.svelte';
   import ChangePassword from './sheets/ChangePassword.svelte';
@@ -17,8 +16,7 @@
 
 {#if app.sheet}
   {@const s = app.sheet}
-  {#if s.name === 'new-item'}<NewItem onclose={close} />
-  {:else if s.name === 'import'}<ImportSheet onclose={close} path={s.path} />
+  {#if s.name === 'import'}<ImportSheet onclose={close} path={s.path} />
   {:else if s.name === 'export'}<ExportSheet onclose={close} />
   {:else if s.name === 'change-password'}<ChangePassword onclose={close} />
   {:else if s.name === 'new-recovery'}<NewRecovery onclose={close} />

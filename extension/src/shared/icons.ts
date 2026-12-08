@@ -23,6 +23,11 @@ export const icons = {
   person: stroke('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'),
   chevron: stroke('<path d="m9 6 6 6-6 6"/>', 14),
   plus: stroke('<path d="M12 5v14M5 12h14"/>', 14),
+  copy: stroke('<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>'),
+  more: stroke('<circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>'),
+  external: stroke('<path d="M14 4.5h5.5V10M19.5 4.5 11 13M17.5 14v4.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1H10"/>'),
+  check: stroke('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  list: stroke('<path d="M8.5 7h11M8.5 12h11M8.5 17h11"/><circle cx="4.75" cy="7" r=".9" fill="currentColor"/><circle cx="4.75" cy="12" r=".9" fill="currentColor"/><circle cx="4.75" cy="17" r=".9" fill="currentColor"/>'),
 };
 
 export function initial(text: string): string {

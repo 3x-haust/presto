@@ -31,6 +31,7 @@ function render(): void {
   app.innerHTML = `
     <h1>${mark(26)}${esc(t("settingsTitle"))}</h1>
     ${access ? "" : `<div class="group"><div class="item"><div class="text"><div class="title">${esc(t("siteAccess"))}</div><div class="hint">${esc(t("siteAccessHint"))}</div></div><button class="btn" data-act="access">${esc(t("allow"))}</button></div></div>`}
+    <h2>${esc(t("general"))}</h2>
     <div class="group">
       ${toggle("autofill", t("autofill"))}
       <div class="item"><div class="text"><div class="title">${esc(t("inlineMenu"))}</div></div>
@@ -39,13 +40,14 @@ function render(): void {
       ${toggle("passkeys", t("passkeysSetting"))}
       ${toggle("allowInsecure", t("insecureSites"))}
     </div>
+    <h2>${esc(t("excludedSites"))}</h2>
     <div class="group">
-      <div class="item"><div class="text"><div class="title">${esc(t("excludedSites"))}</div></div></div>
       <form class="add" id="add"><input id="domain" placeholder="example.com" autocomplete="off" spellcheck="false"><button class="btn quiet" type="submit">${esc(t("add"))}</button></form>
       ${error ? `<div class="err">${esc(error)}</div>` : ""}
       ${domains}
     </div>
-    <div class="group"><div class="item"><div class="text"><div class="title">${esc(t("connection"))}</div></div><div class="status"><span class="dot ${dot}"></span>${esc(connText())}</div></div></div>
+    <h2>${esc(t("connection"))}</h2>
+    <div class="group"><div class="item"><div class="text"><div class="title">${esc(t("appName"))}</div></div><div class="status"><span class="dot ${dot}"></span>${esc(connText())}</div></div></div>
     <div class="about">${esc(t("about"))}</div>`;
 }
 

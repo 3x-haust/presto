@@ -14,6 +14,7 @@ iframe { position: fixed; z-index: 2147483647; border: 0; margin: 0; padding: 0;
   opacity: 0; transform: translateY(-2px); transition: opacity .14s ease, transform .14s ease; }
 iframe.on { display: block; }
 iframe.shown { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .icon, iframe { transition: none; } iframe { transform: none; } }
 `;
 
 export type Placement = "field" | "card";

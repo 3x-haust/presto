@@ -1,8 +1,9 @@
 html, body { background: var(--page); }
 body { min-height: 100vh; }
 .wrap { max-width: 540px; margin: 0 auto; padding: 36px 20px 60px; }
-h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; margin: 0 0 20px; }
-.group { background: var(--bg); border-radius: 10px; margin-bottom: 14px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+h2 { margin: 18px 0 6px 2px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.group { background: var(--bg); border-radius: 10px; margin-bottom: 8px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .item { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 9px 14px; }
 .item + .item { border-top: 1px solid var(--line); }
 .item .text { flex: 1; min-width: 0; }
@@ -18,7 +19,7 @@ h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight
 .seg { display: inline-flex; background: var(--surface); border-radius: 6px; padding: 2px; flex: none; }
 .seg button { border: 0; background: transparent; height: 22px; padding: 0 10px; border-radius: 5px; cursor: default; color: var(--muted); font-size: 12px; font-weight: 500; }
 .seg button.on { background: var(--btn); color: var(--text); box-shadow: var(--btn-edge); }
-.add { display: flex; gap: 8px; padding: 2px 14px 12px; }
+.add { display: flex; gap: 8px; padding: 12px 14px; }
 .add input { flex: 1; height: 26px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); padding: 0 8px; outline: 0; }
 .add input:focus { border-color: var(--accent-press); box-shadow: 0 0 0 3px var(--focus); }
 .domains { padding: 0 6px 8px; }
