@@ -568,7 +568,8 @@ const Band = styled(motion.section)`
     .ask { right: 0; }
   }
   @media (max-width: 640px) {
-    .band-in { padding: 72px 16px; }
+    .band-in { padding: 72px 24px; }
+    pre { padding: 16px 16px 22px; font-size: 12px; }
     .agents-art { padding-bottom: 0; }
     .ask { position: relative; width: 100%; margin-top: -24px; }
     pre { font-size: 12px; }
