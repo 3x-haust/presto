@@ -1,10 +1,12 @@
 mod ask;
+mod mark;
+mod style;
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, anyhow, bail};
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, CommandFactory, Parser, Subcommand};
 use presto_core::generator::{PassphraseRules, PasswordRules};
 use presto_core::{
     Access, Item, ItemType, RecoveryKey, SecretKey, Vault, check, generator, io, totp,
@@ -38,7 +40,6 @@ enum Cmd {
         #[arg(long, help = "Where to save the recovery kit (default: Downloads)")]
         kit: Option<PathBuf>,
     },
-    #[command(about = "Use a vault made on another device (e.g. in a synced folder)")]
     #[command(
         about = "Sync through a cloud folder (iCloud Drive, Dropbox, Google Drive, OneDrive...)"
     )]
@@ -48,6 +49,7 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    #[command(about = "Use a vault made on another device (e.g. in a synced folder)")]
     Join {
         #[arg(help = "A vault file, or a sync folder that has one")]
         path: PathBuf,
@@ -315,9 +317,18 @@ struct GenArgs {
 }
 
 fn main() {
+    if std::env::args_os().len() == 1 {
+        style::banner(&[
+            format!("{} {}", style::bold("Presto"), style::dim(env!("CARGO_PKG_VERSION"))),
+            "Free, open source password manager.".into(),
+            style::dim("Agents get names and sites, never secret values."),
+        ]);
+        let _ = Cli::command().about(clap::builder::Resettable::<clap::builder::StyledStr>::Reset).print_help();
+        return;
+    }
     let cli = Cli::parse();
     if let Err(e) = run(cli) {
-        eprintln!("presto: {e:#}");
+        eprintln!("{} {e:#}", style::error_prefix());
         std::process::exit(1);
     }
 }
@@ -371,13 +382,13 @@ fn run(cli: Cli) -> Result<()> {
             let vault = Vault::unlock(doc, &pw, &sk, &home.device.device_id)?;
             let minutes = duration.as_deref().map(parse_minutes).transpose()?;
             let until = home.keep_session(&vault, minutes)?;
-            println!("Unlocked. Locks {}.", when(until));
+            println!("{}", style::done(format!("Unlocked. Locks {}.", when(until))));
             Ok(())
         }
         Cmd::Lock => {
             let doc = home.read_doc()?;
             home.end_session(doc.vault_id())?;
-            println!("Locked.");
+            println!("{}", style::done("Locked."));
             Ok(())
         }
         Cmd::Status { json } => status(&home, json),
@@ -413,7 +424,7 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::AutoLock { duration } => {
             home.device.auto_lock_minutes = parse_minutes(&duration)?;
             home.save_device()?;
-            println!("Auto-lock set to {duration}. It applies from the next unlock.");
+            println!("{}", style::done(format!("Auto-lock set to {duration}. It applies from the next unlock.")));
             Ok(())
         }
         Cmd::List { query, kind, json } => list(&home, query, kind, json),
@@ -543,7 +554,7 @@ fn run(cli: Cli) -> Result<()> {
                     )?
                 );
             } else {
-                println!("Added \"{title}\" from {} (key {check})", got.from);
+                println!("{}", style::done(format!("Added \"{title}\" from {} (key {check})", got.from)));
             }
             Ok(())
         }
@@ -602,7 +613,7 @@ fn kit_path(home: &Home, kit: Option<PathBuf>, vault_id: &str) -> PathBuf {
 
 fn print_words(words: &RecoveryKey) {
     for (i, w) in words.words().iter().enumerate() {
-        print!("{:02}. {:<10}", i + 1, w);
+        print!("{} {}", style::dim(format!("{:02}.", i + 1)), style::bold(format!("{w:<10}")));
         if i % 3 == 2 {
             println!();
         }
@@ -619,7 +630,10 @@ fn init(home: &mut Home, kit: Option<PathBuf>) -> Result<()> {
     if ask::agent().is_some() && !home.store.is_test() {
         bail!("making a vault needs the person: ask them to run `presto init` in a terminal");
     }
-    println!("Set up Presto. Your vault password encrypts everything before it is saved.");
+    style::banner(&[
+        style::bold("Set up Presto"),
+        "Your vault password encrypts everything before it is saved.".into(),
+    ]);
     let pw = ask::new_password(home)?;
     let created = Vault::create(&pw, &home.device.device_id, now_ms())?;
     let vault = created.vault;
@@ -654,9 +668,12 @@ fn init(home: &mut Home, kit: Option<PathBuf>) -> Result<()> {
     println!("Print it or move it somewhere outside this device, then delete it here.");
     println!();
     println!(
-        "Your vault is ready at {}. Unlocked; locks {}.",
-        home.vault_path().display(),
-        when(until)
+        "{}",
+        style::done(format!(
+            "Your vault is ready at {}. Unlocked; locks {}.",
+            home.vault_path().display(),
+            when(until)
+        ))
     );
     Ok(())
 }
@@ -761,11 +778,15 @@ fn status(home: &Home, as_json: bool) -> Result<()> {
     match doc {
         None => println!("No vault yet at {}. Run `presto init`.", path.display()),
         Some(d) => {
-            println!("Vault {}", path.display());
-            println!("Items {}", d.live_ids().count());
+            println!("{}  {}", style::dim("Vault "), path.display());
+            println!("{}  {}", style::dim("Items "), d.live_ids().count());
             match session {
-                Some((_, until)) => println!("Unlocked, locks {}", when(until)),
-                None => println!("Locked"),
+                Some((_, until)) => println!(
+                    "{}  {}",
+                    style::dim("Status"),
+                    style::green(format!("Unlocked, locks {}", when(until)))
+                ),
+                None => println!("{}  Locked", style::dim("Status")),
             }
         }
     }
@@ -860,10 +881,10 @@ fn list(home: &Home, query: Option<String>, kind: Option<String>, as_json: bool)
     for (id, i) in &rows {
         let site = i.sites().first().map(|s| s.to_string()).unwrap_or_default();
         println!(
-            "{:<24} {:<16} {:<32} {}",
-            &id[..id.len().min(22)],
-            i.kind.name(),
-            i.title,
+            "{} {} {} {}",
+            style::dim(format!("{:<24}", &id[..id.len().min(22)])),
+            style::dim(format!("{:<16}", i.kind.name())),
+            style::bold(format!("{:<32}", i.title)),
             site
         );
     }
@@ -894,21 +915,25 @@ fn show(home: &Home, query: &str, as_json: bool) -> Result<()> {
         println!("{}", serde_json::to_string_pretty(&v)?);
         return Ok(());
     }
-    println!("{}  ({})", item.title, item.kind.name());
-    println!("id      {id}");
+    println!("{}  {}", style::bold(&item.title), style::dim(format!("({})", item.kind.name())));
+    println!("{}{id}", style::dim(format!("{:<25}", "id")));
     for s in item.sites() {
-        println!("site    {s}");
+        println!("{}{s}", style::dim(format!("{:<25}", "site")));
     }
     for f in v["fields"].as_array().into_iter().flatten() {
         let label = f["label"].as_str().unwrap_or_default();
         let value = f["value"].as_str().unwrap_or("••••••••");
-        println!("{label:<24} {value}");
+        println!("{}{value}", style::dim(format!("{label:<25}")));
     }
     if item.totp.is_some() {
-        println!("{:<24} ••••••", "one-time code");
+        println!("{}••••••", style::dim(format!("{:<25}", "one-time code")));
     }
     if !item.notes.is_empty() {
-        println!("notes   (hidden; `presto reveal {id} notes`)");
+        println!(
+            "{}{}",
+            style::dim(format!("{:<25}", "notes")),
+            style::dim(format!("hidden; `presto reveal {id} notes`"))
+        );
     }
     Ok(())
 }

@@ -153,6 +153,136 @@ const ext = join(repo, 'extension/static/icons');
 for (const n of [16, 32, 48, 128]) await png(svg(placed(inner, n * 0.92 * (1024 / n), 1024)), n, join(ext, `icon-${n}.png`), true);
 writeFileSync(join(repo, 'site/public/favicon.svg'), symbol);
 
+const pathD = inner.match(/ d="([^"]+)"/)[1];
+const stops = [...inner.matchAll(/<stop(?: offset="([\d.]+)")? stop-color="(#[0-9A-Fa-f]{6})"/g)].map((m) => [Number(m[1] ?? 0), m[2]]);
+const [gy1, gy2] = [inner.match(/y1="([-\d.]+)"/)[1], inner.match(/y2="([-\d.]+)"/)[1]].map(Number);
+
+function commands(d) {
+  const out = [];
+  const re = /([MLHVCZ])([^MLHVCZ]*)/g;
+  let m;
+  let x = 0;
+  let y = 0;
+  while ((m = re.exec(d))) {
+    const n = (m[2].match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
+    if (m[1] === 'M' || m[1] === 'L') {
+      for (let i = 0; i < n.length; i += 2) out.push([i === 0 ? m[1] : 'L', (x = n[i]), (y = n[i + 1])]);
+    } else if (m[1] === 'H') for (const v of n) out.push(['L', (x = v), y]);
+    else if (m[1] === 'V') for (const v of n) out.push(['L', x, (y = v)]);
+    else if (m[1] === 'C') {
+      for (let i = 0; i < n.length; i += 6) {
+        out.push(['C', ...n.slice(i, i + 6)]);
+        x = n[i + 4];
+        y = n[i + 5];
+      }
+    } else out.push(['Z']);
+  }
+  return out;
+}
+
+const f = (v) => Number(v.toFixed(2));
+const swiftLines = commands(pathD).map(([c, ...n]) => {
+  const p = (i) => `q(${f(n[i])}, ${f(n[i + 1])})`;
+  if (c === 'M') return `        p.move(to: ${p(0)})`;
+  if (c === 'L') return `        p.addLine(to: ${p(0)})`;
+  if (c === 'C') return `        p.addCurve(to: ${p(4)}, control1: ${p(0)}, control2: ${p(2)})`;
+  return '        p.closeSubpath()';
+});
+const hex = (h) => `0x${h.slice(1).toUpperCase()}`;
+const ios = join(repo, 'mobile/ios/Shared/UI/Symbol.swift');
+if (existsSync(dirname(ios))) {
+  writeFileSync(
+    ios,
+    `import SwiftUI
+
+struct PrestoSymbolShape: Shape {
+    static let size = CGSize(width: ${sw}, height: ${sh})
+
+    func path(in r: CGRect) -> Path {
+        let k = min(r.width / Self.size.width, r.height / Self.size.height)
+        let ox = r.midX - Self.size.width * k / 2, oy = r.midY - Self.size.height * k / 2
+        func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * k, y: oy + y * k) }
+        var p = Path()
+${swiftLines.join('\n')}
+        return p
+    }
+}
+
+struct PrestoSymbol: View {
+    var mono: Color?
+
+    var body: some View {
+        if let mono {
+            PrestoSymbolShape().fill(mono)
+        } else {
+            PrestoSymbolShape().fill(LinearGradient(
+                stops: [${stops.map(([o, c]) => `.init(color: Color(Theme.rgb(${hex(c)})), location: ${(o * (gy2 - gy1) / (gy2 - gy1)).toFixed(2)})`).join(', ')}],
+                startPoint: UnitPoint(x: 0.5, y: ${f(gy1 / sh)}), endPoint: UnitPoint(x: 0.5, y: ${f(gy2 / sh)})))
+        }
+    }
+}
+`,
+  );
+}
+
+const drawables = join(repo, 'mobile/android/autofill/src/main/res/drawable');
+if (existsSync(drawables)) {
+  const gradient = `<aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="${f(sw / 2)}" android:startY="${f(gy1)}" android:endX="${f(sw / 2)}" android:endY="${f(gy2)}">${stops.map(([o, c]) => `<item android:offset="${o}" android:color="#FF${c.slice(1).toUpperCase()}"/>`).join('')}</gradient></aapt:attr>`;
+  const vector = (side, body) => `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp" android:viewportWidth="${side}" android:viewportHeight="${side}">
+${body}
+</vector>
+`;
+  const symbolAt = (side, height) => {
+    const k = height / sh;
+    return `    <group android:translateX="${f((side - sw * k) / 2)}" android:translateY="${f((side - sh * k) / 2)}" android:scaleX="${k.toFixed(5)}" android:scaleY="${k.toFixed(5)}">
+        <path android:pathData="${pathD}">${gradient}</path>
+    </group>`;
+  };
+  writeFileSync(join(drawables, 'presto_mark.xml'), vector(1024, symbolAt(1024, 1000)));
+  writeFileSync(
+    join(drawables, 'presto_icon.xml'),
+    vector(1024, `    <path android:fillColor="@color/presto_icon_tile" android:pathData="M230,0 H794 A230,230 0 0 1 1024,230 V794 A230,230 0 0 1 794,1024 H230 A230,230 0 0 1 0,794 V230 A230,230 0 0 1 230,0 Z"/>
+${symbolAt(1024, 1024 * FILL)}`),
+  );
+}
+
+const cliMark = join(repo, 'cli/src/mark.rs');
+if (existsSync(dirname(cliMark))) {
+  const rows = 12;
+  const h = rows * 2;
+  const w = Math.round((h * sw) / sh);
+  await page.setViewportSize({ width: w, height: h });
+  await page.setContent(`<html><body style="margin:0;background:transparent">${svg(inner, 0).replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sw} ${sh}" width="${w}" height="${h}" style="display:block">`)}</body></html>`);
+  const px = await page.evaluate(async ({ w, h }) => {
+    const el = document.querySelector('svg');
+    const img = new Image();
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(el));
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, w, h);
+    return Array.from(g.getImageData(0, 0, w, h).data);
+  }, { w, h });
+  const at = (x, y) => {
+    const i = (y * w + x) * 4;
+    return px[i + 3] >= 110 ? `Some((${px[i]}, ${px[i + 1]}, ${px[i + 2]}))` : 'None';
+  };
+  const lines = [];
+  for (let r = 0; r < rows; r++) {
+    const cells = [];
+    for (let x = 0; x < w; x++) cells.push(`(${at(x, r * 2)}, ${at(x, r * 2 + 1)})`);
+    lines.push(`    &[${cells.join(', ')}],`);
+  }
+  writeFileSync(
+    cliMark,
+    `pub type Rgb = (u8, u8, u8);\n\npub const MARK: &[&[(Option<Rgb>, Option<Rgb>)]] = &[\n${lines.join('\n')}\n];\n`,
+  );
+}
+
 await browser.close();
 rmSync(work, { recursive: true, force: true });
 console.log('icons written');
