@@ -17,4 +17,4 @@ Keep `presto` and `axolotl` side by side (`~/Personal/presto`, `~/Personal/axolo
 - `node site/media.mjs`: re-shoot the app screenshots into `src/assets/`.
 - `node site/scripts/share-images.mjs`: redraw `public/og/*.png` and the PNG icons.
 
-A push here goes live the next time the axolotl site deploys.
+A push to `main` that touches `site/` runs `.github/workflows/site.yml`. It writes this commit into axolotl's `projects.json`, and that commit deploys axolotl.zip. Each deploy uses an exact Presto commit.
