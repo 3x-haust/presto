@@ -129,9 +129,9 @@ function renderDetail(): void {
     ? `<button class="field" data-act="copy" data-id="${esc(i.id)}" title="${esc(t("copyUser"))}"><span class="flabel${flash === "user" ? " done" : ""}">${esc(flash === "user" ? t("copied") : t("username"))}</span><span class="fval">${esc(i.username)}</span></button>`
     : `<div class="field"><span class="flabel">${esc(t("kind"))}</span><span class="fval">${esc(typeName(i.type))}</span></div>`;
   const siteRow = site
-    ? `<div class="box loose"><button class="field" data-act="open" data-id="${esc(i.id)}" title="${esc(t("openSite"))}"><span class="flabel">${esc(t("website"))}</span><span class="fval">${esc(hostOf(site))}</span></button></div>`
+    ? `<button class="field" data-act="open" data-id="${esc(i.id)}" title="${esc(t("openSite"))}"><span class="flabel">${esc(t("website"))}</span><span class="fval">${esc(hostOf(site))}</span></button>`
     : "";
-  detail.innerHTML = `<div class="dbar"><button class="btn${isMatch ? "" : " quiet"}" data-act="fill" data-id="${esc(i.id)}">${esc(t("fill"))}</button><button class="ib" data-act="more" data-id="${esc(i.id)}" title="${esc(t("more"))}" aria-label="${esc(t("more"))}" aria-haspopup="menu">${icons.more}</button></div><div class="dhead">${tile}<h1>${esc(i.title)}</h1></div><div class="box">${userRow}</div>${siteRow}`;
+  detail.innerHTML = `<div class="dbar"><button class="btn${isMatch ? "" : " quiet"}" data-act="fill" data-id="${esc(i.id)}">${esc(t("fill"))}</button><button class="ib" data-act="more" data-id="${esc(i.id)}" title="${esc(t("more"))}" aria-label="${esc(t("more"))}" aria-haspopup="menu">${icons.more}</button></div><div class="dhead">${tile}<h1>${esc(i.title)}</h1></div><div class="box">${userRow}${siteRow}</div>`;
 }
 
 function select(id: string, focus = false): void {

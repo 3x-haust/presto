@@ -26,13 +26,16 @@
   --kind-bg: linear-gradient(180deg, #ffffff, #eef0f3);
   --kind-fg: #2b2e35;
   --kind-edge: inset 0 0 0 1px rgba(20, 24, 40, 0.09), 0 1px 2px rgba(20, 24, 40, 0.06);
-  --ok: #6b6b66;
+  --ok: #1f9d5c;
   --warn: #9a5a00;
   --off: #c4c4be;
   --danger: #d0362c;
   --focus: rgba(103, 195, 206, 0.22);
   --btn: #ffffff;
   --btn-edge: inset 0 0 0 1px var(--line-strong);
+  --focus-line: #67c3ce;
+  --glow-a: rgba(147, 217, 170, 0.42);
+  --glow-c: rgba(103, 195, 206, 0.34);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Segoe UI", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.4;
@@ -67,13 +70,16 @@
     --kind-bg: linear-gradient(180deg, #2f3137, #24262b);
     --kind-fg: #e6e7ea;
     --kind-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-    --ok: #a3a39e;
+    --ok: #6fe398;
     --warn: #e0a04a;
     --off: #5a5c57;
     --danger: #ff6b60;
     --focus: rgba(69, 222, 240, 0.26);
     --btn: #1b1c20;
     --btn-edge: inset 0 0 0 1px var(--line-strong);
+    --focus-line: #5aa9b2;
+    --glow-a: rgba(147, 217, 170, 0.16);
+    --glow-c: rgba(103, 195, 206, 0.14);
   }
 }
 
