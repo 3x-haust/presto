@@ -391,7 +391,7 @@
     {#key item.id}
       <article>
         <header class="hero">
-          <ItemIcon type={item.type} title={item.title} sites={item.sites} size={56} />
+          <ItemIcon type={item.type} title={item.title} sites={item.sites} size={44} />
           <div class="titles">
             <h1 class="selectable">{item.title}</h1>
             {#if issue}
@@ -634,7 +634,7 @@
   .scroll {
     flex: 1;
     overflow: auto;
-    padding: var(--sp-6) var(--sp-8) var(--sp-10);
+    padding: var(--sp-5) var(--sp-6) var(--sp-10);
   }
   .none {
     height: 80%;
@@ -645,17 +645,17 @@
     color: var(--fg-3);
   }
   article {
-    max-width: 600px;
+    max-width: 560px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
+    gap: var(--sp-3);
   }
   .hero {
     display: flex;
     align-items: center;
-    gap: var(--sp-4);
-    margin-bottom: var(--sp-2);
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-1);
   }
   .titles {
     min-width: 0;
@@ -664,7 +664,7 @@
     gap: 2px;
   }
   h1 {
-    font-size: var(--text-2xl);
+    font-size: 22px;
     font-weight: var(--w-semibold);
     line-height: var(--lh-tight);
     word-break: break-word;
@@ -692,7 +692,7 @@
     display: flex;
     align-items: center;
     gap: var(--sp-1);
-    min-height: 56px;
+    min-height: 48px;
     padding: 0 var(--sp-3) 0 0;
     border: 0;
     background: transparent;
@@ -703,7 +703,7 @@
     content: '';
     position: absolute;
     top: 0;
-    left: var(--sp-4);
+    left: var(--sp-3);
     right: 0;
     border-top: 1px solid var(--border);
   }
@@ -715,8 +715,8 @@
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    gap: 3px;
-    padding: 10px var(--sp-2) 10px var(--sp-4);
+    gap: 2px;
+    padding: 8px var(--sp-2) 8px var(--sp-3);
     border: 0;
     background: transparent;
     text-align: left;
@@ -732,9 +732,9 @@
     padding-right: var(--sp-2);
   }
   .flabel {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     color: var(--fg-2);
-    line-height: 16px;
+    line-height: 15px;
   }
   .flabel.done {
     color: var(--fg);
@@ -742,13 +742,13 @@
   }
   .value {
     max-width: 100%;
-    font-size: var(--text-lg);
-    line-height: 20px;
+    font-size: var(--text-md);
+    line-height: 19px;
     white-space: pre-wrap;
     word-break: break-all;
   }
   .value.small {
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
   }
   .value.empty {
     color: var(--fg-3);
@@ -758,7 +758,7 @@
     color: var(--fg-2);
   }
   .pw {
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
   }
   .pw .n {
     color: var(--pw-digit);

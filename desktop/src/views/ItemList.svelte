@@ -91,7 +91,7 @@
             aria-selected={app.selected === item.id}
             onclick={() => select(item.id)}
           >
-            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={32} />
+            <ItemIcon type={item.type} title={item.title} sites={item.sites} size={30} />
             <span class="text">
               <span class="title">{item.title}</span>
               <span class="subtitle">{item.subtitle || typeName(item.type)}</span>
@@ -166,8 +166,8 @@
   .rows {
     flex: 1;
     overflow: auto;
-    padding: 0 var(--sp-2) var(--sp-3);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+    padding: 0 var(--sp-2) var(--sp-1);
+    margin-bottom: var(--sp-2);
   }
   .group {
     margin: 0;
