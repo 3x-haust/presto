@@ -21,13 +21,18 @@ export const mark = (cls = "mark") => {
     .replace(/\n\s*/g, "");
 };
 
+const WORD_GAP = 18;
+
 export const wordmark = (cls = "wordmark") => {
   const id = `wm${++marks}`;
-  return wordmarkSource
-    .replace(/<svg [^>]*>/, `<svg class="${cls}" viewBox="0 0 338 104" role="img" aria-label="Presto">`)
+  const svg = wordmarkSource
+    .replace(/<svg [^>]*>/, `<svg class="${cls}" viewBox="0 0 ${338 + WORD_GAP} 104" role="img" aria-label="Presto">`)
     .replaceAll("paint0_linear_104_266", id)
-    .replaceAll('fill="white"', 'fill="currentColor"')
     .replace(/\n\s*/g, "");
+  const letters = svg.match(/<path [^>]*fill="white"[^>]*\/>/g).join("").replaceAll('fill="white"', 'fill="currentColor"');
+  return svg
+    .replace(/<path [^>]*fill="white"[^>]*\/>/g, "")
+    .replace("<defs>", `<g transform="translate(${WORD_GAP} 0)">${letters}</g><defs>`);
 };
 
 export const appIcon = (cls = "") => `<span class="appicon ${cls}">${mark()}</span>`;
