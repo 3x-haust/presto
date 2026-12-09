@@ -1,0 +1,48 @@
+{
+  "id": "presto",
+  "name": "Presto",
+  "mount": "/presto",
+  "color": { "light": "#ffffff", "dark": "#0b0c0e" },
+  "icon": { "svg": "icon.svg", "png32": "icon-32.png", "touch": "icon-180.png" },
+  "card": {
+    "line": ["무료 오픈소스 비밀번호 관리자예요.", "A free, open source password manager."],
+    "rest": ["로그인 칸을 누르면 채워 주고, 금고는 내 클라우드 폴더에 둬요.", "Tap a sign-in field and it fills it. Your vault stays in your own cloud folder."],
+    "status": ["개발 중", "In development"],
+    "shot": { "light": "card-light.webp", "dark": "card-dark.webp", "width": 1080, "height": 700 }
+  },
+  "links": [
+    { "path": "security", "label": ["Presto 보안", "Presto security"] }
+  ],
+  "pages": [
+    {
+      "path": "",
+      "title": ["Presto: 무료 오픈소스 비밀번호 관리자", "Presto: free, open source password manager"],
+      "description": [
+        "무료 오픈소스 비밀번호 관리자예요. 로그인 칸을 누르면 채워 주고, 금고는 암호화해서 내 클라우드 폴더에 둬요.",
+        "A free, open source password manager. Tap a sign-in field and it fills it. Your vault stays encrypted in your own cloud folder."
+      ],
+      "image": "og/home.png",
+      "imageAlt": ["Presto 앱 화면", "The Presto app"],
+      "schema": {
+        "@type": "SoftwareApplication",
+        "name": "Presto",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "macOS, Windows, Linux, iOS, Android",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+        "license": "https://opensource.org/license/mit",
+        "codeRepository": "https://github.com/3x-haust/presto"
+      }
+    },
+    {
+      "path": "security",
+      "title": ["보안 설계 · Presto", "Security design · Presto"],
+      "description": [
+        "Presto가 금고를 어떻게 잠그는지 적었어요. 키 설계, 암호 알고리즘, 클라우드와 에이전트가 볼 수 있는 것, 아직 안 된 것까지요.",
+        "How Presto locks your vault: the key design, the algorithms, what the cloud and AI agents can see, and what is not done yet."
+      ],
+      "image": "og/security.png",
+      "imageAlt": ["Presto 보안 설계", "Presto security design"],
+      "schema": { "@type": "TechArticle", "headline": "Presto 보안 설계" }
+    }
+  ]
+}

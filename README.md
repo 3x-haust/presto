@@ -16,7 +16,7 @@
 | `ffi/` | 폰 자동 입력이 쓰는 Rust 라이브러리 (uniffi) |
 | `mobile/device/` | 폰 앱의 키체인·생체 인증·클립보드·자동 입력 연결 (Tauri 플러그인) |
 | `mobile/ios/`, `mobile/android/` | 시스템 자동 입력 확장 |
-| `site/` | 소개 사이트 |
+| `site/` | 소개 웹 (axolotl.zip/presto, [axolotl](https://github.com/3x-haust/axolotl) 사이트가 가져가서 띄움) |
 
 ## 개발
 ```sh

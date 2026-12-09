@@ -11,7 +11,7 @@ before="$(size)"
 
 if [ "${1:-}" = "--all" ]; then
   cargo clean -q
-  rm -rf desktop/dist desktop/src-tauri/binaries extension/dist site/dist dist \
+  rm -rf desktop/dist desktop/src-tauri/binaries extension/dist dist \
     mobile/ios/build mobile/ios/Generated mobile/android/build mobile/android/*/build \
     mobile/android/.gradle desktop/src-tauri/gen/apple/build desktop/src-tauri/gen/apple/Externals \
     desktop/src-tauri/gen/android/app/build desktop/src-tauri/gen/android/build \

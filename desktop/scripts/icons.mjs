@@ -151,7 +151,7 @@ if (existsSync(android)) {
 
 const ext = join(repo, 'extension/static/icons');
 for (const n of [16, 32, 48, 128]) await png(svg(placed(inner, n * 0.92 * (1024 / n), 1024)), n, join(ext, `icon-${n}.png`), true);
-writeFileSync(join(repo, 'site/public/favicon.svg'), symbol);
+writeFileSync(join(repo, 'site/public/icon.svg'), symbol);
 
 const pathD = inner.match(/ d="([^"]+)"/)[1];
 const stops = [...inner.matchAll(/<stop(?: offset="([\d.]+)")? stop-color="(#[0-9A-Fa-f]{6})"/g)].map((m) => [Number(m[1] ?? 0), m[2]]);

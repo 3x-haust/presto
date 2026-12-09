@@ -101,10 +101,6 @@ npm --prefix extension run build >/dev/null
 pack zip "$out/presto-extension-$version-chrome.zip" extension/dist/chrome --drop-manifest-key
 pack zip "$out/presto-extension-$version-firefox.zip" extension/dist/firefox
 
-step "Site"
-npm --prefix site run build >/dev/null
-pack zip "$out/presto-site-$version.zip" site/dist
-
 if [ "$mobile" = 1 ]; then
   step "iOS"
   scripts/release-ios.sh "$out" "$version"

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const desktop = join(root, "..", "desktop");
-const img = join(root, "src", "img");
+const img = join(root, "src", "assets");
 const work = mkdtempSync(join(tmpdir(), "presto-site-"));
 
 const shots = (dir, only, env = {}) =>
