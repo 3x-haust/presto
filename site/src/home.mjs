@@ -62,15 +62,16 @@ export default function home({ L, base }) {
   </div>
 </section>
 
-<section class="panel facts" aria-label="${L("한눈에", "At a glance")}">
+<section class="block facts" aria-label="${L("한눈에", "At a glance")}">
   <div><b>${L("0원", "$0")}</b><span>${L("유료 플랜도, 체험 기간도 없어요.", "No paid plan, no trial, no locked features.")}</span></div>
   <div><b>${L("0대", "0")}</b><span>${L("운영하는 서버가 없어요. 계정도 없어요.", "Servers we run. No account to make either.")}</span></div>
   <div><b>${L("1개", "1")}</b><span>${L("암호화된 금고 파일이 내 클라우드 폴더에 있어요.", "Encrypted vault file, in your own cloud folder.")}</span></div>
 </section>
 
-<section class="panel row" id="feel">
-  <div class="row-copy">
-    <h2>${L("어디서나 자동으로 채워요.", "Autofill, everywhere.")}</h2>
+<section class="block feature" id="feel">
+  <div class="feature-copy">
+    <p class="eyebrow">${L("자동 입력", "Autofill")}</p>
+    <h2>${L("누르면,<br>채워져 있어요.", "Tap.<br>It's filled.")}</h2>
     <p>${L(
       "로그인 칸을 누르면 그 사이트에 맞는 항목만 보여요. 새 비밀번호는 저장하고, 바뀐 비밀번호는 업데이트해요. 주소, 카드, 주민등록번호도 채워요.",
       "Tap a sign-in field and only the items for that site show up. New passwords get saved and changed ones updated. Addresses, cards and ID numbers too."
@@ -91,59 +92,69 @@ export default function home({ L, base }) {
   </div>
 </section>
 
-<section class="panel row flip" id="no-server">
-  <div class="row-copy">
-    <h2>${L("서버도, 계정도 없어요.", "No server. No account.")}</h2>
-    <p>${L(
-      "금고는 기기에서 암호화한 다음 이미 쓰는 클라우드 폴더에 올라가요. 클라우드 회사도 Presto도 열 수 없어요. 인터넷 없이도 다 되고, 두 기기에서 고쳐도 항목별로 합쳐요.",
-      "Your vault is encrypted on your device, then saved to the cloud folder you already use. Neither the cloud provider nor Presto can open it. Everything works offline, and edits from two devices merge item by item."
-    )}</p>
-    <p class="clouds">iCloud Drive · Dropbox · Google Drive · OneDrive · WebDAV</p>
+<section class="block vault" id="no-server">
+  <p class="eyebrow">${L("서버 없음", "No server")}</p>
+  <h2>${L("금고는 내 폴더에.<br>열쇠는 내 기기에.", "The vault lives in your folder.<br>The key stays on your device.")}</h2>
+  <p class="vault-lede">${L(
+    "기기에서 암호화한 다음 이미 쓰는 클라우드 폴더에 올려요. 클라우드 회사도 Presto도 열 수 없어요. 인터넷 없이도 다 되고, 두 기기에서 고쳐도 항목별로 합쳐요.",
+    "Encrypted on your device, then saved to the cloud folder you already use. Neither the cloud provider nor Presto can open it. Everything works offline, and edits from two devices merge item by item."
+  )}</p>
+  <div class="vault-art" aria-hidden="true">
+    <div class="v-side">
+      <span class="v-label">${L("내 기기", "Your device")}</span>
+      <div class="v-card"><span class="tile">${brand("github", "tile-logo")}</span><span><b>GitHub</b><i>mina.park</i></span></div>
+      <div class="v-card"><span class="tile">${icon("wifi", "tile-ico")}</span><span><b>${L("집 와이파이", "Home Wi-Fi")}</b><i>mina-home-5G</i></span></div>
+      <div class="v-card"><span class="tile">${icon("card", "tile-ico")}</span><span><b>${L("생활비 카드", "Everyday card")}</b><i>•••• 4242</i></span></div>
+    </div>
+    <div class="v-wire"><span class="v-lock">${icon("key", "v-lock-ico")}</span><span>XChaCha20-Poly1305</span></div>
+    <div class="v-side">
+      <span class="v-label">iCloud Drive › Presto</span>
+      <div class="v-cipher">q8Fz0TnV1kEw9sPaJ3xRm7YcUo2Hd5LgBv6NiQe4ZtWpKy8CfMa1Sr0DjXnL3uGh7RbTq2VwYe9IoPs5AzKx4MdNc1Fj6HlUg8BiOr0Ty3EwQa7Sv2Zm5Xk9Lp4Cn1Rd6Ju8Gh0Fb3Ye7Wt2Mq5Ks9Vx4Nz1Pa6Lc8Jd0Hf3Rg7Tb2</div>
+      <span class="v-file">k3Jx9aQw2Lm0.presto</span>
+    </div>
   </div>
-  <div class="folder" aria-hidden="true">
-    <div class="folder-path"><span>iCloud Drive</span><span>Presto</span><span>Q7f2kM</span></div>
-    <div class="folder-row"><span class="file-ico"></span><span class="file-name">k3Jx9aQw2Lm0.presto</span><span class="file-meta">${L("방금", "Just now")}</span></div>
-    <div class="folder-row"><span class="file-ico"></span><span class="file-name">Wq0b7LrT5nYe.presto</span><span class="file-meta">${L("어제", "Yesterday")}</span></div>
-    <div class="peek"><span>${L("클라우드에 보이는 것", "What the cloud sees")}</span><code>{"items":{"Xb2Lq…":{"data":"q8Fz0TnV1kEw9sPaJ3xRm7YcUo2Hd5LgBv6NiQe4ZtWpKy8CfMa1Sr0DjXn"…</code></div>
-  </div>
+  <p class="clouds">iCloud Drive · Dropbox · Google Drive · OneDrive · WebDAV</p>
 </section>
 
-<section class="panel agents" id="agents">
-  <div class="agents-head">
-    <h2>${L("AI 에이전트는 비밀번호를 보지 않고 로그인해요.", "AI agents sign in without seeing your password.")}</h2>
-    <p>${L(
-      "에이전트는 항목 이름과 사이트만 알아요. 값은 Presto가 직접 넣어요. 신분증·계좌·카드는 기본으로 쓸 수 없어요.",
-      "Agents only know item names and sites. Presto types the values itself. ID cards, bank accounts and cards are off-limits by default."
-    )}</p>
-  </div>
-  <ol class="flow">
-    <li><span>01</span>${L("에이전트가 로그인을 요청해요.", "An agent asks to sign in.")}</li>
-    <li><span>02</span>${L("Touch ID로 매번 승인해요.", "You approve each use with Touch ID.")}</li>
-    <li><span>03</span>${L("주소가 맞을 때만 Presto가 채워요.", "Presto fills only on a matching address.")}</li>
-    <li><span>04</span>${L("누가, 언제, 왜 썼는지 남아요.", "Who, when and why is logged.")}</li>
-  </ol>
-  <div class="agents-demo" aria-hidden="true">
-    <div class="term">
-      <div class="term-bar"><i></i><i></i><i></i><span>~/code/storefront</span></div>
-      <pre><span class="c-dim">›</span> ${L("배포 상태 확인해줘", "check the deploy")}
+<section class="band" id="agents">
+  <div class="band-in">
+    <div class="agents-copy">
+      <p class="eyebrow">${L("AI 에이전트", "AI agents")}</p>
+      <h2>${L("에이전트는 로그인만 해요.<br>비밀번호는 못 봐요.", "Agents sign in.<br>They never see the password.")}</h2>
+      <p>${L(
+        "에이전트는 항목 이름과 사이트만 알아요. 값은 Presto가 직접 넣어요. 신분증·계좌·카드는 기본으로 쓸 수 없어요.",
+        "Agents only know item names and sites. Presto types the values itself. ID cards, bank accounts and cards are off-limits by default."
+      )}</p>
+      <ol class="flow">
+        <li><span>1</span>${L("에이전트가 로그인을 요청해요.", "An agent asks to sign in.")}</li>
+        <li><span>2</span>${L("Touch ID로 매번 승인해요.", "You approve each use with Touch ID.")}</li>
+        <li><span>3</span>${L("주소가 맞을 때만 Presto가 채워요.", "Presto fills only on a matching address.")}</li>
+        <li><span>4</span>${L("누가, 언제, 왜 썼는지 남아요.", "Who, when and why is logged.")}</li>
+      </ol>
+      <a class="more-link" href="${sec}#agents">${L("에이전트가 볼 수 있는 것과 없는 것", "What agents can and cannot see")}</a>
+    </div>
+    <div class="agents-art" aria-hidden="true">
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i><span>~/code/storefront</span></div>
+        <pre><span class="c-dim">›</span> ${L("배포 상태 확인해줘", "check the deploy")}
 
 <span class="c-ok">●</span> Bash(presto fill github --why "${L("배포 상태 확인", "check the deploy")}")
   <span class="c-dim">⎿  ${L("Presto에서 승인을 기다리는 중…", "Waiting for approval in Presto…")}</span>
   <span class="c-dim">⎿</span>  {"filled": true, "title": "GitHub"}
 
 <span class="c-ok">●</span> ${L("마지막 배포가 성공했어요.", "The last deploy succeeded.")}</pre>
-    </div>
-    <div class="ask">
-      <strong>${L("Claude Code의 로그인 요청", "Claude Code wants to sign in")}</strong>
-      <span class="ask-item"><span class="tile tile-dark">${brand("github", "tile-logo")}</span><span><b>GitHub</b><i>${L("배포 상태 확인", "check the deploy")}</i></span></span>
-      <span class="ask-note">${L("Claude Code에게 비밀번호는 표시되지 않아요.", "Claude Code never sees the password.")}</span>
-      <span class="ask-btns"><span class="b">${L("거부", "Deny")}</span><span class="b b-dark">${L("허용", "Allow")}</span></span>
+      </div>
+      <div class="ask">
+        <strong>${L("Claude Code의 로그인 요청", "Claude Code wants to sign in")}</strong>
+        <span class="ask-item"><span class="tile tile-dark">${brand("github", "tile-logo")}</span><span><b>GitHub</b><i>${L("배포 상태 확인", "check the deploy")}</i></span></span>
+        <span class="ask-note">${L("Claude Code에게 비밀번호는 표시되지 않아요.", "Claude Code never sees the password.")}</span>
+        <span class="ask-btns"><span class="b">${L("거부", "Deny")}</span><span class="b b-dark">${L("허용", "Allow")}</span></span>
+      </div>
     </div>
   </div>
-  <p class="agents-more"><a href="${sec}#agents">${L("에이전트가 볼 수 있는 것과 없는 것", "What agents can and cannot see")} →</a></p>
 </section>
 
-<section class="panel list-panel">
+<section class="block more">
   <h2>${L("필요한 건 다 있어요.", "Everything you'd expect.")}</h2>
   <ul class="feats">
     ${feature("fingerprint", "Touch ID · Face ID", L("금고 비밀번호는 가끔만 입력해요.", "Type your vault password only now and then."))}
@@ -157,33 +168,32 @@ export default function home({ L, base }) {
   </ul>
 </section>
 
-<section class="split" id="download">
-  <div class="panel get">
+<section class="block get" id="download">
+  <div class="get-copy">
+    <p class="eyebrow">${L("출시", "Availability")}</p>
     <h2>${L("지금은 만드는 중이에요.", "In development.")}</h2>
     <p>${L("컴퓨터 앱과 브라우저 확장부터 출시하고, 휴대폰 앱이 뒤따라요. 모두 같은 금고를 써요.", "Computer apps and browser extensions ship first, phone apps follow. All of them open the same vault.")}</p>
-    <ul class="plats">
-      ${plat("apple", "Mac", L("앱", "App"), true)}
-      ${plat("windows", "Windows", L("앱", "App"), true)}
-      ${plat("linux", "Linux", L("앱", "App"), true)}
-      ${plat("chrome", "Chrome · Edge", L("확장", "Extension"), true)}
-      ${plat("safari", "Safari", L("확장", "Extension"), true)}
-      ${plat("firefox", "Firefox", L("확장", "Extension"), true)}
-      ${plat("apple", "iPhone · iPad", L("앱", "App"), false)}
-      ${plat("android", "Android", L("앱", "App"), false)}
-    </ul>
+    <div class="free">
+      ${appIcon("free-icon")}
+      <p><strong>${L("무료예요. 앞으로도.", "Free. For good.")}</strong> ${L(
+        "운영할 서버가 없어서 구독도 없어요. 코드는 MIT 라이선스로 공개돼 있어요.",
+        "With no server to run there is nothing to subscribe to. The code is MIT licensed."
+      )} <a href="${GITHUB}">GitHub</a></p>
+    </div>
   </div>
-  <div class="panel free" id="free">
-    ${appIcon("big")}
-    <h2>${L("무료예요. 앞으로도.", "Free. For good.")}</h2>
-    <p>${L(
-      "운영할 서버가 없어서 구독도 없어요. 코드는 MIT 라이선스로 공개돼 있어 누구나 읽고 빌드할 수 있어요.",
-      "With no server to run there is nothing to subscribe to. The code is MIT licensed: anyone can read it and build it."
-    )}</p>
-    <a class="btn" href="${GITHUB}">${L("GitHub에서 보기", "See it on GitHub")}</a>
-  </div>
+  <ul class="plats">
+    ${plat("apple", "Mac", L("앱", "App"), true)}
+    ${plat("windows", "Windows", L("앱", "App"), true)}
+    ${plat("linux", "Linux", L("앱", "App"), true)}
+    ${plat("chrome", "Chrome · Edge", L("확장", "Extension"), true)}
+    ${plat("safari", "Safari", L("확장", "Extension"), true)}
+    ${plat("firefox", "Firefox", L("확장", "Extension"), true)}
+    ${plat("apple", "iPhone · iPad", L("앱", "App"), false)}
+    ${plat("android", "Android", L("앱", "App"), false)}
+  </ul>
 </section>
 
-<section class="panel faq" id="faq">
+<section class="block faq" id="faq">
   <h2>${L("자주 묻는 질문", "FAQ")}</h2>
   <div class="faq-list">
     <details>
@@ -224,12 +234,12 @@ export default function home({ L, base }) {
   </div>
 </section>
 
-<section class="panel closing" aria-label="${L("다운로드", "Download")}">
-  ${wordmark("closing-mark")}
+<section class="ending" aria-label="${L("다운로드", "Download")}">
+  ${wordmark("ending-mark")}
   <p>${L("이제 비밀번호는 Presto에게.", "Leave the passwords to Presto.")}</p>
   <div class="cta">
-    <a class="btn btn-dark" href="#download">${down}${L("다운로드", "Download")}</a>
-    <a class="btn" href="${sec}">${L("보안 설계", "Security")}</a>
+    <a class="btn btn-dark btn-lg" href="#download">${down}${L("다운로드", "Download")}</a>
+    <a class="btn btn-lg" href="${sec}">${L("보안 설계", "Security")}</a>
   </div>
 </section>
 `;
