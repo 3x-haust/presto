@@ -1,6 +1,7 @@
 <script lang="ts">
   import Shell from '../components/Shell.svelte';
   import { inTauri } from '../lib/api';
+  import { platform } from '../lib/platform';
   import Logo from '../components/Logo.svelte';
   import Icon from '../components/Icon.svelte';
   import PasswordInput from '../components/PasswordInput.svelte';
@@ -93,7 +94,7 @@
     if (step === 'unlock' && !canBio) input?.focus();
   });
 
-  const fakeChrome = !inTauri && new URLSearchParams(location.search).get('chrome') !== '0';
+  const fakeChrome = !inTauri && platform === 'mac' && new URLSearchParams(location.search).get('chrome') !== '0';
   let width = $state(window.innerWidth);
 
   async function checkWords() {

@@ -45,7 +45,7 @@
   }
 </script>
 
-<div class="toolbar drag" class:bare>
+<div class="toolbar drag" class:bare data-tauri-drag-region>
   {#if sideButton}
     <button class="btn quiet icon side" onclick={nav} title={mode === 'wide' ? tip(t('nav.showSidebar'), '⌃⌘S') : t('nav.menu')} aria-label={mode === 'wide' ? t('nav.showSidebar') : t('nav.menu')}><Icon name="sidebar" /></button>
   {/if}

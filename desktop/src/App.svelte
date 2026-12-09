@@ -10,6 +10,8 @@
   import Prompts from './views/Prompts.svelte';
   import Toast from './components/Toast.svelte';
   import Logo from './components/Logo.svelte';
+  import WindowBar from './components/WindowBar.svelte';
+  import { ownFrame } from './lib/platform';
 
   const view = new URLSearchParams(location.search).get('view');
   let setupActive = $state(false);
@@ -58,6 +60,7 @@
 
 {#if view !== 'quick'}
   <Prompts />
+  {#if ownFrame}<WindowBar />{/if}
 {/if}
 <Toast />
 

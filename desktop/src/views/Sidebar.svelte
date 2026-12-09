@@ -73,7 +73,7 @@
 {/snippet}
 
 <nav class="sidebar">
-  <div class="top drag">
+  <div class="top drag" data-tauri-drag-region>
     {#if mode === 'wide'}
       <button class="btn quiet icon" onclick={() => remember('sidebarHidden', true)} title={tip(t('nav.hideSidebar'), '⌃⌘S')} aria-label={t('nav.hideSidebar')}><Icon name="sidebar" /></button>
     {/if}

@@ -584,6 +584,11 @@ pub fn run() {
         });
     let builder = builder.setup(move |app| {
         let handle = app.handle().clone();
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        if let Some(main) = handle.get_webview_window("main") {
+            let _ = main.set_decorations(false);
+            let _ = main.set_shadow(true);
+        }
         #[cfg(desktop)]
         if let Some(path) = opened_from_args() {
             handle.state::<Opened>().set(path);

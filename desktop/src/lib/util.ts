@@ -1,3 +1,4 @@
+import { platform } from './platform';
 import { lang, t } from './i18n';
 
 export function ago(ms: number): string {
@@ -27,7 +28,7 @@ export function dayLabel(ms: number): string {
   return date(ms);
 }
 
-export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+export const isMac = platform === 'mac' || platform === 'ios';
 export const mod = isMac ? '⌘' : 'Ctrl+';
 
 export function cmdKey(e: KeyboardEvent): boolean {

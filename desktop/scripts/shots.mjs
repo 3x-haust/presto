@@ -107,6 +107,7 @@ try {
         page.on('console', (m) => m.type() === 'error' && problems.push(`${name} ${scheme}-${lang}: ${m.text()}`));
         const params = new URLSearchParams(query);
         params.set('lang', lang);
+        if (process.env.SHOTS_PLATFORM && !params.has('platform')) params.set('platform', process.env.SHOTS_PLATFORM);
         if (scene) params.set('scene', scene);
         await page.goto(`${base}?${params}`);
         await page.waitForTimeout(500);

@@ -373,3 +373,15 @@ textarea {
 .shake {
   animation: shake 360ms var(--ease);
 }
+
+:root[data-os='windows'] {
+  --h-osbar: 32px;
+}
+:root[data-os='linux'] {
+  --h-osbar: 40px;
+}
+:root[data-os='windows'] *,
+:root[data-os='linux'] * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fg) 22%, transparent) transparent;
+}

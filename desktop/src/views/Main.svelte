@@ -15,11 +15,12 @@
   import { t } from '../lib/i18n';
   import { app, lockNow, refreshBrowser, remember, visibleItems } from '../lib/state.svelte';
   import { cmdKey, isMac, typingTarget } from '../lib/util';
+  import { platform } from '../lib/platform';
 
   let width = $state(window.innerWidth);
   let dropping = $state(false);
   const mode = $derived(width >= 900 ? 'wide' : width >= 640 ? 'medium' : 'compact');
-  const fakeChrome = !inTauri && new URLSearchParams(location.search).get('chrome') !== '0';
+  const fakeChrome = !inTauri && platform === 'mac' && new URLSearchParams(location.search).get('chrome') !== '0';
   const inset = (inTauri && isMac) || fakeChrome;
   const itemsPage = $derived(app.page.kind === 'items');
   const sideHidden = $derived(mode === 'wide' && app.sidebarHidden);
@@ -232,6 +233,7 @@
     grid-template-columns: var(--w-sidebar) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
+    padding-top: var(--h-osbar);
     background:
       radial-gradient(28% 34% at 4% 104%, var(--glow-c), transparent 72%),
       radial-gradient(24% 26% at 20% 106%, var(--glow-a), transparent 72%),

@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { platform } from '../lib/platform';
   import { inTauri } from '../lib/api';
   let { children, width = 400 }: { children: Snippet; width?: number } = $props();
-  const fakeChrome = !inTauri && new URLSearchParams(location.search).get('chrome') !== '0';
+  const fakeChrome = !inTauri && platform === 'mac' && new URLSearchParams(location.search).get('chrome') !== '0';
 </script>
 
 <div class="shell glow">
