@@ -7,6 +7,7 @@ import { brands } from "./brands.mjs";
 export const GITHUB = "#";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const wordmarkSource = readFileSync(join(here, "..", "..", "desktop", "src", "assets", "wordmark.svg"), "utf8");
 const symbol = readFileSync(join(here, "..", "..", "desktop", "src", "assets", "symbol.svg"), "utf8");
 const iconSource = readFileSync(join(here, "..", "..", "desktop", "src", "components", "Icon.svelte"), "utf8");
 const glyphs = Object.fromEntries([...iconSource.matchAll(/^\s+(\w+): '(.+)',$/gm)].map((m) => [m[1], m[2]]));
@@ -17,6 +18,15 @@ export const mark = (cls = "mark") => {
   return symbol
     .replace(/<svg [^>]*>/, `<svg class="${cls}" viewBox="0 0 695 799" aria-hidden="true">`)
     .replaceAll("presto-sym", id)
+    .replace(/\n\s*/g, "");
+};
+
+export const wordmark = (cls = "wordmark") => {
+  const id = `wm${++marks}`;
+  return wordmarkSource
+    .replace(/<svg [^>]*>/, `<svg class="${cls}" viewBox="0 0 338 104" role="img" aria-label="Presto">`)
+    .replaceAll("paint0_linear_104_266", id)
+    .replaceAll('fill="white"', 'fill="currentColor"')
     .replace(/\n\s*/g, "");
 };
 
@@ -73,13 +83,13 @@ export function page({ lang, L, base, file }, body) {
 <a class="skip" href="#main">${L("본문 바로가기", "Skip to content")}</a>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="${home === "" ? "./" : home}" aria-label="Presto">${mark()}<span>Presto</span></a>
+    <a class="brand" href="${home === "" ? "./" : home}">${wordmark()}</a>
     <nav class="nav" aria-label="${L("사이트", "Site")}">
       <a href="${to("security.html")}"${file === "security.html" ? ' aria-current="page"' : ""}>${L("보안", "Security")}</a>
       <a class="nav-faq" href="${to("index.html")}#faq">${L("자주 묻는 질문", "FAQ")}</a>
       <a class="nav-gh" href="${GITHUB}">GitHub <span aria-hidden="true">↗</span></a>
       <a class="lang" ${otherLang}>${lang === "ko" ? "EN" : "한국어"}</a>
-      <a class="pill pill-dark pill-sm" href="${to("index.html")}#download">${L("다운로드", "Download")}</a>
+      <a class="btn btn-dark btn-sm" href="${to("index.html")}#download">${L("다운로드", "Download")}</a>
     </nav>
   </div>
 </header>
@@ -87,20 +97,16 @@ export function page({ lang, L, base, file }, body) {
 ${body}
 </main>
 <footer class="foot">
-  <div class="foot-in">
-    <a class="foot-brand" href="${home === "" ? "./" : home}">${mark()}<span>Presto</span></a>
-    <span class="foot-line" aria-hidden="true"></span>
-    <nav class="foot-nav" aria-label="${L("바닥글", "Footer")}">
-      <a href="${to("security.html")}">${L("보안", "Security")}</a>
-      <a href="${to("index.html")}#faq">${L("질문", "FAQ")}</a>
-      <a href="${GITHUB}">GitHub</a>
-      <a ${otherLang}>${lang === "ko" ? "English" : "한국어"}</a>
-      <span>MIT · 2026</span>
-    </nav>
-  </div>
+  <a class="foot-brand" href="${home === "" ? "./" : home}">${wordmark()}</a>
+  <nav class="foot-nav" aria-label="${L("바닥글", "Footer")}">
+    <a href="${to("security.html")}">${L("보안 설계", "Security")}</a>
+    <a href="${to("index.html")}#faq">${L("자주 묻는 질문", "FAQ")}</a>
+    <a href="${GITHUB}">GitHub</a>
+    <a ${otherLang}>${lang === "ko" ? "English" : "한국어"}</a>
+  </nav>
   <p class="foot-note">${L(
-    "이 사이트가 Presto의 유일한 서버예요. 쿠키, 추적, 외부 글꼴이 없어요.",
-    "This site is Presto's only server. No cookies, trackers or outside fonts."
+    "MIT 라이선스. 이 사이트가 Presto의 유일한 서버예요. 쿠키, 추적, 외부 글꼴이 없어요.",
+    "MIT licensed. This site is Presto's only server. No cookies, trackers or outside fonts."
   )}</p>
 </footer>
 </body>
