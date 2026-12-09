@@ -48,7 +48,7 @@ export default function home({ L, base }) {
   </figure>
 </section>
 
-<section class="panel story">
+<section class="story">
   <p><span class="lead">${L("Presto는 무료 오픈소스 비밀번호 관리자예요.", "Presto is a free, open source password manager.")}</span> ${L(
     "웹사이트와 앱, 휴대폰에서 비밀번호와 일회용 코드, 패스키를 대신 채워요. 금고는 이미 쓰는 클라우드 폴더에 암호화된 파일로 있어요.",
     "It fills passwords, one-time codes and passkeys on websites, in apps and on your phone. Your vault is an encrypted file in the cloud folder you already use."
