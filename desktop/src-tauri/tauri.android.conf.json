@@ -3,6 +3,7 @@
     "windows": [{ "label": "main", "title": "Presto", "url": "index.html" }]
   },
   "bundle": {
-    "android": { "minSdkVersion": 26 }
+    "android": { "minSdkVersion": 26 },
+    "fileAssociations": null
   }
 }

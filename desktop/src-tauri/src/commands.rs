@@ -83,6 +83,8 @@ commands! {
     strength(value: String);
     import_preview(path: String);
     import_commit(path: String);
+    import_candidates();
+    trash_export(path: String);
     export(path: String, format: String, passwords: bool, notes: bool, totp: bool, password: String);
     check();
     check_breached();
@@ -120,4 +122,43 @@ pub fn browser_connected(app: tauri::AppHandle) -> bool {
     }
     let _ = app;
     false
+}
+
+#[tauri::command]
+pub async fn browsers_installed() -> Result<Vec<crate::browsers::Browser>, Fail> {
+    tauri::async_runtime::spawn_blocking(crate::browsers::installed)
+        .await
+        .map_err(|e| Fail {
+            code: "other",
+            message: e.to_string(),
+        })
+}
+
+#[tauri::command]
+pub async fn open_export_page(id: String) -> Result<(), Fail> {
+    tauri::async_runtime::spawn_blocking(move || crate::browsers::open_export_page(&id))
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|r| r)
+        .map_err(|message| Fail {
+            code: "other",
+            message,
+        })
+}
+
+#[tauri::command]
+pub async fn open_in_browser(id: String, url: String) -> Result<(), Fail> {
+    tauri::async_runtime::spawn_blocking(move || crate::browsers::open_in_browser(&id, &url))
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|r| r)
+        .map_err(|message| Fail {
+            code: "other",
+            message,
+        })
+}
+
+#[tauri::command]
+pub fn take_opened_file(opened: State<'_, crate::Opened>) -> Option<String> {
+    opened.take()
 }

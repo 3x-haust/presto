@@ -1562,6 +1562,101 @@ impl AppCore {
         }))
     }
 
+    pub fn import_candidates(&self) -> Result<Value> {
+        const MAX_AGE: Duration = Duration::from_secs(60 * 24 * 60 * 60);
+        const MAX_SIZE: u64 = 20 * 1024 * 1024;
+        const MAX_FOUND: usize = 8;
+        let (_, vault) = self.open()?;
+        let Some(dir) = dirs::download_dir() else {
+            return Ok(json!([]));
+        };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            return Ok(json!([]));
+        };
+        let cutoff = std::time::SystemTime::now()
+            .checked_sub(MAX_AGE)
+            .unwrap_or(std::time::UNIX_EPOCH);
+        let mut files: Vec<(PathBuf, std::time::SystemTime)> = entries
+            .filter_map(|e| e.ok())
+            .filter_map(|e| {
+                let path = e.path();
+                let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+                if ext != "csv" && ext != "json" {
+                    return None;
+                }
+                let meta = std::fs::metadata(&path).ok()?;
+                let modified = meta.modified().ok()?;
+                (meta.is_file() && meta.len() < MAX_SIZE && modified >= cutoff)
+                    .then_some((path, modified))
+            })
+            .collect();
+        files.sort_by_key(|a| std::cmp::Reverse(a.1));
+        let existing: Vec<Item> = vault
+            .items()
+            .into_iter()
+            .filter_map(|(_, i)| i.ok())
+            .collect();
+        let now = now_ms();
+        let mut found = Vec::new();
+        for (path, modified) in files {
+            if found.len() >= MAX_FOUND {
+                break;
+            }
+            let Some(text) = path.to_str() else { continue };
+            let Ok(parsed) = Self::parse_import(text, now) else {
+                continue;
+            };
+            let plan = io::without_duplicates(&existing, parsed);
+            if plan.items.is_empty() {
+                continue;
+            }
+            let modified = modified
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as i64)
+                .unwrap_or(0);
+            found.push(json!({
+                "path": text,
+                "name": path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(),
+                "source": plan.source,
+                "count": plan.items.len(),
+                "modified": modified,
+            }));
+        }
+        Ok(Value::Array(found))
+    }
+
+    pub fn trash_export(&self, path: String) -> Result<Value> {
+        self.open()?;
+        let file = PathBuf::from(&path);
+        let ext = file
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_default();
+        let meta = std::fs::symlink_metadata(&file).with_context(|| format!("reading {path}"))?;
+        if (ext != "csv" && ext != "json") || !meta.is_file() {
+            return Err(coded(
+                "not-export",
+                "only CSV or JSON export files can be removed",
+            ));
+        }
+        let parsed = Self::parse_import(&path, now_ms())
+            .map_err(|_| coded("not-export", "this file is not a password export"))?;
+        if parsed.items.is_empty() {
+            return Err(coded("not-export", "this file is not a password export"));
+        }
+        drop(parsed);
+        #[cfg(target_os = "macos")]
+        return crate::system::trash(&file)
+            .map(|_| json!({}))
+            .map_err(|e| coded("other", e));
+        #[cfg(not(target_os = "macos"))]
+        Err(coded(
+            "unsupported",
+            "moving files to the trash is not supported here",
+        ))
+    }
+
     pub fn import_commit(&self, path: String) -> Result<Value> {
         let (home, mut vault) = self.open()?;
         let now = now_ms();

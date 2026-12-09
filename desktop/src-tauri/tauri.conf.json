@@ -58,6 +58,20 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "macOS": { "minimumSystemVersion": "11.0" }
+    "macOS": { "minimumSystemVersion": "11.0" },
+    "fileAssociations": [
+      {
+        "ext": ["prestoshare"],
+        "name": "Presto Share",
+        "description": "Presto shared item",
+        "mimeType": "application/x-prestoshare",
+        "role": "Viewer",
+        "rank": "Owner",
+        "exportedType": {
+          "identifier": "dev.presto.app.share",
+          "conformsTo": ["public.data"]
+        }
+      }
+    ]
   }
 }

@@ -6,7 +6,9 @@ use objc2_app_kit::{
     NSWorkspace, NSWorkspaceScreensDidSleepNotification,
     NSWorkspaceSessionDidResignActiveNotification, NSWorkspaceWillSleepNotification,
 };
-use objc2_foundation::{NSDistributedNotificationCenter, NSNotification, NSString};
+use objc2_foundation::{
+    NSDistributedNotificationCenter, NSFileManager, NSNotification, NSString, NSURL,
+};
 
 pub fn lock_on_sleep(lock: Arc<dyn Fn() + Send + Sync>) {
     let block = RcBlock::new(move |_n: NonNull<NSNotification>| lock());
@@ -27,4 +29,13 @@ pub fn lock_on_sleep(lock: Arc<dyn Fn() + Send + Sync>) {
             distributed.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block);
         std::mem::forget(token);
     }
+}
+
+pub fn trash(path: &std::path::Path) -> Result<(), String> {
+    objc2::rc::autoreleasepool(|_| {
+        let url = NSURL::from_file_path(path).ok_or_else(|| "not a file path".to_owned())?;
+        NSFileManager::defaultManager()
+            .trashItemAtURL_resultingItemURL_error(&url, None)
+            .map_err(|e| e.localizedDescription().to_string())
+    })
 }

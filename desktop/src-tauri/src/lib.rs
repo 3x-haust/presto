@@ -1,4 +1,5 @@
 pub mod app;
+pub mod browsers;
 mod commands;
 pub mod prefs;
 
@@ -7,7 +8,7 @@ mod host;
 #[cfg(target_os = "macos")]
 mod system;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 #[cfg(desktop)]
@@ -22,6 +23,45 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 use crate::app::AppCore;
+
+#[derive(Default)]
+pub struct Opened(Mutex<Option<String>>);
+
+impl Opened {
+    pub fn take(&self) -> Option<String> {
+        self.0.lock().unwrap().take()
+    }
+
+    fn peek(&self) -> Option<String> {
+        self.0.lock().unwrap().clone()
+    }
+
+    fn set(&self, path: String) {
+        *self.0.lock().unwrap() = Some(path);
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn open_file(app: &AppHandle, path: String) {
+    app.state::<Opened>().set(path.clone());
+    show_main(app);
+    let _ = app.emit_to("main", "open-file", json_path(&path));
+}
+
+fn json_path(path: &str) -> serde_json::Value {
+    serde_json::json!({ "path": path })
+}
+
+#[cfg(desktop)]
+fn opened_from_args() -> Option<String> {
+    std::env::args_os().skip(1).find_map(|a| {
+        let path = std::path::PathBuf::from(a);
+        let share = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("prestoshare"));
+        (share && path.is_file()).then(|| path.to_string_lossy().into_owned())
+    })
+}
 
 pub fn show_main(app: &AppHandle) {
     #[cfg(desktop)]
@@ -427,6 +467,15 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(core.clone())
+        .manage(Opened::default())
+        .on_page_load(|webview, payload| {
+            if webview.label() == "main"
+                && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                && let Some(path) = webview.app_handle().state::<Opened>().peek()
+            {
+                let _ = webview.emit_to("main", "open-file", json_path(&path));
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::hello,
             commands::status,
@@ -478,6 +527,12 @@ pub fn run() {
             commands::strength,
             commands::import_preview,
             commands::import_commit,
+            commands::import_candidates,
+            commands::trash_export,
+            commands::browsers_installed,
+            commands::open_export_page,
+            commands::open_in_browser,
+            commands::take_opened_file,
             commands::export,
             commands::check,
             commands::check_breached,
@@ -529,6 +584,10 @@ pub fn run() {
         });
     let builder = builder.setup(move |app| {
         let handle = app.handle().clone();
+        #[cfg(desktop)]
+        if let Some(path) = opened_from_args() {
+            handle.state::<Opened>().set(path);
+        }
         let emitter = handle.clone();
         core.set_notify(Arc::new(move |event, payload| {
             let _ = emitter.emit(event, payload);
@@ -570,8 +629,18 @@ pub fn run() {
         .expect("error while building Presto");
     app.run(|app, event| {
         #[cfg(target_os = "macos")]
-        if let RunEvent::Reopen { .. } = event {
-            show_main(app);
+        match &event {
+            RunEvent::Reopen { .. } => show_main(app),
+            RunEvent::Opened { urls } => {
+                if let Some(path) = urls
+                    .iter()
+                    .filter(|u| u.scheme() == "file")
+                    .find_map(|u| u.to_file_path().ok())
+                {
+                    open_file(app, path.to_string_lossy().into_owned());
+                }
+            }
+            _ => {}
         }
         let _ = (app, &event);
     });
