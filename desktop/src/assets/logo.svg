@@ -1,8 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="#B8E548"/>
-  <rect x="104" y="104" width="816" height="816" rx="181" fill="none" stroke="#1E3A12" stroke-opacity=".14" stroke-width="8"/>
-  <g fill="#1E3A12" stroke="#1E3A12" stroke-width="28" stroke-linejoin="round">
-    <circle cx="512" cy="430" r="108"/>
-    <path d="M470 480h84l36 238H434z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#77cc88"/><stop offset=".5" stop-color="#48b3a3"/><stop offset="1" stop-color="#6c9bd4"/></linearGradient>
+<radialGradient id="y" gradientUnits="userSpaceOnUse" cx="880" cy="110" r="500"><stop offset="0" stop-color="#cccf58"/><stop offset=".5" stop-color="#b1d160" stop-opacity=".6"/><stop offset="1" stop-color="#b1d160" stop-opacity="0"/></radialGradient>
+<radialGradient id="gr" gradientUnits="userSpaceOnUse" cx="150" cy="180" r="480"><stop offset="0" stop-color="#5dc671"/><stop offset="1" stop-color="#5dc671" stop-opacity="0"/></radialGradient>
+<radialGradient id="vi" gradientUnits="userSpaceOnUse" cx="120" cy="940" r="540"><stop offset="0" stop-color="#b39de3"/><stop offset=".55" stop-color="#9ea8e3" stop-opacity=".55"/><stop offset="1" stop-color="#9ea8e3" stop-opacity="0"/></radialGradient>
+<radialGradient id="cy" gradientUnits="userSpaceOnUse" cx="960" cy="640" r="440"><stop offset="0" stop-color="#3db6be"/><stop offset="1" stop-color="#3db6be" stop-opacity="0"/></radialGradient>
+<radialGradient id="bl" gradientUnits="userSpaceOnUse" cx="600" cy="1000" r="380"><stop offset="0" stop-color="#6c8cd4" stop-opacity=".85"/><stop offset="1" stop-color="#6c8cd4" stop-opacity="0"/></radialGradient>
+<radialGradient id="rimglow" cx=".5" cy=".5" r=".72"><stop offset=".78" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></radialGradient>
+
+<linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="760" y1="180" x2="300" y2="900"><stop offset="0" stop-color="#FFFFF4"/><stop offset=".4" stop-color="#FBF4FF"/><stop offset=".75" stop-color="#EADFFF"/><stop offset="1" stop-color="#D3D6FF"/></linearGradient>
+<linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1B66"/><stop offset="1" stop-color="#5B3FA0"/></linearGradient>
+<filter id="glassf" x="-20%" y="-20%" width="140%" height="140%">
+ <feFlood flood-color="#6E5BD8" flood-opacity=".22"/><feComposite in2="SourceAlpha" operator="out"/><feOffset dx="-6" dy="-14"/><feGaussianBlur stdDeviation="16"/><feComposite in2="SourceAlpha" operator="in" result="shade"/>
+ <feFlood flood-color="#fff" flood-opacity=".9"/><feComposite in2="SourceAlpha" operator="out"/><feOffset dx="0" dy="3"/><feGaussianBlur stdDeviation="1.6"/><feComposite in2="SourceAlpha" operator="in" result="rim"/>
+ <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="rim"/></feMerge></filter>
+<filter id="drop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#2a3550" flood-opacity=".22"/></filter>
+<clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+</defs>
+<g clip-path="url(#sq)"><rect width="1024" height="1024" fill="url(#bg)"/>
+<rect width="1024" height="1024" fill="url(#gr)"/><rect width="1024" height="1024" fill="url(#y)"/><rect width="1024" height="1024" fill="url(#cy)"/><rect width="1024" height="1024" fill="url(#vi)"/><rect width="1024" height="1024" fill="url(#bl)"/>
+<rect x="100" y="100" width="824" height="824" fill="url(#rimglow)"/>
+<mask id="mk" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><g fill="#fff"><g transform="translate(172.90 175.76) scale(0.5536332179930796)"><g transform="translate(0.000000,1254.000000) scale(0.100000,-0.100000)"><path d="M7450 12024 c-269 -48 -479 -170 -710 -411 -402 -419 -689 -1065 -772 -1733 -17 -135 -17 -604 0 -770 15 -151 74 -578 108 -785 13 -82 24 -154 23 -160 0 -5 -18 53 -39 130 -250 905 -766 1574 -1483 1924 -405 197 -874 244 -1309 132 -690 -178 -1437 -763 -1845 -1444 -251 -419 -341 -790 -262 -1077 81 -292 324 -470 640 -470 290 0 518 113 1184 590 579 414 801 519 1101 520 214 0 405 -76 654 -262 158 -118 497 -453 468 -463 -213 -75 -349 -134 -506 -216 -754 -396 -1242 -1043 -1242 -1643 0 -455 284 -903 705 -1114 171 -85 321 -124 555 -144 827 -71 3097 493 3870 962 286 173 488 393 580 632 35 90 60 200 60 261 0 34 8 53 40 96 53 70 74 143 68 236 -10 158 -125 255 -302 255 -83 0 -126 30 -342 241 -402 390 -736 567 -1248 659 -60 11 -111 21 -113 23 -2 2 59 132 136 288 462 947 763 1847 822 2464 60 624 -178 1140 -581 1259 -55 17 -213 29 -260 20z m489 -4809 c230 -116 381 -470 265 -622 -161 -211 -574 105 -574 440 0 189 137 270 309 182z"/> <path d="M9785 6459 c-143 -11 -406 -39 -416 -44 -3 -3 -10 -26 -14 -52 -3 -27 -20 -87 -35 -135 -114 -342 -371 -611 -800 -837 -678 -357 -2194 -771 -3250 -888 -234 -25 -597 -23 -754 5 -402 74 -755 304 -963 629 -18 29 -38 53 -44 53 -42 0 -615 -269 -817 -384 -760 -431 -1118 -874 -969 -1198 149 -327 804 -465 1822 -383 1603 128 3589 518 4870 955 959 328 1863 771 2310 1133 102 83 270 256 317 327 73 111 93 173 93 290 0 97 -2 110 -31 170 -132 276 -627 410 -1319 359z"/> <path d="M8950 4204 c-340 -148 -1134 -390 -1835 -558 -377 -90 -442 -105 -615 -142 -1042 -221 -1916 -349 -2870 -419 -118 -9 -216 -18 -218 -20 -17 -16 -247 -970 -279 -1150 -25 -147 -23 -375 5 -480 82 -306 316 -539 687 -682 279 -108 676 -194 1100 -238 707 -73 1604 -69 2210 10 601 78 979 210 1177 412 140 141 168 221 199 558 42 479 116 954 228 1475 88 409 143 659 205 938 36 161 66 297 66 302 0 14 -19 12 -60 -6z"/></g></g></g><ellipse cx="611.4" cy="488.0" rx="27.7" ry="38.2" transform="rotate(-14 611.4 488.0)" fill="#000"/></mask><g filter="url(#drop)"><g filter="url(#glassf)"><rect width="1024" height="1024" fill="url(#glass)" mask="url(#mk)"/></g></g></g>
+<rect x="101" y="101" width="822" height="822" rx="184" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></svg>
