@@ -84,7 +84,7 @@ export function page({ lang, L, base, file }, body) {
 <link rel="icon" href="${base}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}assets/style.css">
 </head>
-<body>
+<body${file === "index.html" ? ' class="home"' : ""}>
 <a class="skip" href="#main">${L("본문 바로가기", "Skip to content")}</a>
 <header class="top">
   <div class="top-in">
