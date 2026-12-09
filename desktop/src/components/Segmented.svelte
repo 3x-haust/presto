@@ -22,29 +22,31 @@
     display: inline-flex;
     flex-wrap: wrap;
     gap: 2px;
-    padding: 2px;
-    border-radius: var(--r-md);
+    padding: 3px;
+    border-radius: var(--r-lg);
     background: var(--bg-sunken);
   }
   button {
-    height: 26px;
-    padding: 0 var(--sp-3);
+    min-width: 56px;
+    height: 30px;
+    padding: 0 var(--sp-4);
     border: 0;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     background: transparent;
     color: var(--fg-2);
-    font-size: var(--text-sm);
+    font-size: 13.5px;
     font-weight: var(--w-medium);
     transition:
       background var(--dur-fast) var(--ease),
-      color var(--dur-fast) var(--ease);
+      color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
   }
   .sm button {
-    height: 22px;
-    padding: 0 var(--sp-2);
-    font-size: var(--text-sm);
+    min-width: 48px;
+    height: 28px;
+    padding: 0 var(--sp-3);
   }
-  button:hover {
+  button:hover:not(.active) {
     color: var(--fg);
   }
   .active {
@@ -52,6 +54,15 @@
     color: var(--fg);
     box-shadow:
       0 0 0 0.5px var(--border-strong),
-      0 1px 2px rgba(0, 0, 0, 0.06);
+      var(--shadow-sm);
+  }
+  @media (prefers-color-scheme: dark) {
+    .seg {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .active {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: var(--shadow-sm);
+    }
   }
 </style>
