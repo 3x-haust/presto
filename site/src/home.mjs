@@ -33,6 +33,15 @@ export default function home({ L, base }) {
   </div>
   <figure class="panel hero-stage">
     ${shot(IMG, "app", L, L("Presto Mac 앱: 항목 목록과 GitHub 로그인", "The Presto Mac app: the item list and a GitHub login"), 1080, 700, "window")}
+    <div class="dock" aria-hidden="true">
+      <span class="dock-app d-folder">${icon("folder", "dock-ico")}</span>
+      <span class="dock-app d-globe">${icon("globe", "dock-ico")}</span>
+      <span class="dock-app d-presto">${mark()}</span>
+      <span class="dock-app d-term">${icon("terminal", "dock-ico")}</span>
+      <span class="dock-app d-gear">${icon("gear", "dock-ico")}</span>
+      <span class="dock-sep"></span>
+      <span class="dock-app d-trash">${icon("trash", "dock-ico")}</span>
+    </div>
   </figure>
   <figure class="panel hero-phone">
     <div class="phone"><div class="phone-screen">${shot(IMG, "phone", L, L("iPhone의 Presto: 항목 목록", "Presto on iPhone: the item list"), 393, 852, "screen")}<span class="status" aria-hidden="true"><b>9:41</b><i class="island"></i><span class="sb"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="18" height="9" rx="2"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" opacity="0.4"/></svg></span></span><span class="home-bar" aria-hidden="true"></span></div></div>
