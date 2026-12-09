@@ -279,7 +279,7 @@ if (existsSync(dirname(cliMark))) {
   }
   writeFileSync(
     cliMark,
-    `pub type Rgb = (u8, u8, u8);\n\npub const MARK: &[&[(Option<Rgb>, Option<Rgb>)]] = &[\n${lines.join('\n')}\n];\n`,
+    `pub type Rgb = (u8, u8, u8);\n\n#[rustfmt::skip]\npub const MARK: &[&[(Option<Rgb>, Option<Rgb>)]] = &[\n${lines.join('\n')}\n];\n`,
   );
 }
 

@@ -21,7 +21,10 @@ fn depth_for(stream_is_tty: bool) -> Depth {
     if std::env::var_os("FORCE_COLOR").is_some()
         || std::env::var("COLORTERM").is_ok_and(|v| v.contains("truecolor") || v.contains("24bit"))
         || std::env::var("TERM_PROGRAM").is_ok_and(|v| {
-            matches!(v.as_str(), "iTerm.app" | "WezTerm" | "ghostty" | "vscode" | "rex")
+            matches!(
+                v.as_str(),
+                "iTerm.app" | "WezTerm" | "ghostty" | "vscode" | "rex"
+            )
         })
     {
         Depth::True

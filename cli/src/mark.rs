@@ -1,5 +1,6 @@
 pub type Rgb = (u8, u8, u8);
 
+#[rustfmt::skip]
 pub const MARK: &[&[(Option<Rgb>, Option<Rgb>)]] = &[
     &[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, Some((24, 166, 140))), (Some((19, 159, 140)), Some((23, 166, 139))), (Some((20, 159, 141)), Some((23, 166, 139))), (Some((19, 158, 141)), Some((23, 166, 140))), (None, Some((23, 166, 139))), (None, Some((23, 167, 140))), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)],
     &[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (Some((26, 174, 138)), Some((30, 179, 137))), (Some((26, 173, 138)), Some((29, 180, 137))), (Some((27, 173, 138)), Some((29, 180, 137))), (Some((26, 173, 138)), Some((29, 180, 137))), (Some((26, 173, 138)), Some((29, 180, 136))), (Some((26, 173, 138)), Some((29, 180, 137))), (None, Some((29, 180, 136))), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)],

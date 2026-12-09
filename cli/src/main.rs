@@ -319,11 +319,17 @@ struct GenArgs {
 fn main() {
     if std::env::args_os().len() == 1 {
         style::banner(&[
-            format!("{} {}", style::bold("Presto"), style::dim(env!("CARGO_PKG_VERSION"))),
+            format!(
+                "{} {}",
+                style::bold("Presto"),
+                style::dim(env!("CARGO_PKG_VERSION"))
+            ),
             "Free, open source password manager.".into(),
             style::dim("Agents get names and sites, never secret values."),
         ]);
-        let _ = Cli::command().about(clap::builder::Resettable::<clap::builder::StyledStr>::Reset).print_help();
+        let _ = Cli::command()
+            .about(clap::builder::Resettable::<clap::builder::StyledStr>::Reset)
+            .print_help();
         return;
     }
     let cli = Cli::parse();
@@ -382,7 +388,10 @@ fn run(cli: Cli) -> Result<()> {
             let vault = Vault::unlock(doc, &pw, &sk, &home.device.device_id)?;
             let minutes = duration.as_deref().map(parse_minutes).transpose()?;
             let until = home.keep_session(&vault, minutes)?;
-            println!("{}", style::done(format!("Unlocked. Locks {}.", when(until))));
+            println!(
+                "{}",
+                style::done(format!("Unlocked. Locks {}.", when(until)))
+            );
             Ok(())
         }
         Cmd::Lock => {
@@ -424,7 +433,12 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::AutoLock { duration } => {
             home.device.auto_lock_minutes = parse_minutes(&duration)?;
             home.save_device()?;
-            println!("{}", style::done(format!("Auto-lock set to {duration}. It applies from the next unlock.")));
+            println!(
+                "{}",
+                style::done(format!(
+                    "Auto-lock set to {duration}. It applies from the next unlock."
+                ))
+            );
             Ok(())
         }
         Cmd::List { query, kind, json } => list(&home, query, kind, json),
@@ -554,7 +568,10 @@ fn run(cli: Cli) -> Result<()> {
                     )?
                 );
             } else {
-                println!("{}", style::done(format!("Added \"{title}\" from {} (key {check})", got.from)));
+                println!(
+                    "{}",
+                    style::done(format!("Added \"{title}\" from {} (key {check})", got.from))
+                );
             }
             Ok(())
         }
@@ -613,7 +630,11 @@ fn kit_path(home: &Home, kit: Option<PathBuf>, vault_id: &str) -> PathBuf {
 
 fn print_words(words: &RecoveryKey) {
     for (i, w) in words.words().iter().enumerate() {
-        print!("{} {}", style::dim(format!("{:02}.", i + 1)), style::bold(format!("{w:<10}")));
+        print!(
+            "{} {}",
+            style::dim(format!("{:02}.", i + 1)),
+            style::bold(format!("{w:<10}"))
+        );
         if i % 3 == 2 {
             println!();
         }
@@ -915,7 +936,11 @@ fn show(home: &Home, query: &str, as_json: bool) -> Result<()> {
         println!("{}", serde_json::to_string_pretty(&v)?);
         return Ok(());
     }
-    println!("{}  {}", style::bold(&item.title), style::dim(format!("({})", item.kind.name())));
+    println!(
+        "{}  {}",
+        style::bold(&item.title),
+        style::dim(format!("({})", item.kind.name()))
+    );
     println!("{}{id}", style::dim(format!("{:<25}", "id")));
     for s in item.sites() {
         println!("{}{s}", style::dim(format!("{:<25}", "site")));
