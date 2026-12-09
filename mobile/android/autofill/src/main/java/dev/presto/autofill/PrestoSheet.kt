@@ -208,7 +208,7 @@ class PrestoSheet(private val activity: Activity, private val onCancel: () -> Un
             hint = str(R.string.presto_unlock_password)
             endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
             setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
-            boxStrokeColor = color(R.color.presto_accent)
+            boxStrokeColor = color(R.color.presto_focus)
             setBoxBackgroundColor(color(R.color.presto_card))
         }
         field = TextInputEditText(layout.context).apply {
@@ -380,7 +380,7 @@ class PrestoSheet(private val activity: Activity, private val onCancel: () -> Un
             if (r.codeLeft != null) addView(com.google.android.material.progressindicator.CircularProgressIndicator(ctx).apply {
                 indicatorSize = dp(16)
                 trackThickness = dp(2)
-                setIndicatorColor(color(R.color.presto_fill))
+                setIndicatorColor(color(R.color.presto_ok))
                 trackColor = color(R.color.presto_quiet)
                 max = 1000
                 progress = (r.codeLeft.coerceIn(0f, 1f) * 1000).toInt()
@@ -400,17 +400,18 @@ class PrestoSheet(private val activity: Activity, private val onCancel: () -> Un
     private fun monogram(title: String, icon: Int?, size: Int = 36): View = FrameLayout(ctx).apply {
         background = GradientDrawable().apply {
             setColor(color(R.color.presto_tile))
+            setStroke(1, color(R.color.presto_tile_edge))
             cornerRadius = dp(size).toFloat() * 0.24f
         }
         if (icon != null) {
-            addView(ImageView(ctx).apply { setImageResource(icon); setColorFilter(Color.WHITE) },
+            addView(ImageView(ctx).apply { setImageResource(icon); setColorFilter(color(R.color.presto_tile_fg)) },
                 FrameLayout.LayoutParams(dp(size / 2), dp(size / 2), Gravity.CENTER))
         } else {
             addView(TextView(ctx).apply {
                 text = title.trim().take(1).uppercase().ifEmpty { "?" }
                 textSize = size * 0.45f
                 typeface = medium
-                setTextColor(Color.WHITE)
+                setTextColor(color(R.color.presto_tile_fg))
                 gravity = Gravity.CENTER
             }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }

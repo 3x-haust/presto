@@ -55,7 +55,7 @@ struct UnlockView: View {
                         .frame(minHeight: 48)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
-                            .strokeBorder(focused ? Theme.fill : Color(UIColor.separator), lineWidth: focused ? 2 : 0.5))
+                            .strokeBorder(focused ? Theme.focus : Color(UIColor.separator), lineWidth: focused ? 2 : 0.5))
                         .accessibilityIdentifier("password")
                     let button = { model.unlock(password: password) }
                     if model.biometricReady {

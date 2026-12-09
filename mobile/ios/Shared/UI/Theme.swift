@@ -19,14 +19,19 @@ enum Theme {
         Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
     }
 
-    static let fill = Color(rgb(0xB8E548))
-    static let fillPressed = Color(rgb(0x9BCB2F))
-    static let onFill = Color(rgb(0x1E3A12))
-    static let accent = dynamic(rgb(0x3F6B12), rgb(0xC9EE6E))
-    static let accentSoft = dynamic(rgb(0xF6FBEA), rgb(0xB8E548, 0.14))
+    static let fill = dynamic(rgb(0x1B1D22), rgb(0xECECEF))
+    static let fillPressed = dynamic(rgb(0x2A2D33), rgb(0xFFFFFF))
+    static let onFill = dynamic(rgb(0xFFFFFF), rgb(0x0B0C0E))
+    static let accent = dynamic(rgb(0x1B1D22), rgb(0xECECEF))
+    static let accentSoft = dynamic(rgb(0xEEF0F3), rgb(0x24262B))
+    static let ok = dynamic(rgb(0x1F9D5C), rgb(0x6FE398))
+    static let focus = dynamic(rgb(0x67C3CE), rgb(0x5AA9B2))
     static let background = Color(UIColor.systemGroupedBackground)
     static let card = Color(UIColor.secondarySystemGroupedBackground)
-    static let tile = dynamic(rgb(0x9A9A94), rgb(0x55554F))
+    static let tile = dynamic(rgb(0xF1F2F5), rgb(0x2B2D32))
+    static let tileFg = dynamic(rgb(0x2B2E35), rgb(0xE6E7EA))
+    static let tileEdge = dynamic(rgb(0x141828, 0.09), rgb(0xFFFFFF, 0.07))
+    static let iconTile = dynamic(rgb(0xF4F7F5), rgb(0x101513))
     static let quiet = Color(UIColor.tertiarySystemFill)
     static let danger = Color(UIColor.systemRed)
     static let radius: CGFloat = 12
@@ -54,33 +59,16 @@ enum Biometry {
     }
 }
 
-struct Keyhole: Shape {
-    func path(in r: CGRect) -> Path {
-        let u = min(r.width, r.height) / 824
-        let ox = r.midX - 412 * u, oy = r.midY - 412 * u
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + (x - 100) * u, y: oy + (y - 100) * u) }
-        var path = Path()
-        path.addEllipse(in: CGRect(x: p(404, 0).x, y: p(0, 322).y, width: 216 * u, height: 216 * u))
-        path.move(to: p(470, 480))
-        path.addLine(to: p(554, 480))
-        path.addLine(to: p(590, 718))
-        path.addLine(to: p(434, 718))
-        path.closeSubpath()
-        return path
-    }
-}
-
 struct PrestoMark: View {
     var size: CGFloat = 44
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-            .fill(Theme.fill)
+            .fill(Theme.iconTile)
             .overlay(
                 RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                    .strokeBorder(Theme.onFill.opacity(0.14), lineWidth: max(0.5, size / 103)))
-            .overlay(Keyhole().fill(Theme.onFill)
-                .overlay(Keyhole().stroke(Theme.onFill, style: StrokeStyle(lineWidth: size * 28 / 824, lineJoin: .round))))
+                    .strokeBorder(Theme.tileEdge, lineWidth: max(0.5, size / 103)))
+            .overlay(PrestoSymbol().padding(size * 0.12))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -95,13 +83,14 @@ struct Monogram: View {
         let letter = title.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?"
         RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
             .fill(Theme.tile)
+            .overlay(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).strokeBorder(Theme.tileEdge, lineWidth: 0.5))
             .overlay(Group {
                 if let symbol {
                     Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular))
                 } else {
-                    Text(letter).font(.system(size: size * 0.47, weight: .medium))
+                    Text(letter).font(.system(size: size * 0.45, weight: .semibold))
                 }
-            }.foregroundStyle(.white))
+            }.foregroundStyle(Theme.tileFg))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
@@ -115,7 +104,7 @@ struct CodeRing: View {
         ZStack {
             Circle().stroke(Theme.quiet, lineWidth: 2.5)
             Circle().trim(from: 0, to: max(0, min(1, seconds / max(period, 1))))
-                .stroke(Theme.fill, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .stroke(Theme.ok, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
         .frame(width: 16, height: 16)

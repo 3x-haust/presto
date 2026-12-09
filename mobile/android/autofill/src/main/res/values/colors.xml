@@ -1,17 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="presto_fill">#B8E548</color>
-    <color name="presto_fill_pressed">#9BCB2F</color>
-    <color name="presto_on_fill">#1E3A12</color>
-    <color name="presto_accent">#3F6B12</color>
-    <color name="presto_accent_soft">#F6FBEA</color>
+    <color name="presto_fill">#1B1D22</color>
+    <color name="presto_fill_pressed">#2A2D33</color>
+    <color name="presto_on_fill">#FFFFFF</color>
+    <color name="presto_accent">#1B1D22</color>
+    <color name="presto_accent_soft">#EEF0F3</color>
     <color name="presto_scrim">#52000000</color>
-    <color name="presto_sheet">#F2F2F0</color>
+    <color name="presto_sheet">#ECEEF1</color>
     <color name="presto_card">#FFFFFF</color>
-    <color name="presto_quiet">#E7E7E3</color>
-    <color name="presto_tile">#9A9A94</color>
-    <color name="presto_text">#1C1C1A</color>
-    <color name="presto_text_secondary">#6B6B66</color>
-    <color name="presto_divider">#E4E4E0</color>
-    <color name="presto_danger">#C9372C</color>
+    <color name="presto_quiet">#E6E8EC</color>
+    <color name="presto_tile">#F1F2F5</color>
+    <color name="presto_tile_fg">#2B2E35</color>
+    <color name="presto_tile_edge">#17141828</color>
+    <color name="presto_icon_tile">#F4F7F5</color>
+    <color name="presto_ok">#1F9D5C</color>
+    <color name="presto_focus">#67C3CE</color>
+    <color name="presto_text">#15171C</color>
+    <color name="presto_text_secondary">#646872</color>
+    <color name="presto_divider">#E7E9ED</color>
+    <color name="presto_danger">#D8392F</color>
 </resources>
