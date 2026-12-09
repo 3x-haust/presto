@@ -385,3 +385,39 @@ textarea {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--fg) 22%, transparent) transparent;
 }
+
+:root[data-os='ios'],
+:root[data-os='android'] {
+  --text-2xs: 12px;
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-md: 17px;
+  --text-lg: 19px;
+  --text-xl: 21px;
+  --text-2xl: 28px;
+  --text-3xl: 32px;
+  --text-title: 26px;
+  --size-control: 36px;
+  --size-control-lg: 48px;
+  --size-row: 62px;
+  --size-side-row: 44px;
+  --h-titlebar: 56px;
+  --r-xl: 14px;
+}
+
+:root[data-os='ios'] .main.compact,
+:root[data-os='android'] .main.compact {
+  --bg-group: var(--bg-panel);
+}
+:root[data-os='ios'] .main.compact :is(.listcol, .detail, .page),
+:root[data-os='android'] .main.compact :is(.listcol, .detail, .page) {
+  background: var(--bg-window);
+}
+:root[data-os='ios'] .main.compact .search,
+:root[data-os='android'] .main.compact .search {
+  background: var(--bg-panel);
+}
+:root:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

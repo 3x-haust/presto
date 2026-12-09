@@ -664,7 +664,7 @@
     gap: 2px;
   }
   h1 {
-    font-size: 22px;
+    font-size: var(--text-title);
     font-weight: var(--w-semibold);
     line-height: var(--lh-tight);
     word-break: break-word;
