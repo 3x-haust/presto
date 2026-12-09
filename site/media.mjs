@@ -12,7 +12,7 @@ const work = mkdtempSync(join(tmpdir(), "presto-site-"));
 const shots = (dir, only, env = {}) =>
   execFileSync(process.execPath, ["scripts/shots.mjs", join(work, dir), only], { cwd: desktop, stdio: "inherit", env: { ...process.env, ...env } });
 shots("mac", "^07-items$");
-shots("phone", "^35-narrow-list$", { SHOTS_PLATFORM: "ios" });
+shots("phone", "^35-narrow-list$", { SHOTS_PLATFORM: "ios", SHOTS_SIZE: "393x852", SHOTS_INSET: "54,0" });
 
 for (const scheme of ["light", "dark"]) {
   for (const lang of ["ko", "en"]) {

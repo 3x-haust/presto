@@ -92,7 +92,7 @@ export function page({ lang, L, base, file }, body) {
     <nav class="nav" aria-label="${L("사이트", "Site")}">
       <a href="${to("security.html")}"${file === "security.html" ? ' aria-current="page"' : ""}>${L("보안", "Security")}</a>
       <a class="nav-faq" href="${to("index.html")}#faq">${L("자주 묻는 질문", "FAQ")}</a>
-      <a class="nav-gh" href="${GITHUB}">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="nav-gh" href="${GITHUB}">GitHub</a>
       <a class="lang" ${otherLang}>${lang === "ko" ? "EN" : "한국어"}</a>
       <a class="btn btn-dark btn-sm" href="${to("index.html")}#download">${L("다운로드", "Download")}</a>
     </nav>

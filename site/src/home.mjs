@@ -15,22 +15,41 @@ export default function home({ L, base }) {
     `<li>${brand(logo, "plat-logo")}<strong>${name}</strong><span class="plat-kind">${kind}</span><span class="plat-when${first ? " first" : ""}">${first ? L("먼저 출시", "First") : L("다음", "Next")}</span></li>`;
 
   return `
-<section class="panel hero" aria-labelledby="hero-title">
-  <div class="hero-copy">
-    <p class="kicker">${L("무료 · 오픈소스 · 서버 없음", "Free · Open source · No server")}</p>
-    <h1 id="hero-title">${L("비밀번호,<br>이제 안 쳐도 돼요.", "Stop typing<br>passwords.")}</h1>
-    <p class="hero-lede">${L(
-      "웹사이트와 앱, 휴대폰에서 비밀번호와 일회용 코드, 패스키를 Presto가 대신 채워요.",
-      "Presto fills passwords, one-time codes and passkeys on websites, in apps and on your phone."
-    )}</p>
+<section class="hero" aria-labelledby="hero-title">
+  <div class="panel hero-intro">
+    ${appIcon("hero-icon")}
+    <h1 id="hero-title">${L("비밀번호,<br>이제 안 쳐도 돼요.", "Stop typing<br>passwords.")}<span class="sub">${L("Presto가 대신 채워요.", "Presto fills them in.")}</span></h1>
     <div class="cta">
-      <a class="btn btn-dark" href="#download">${down}${L("다운로드", "Download")}</a>
-      <a class="btn" href="${GITHUB}">GitHub</a>
+      <a class="btn btn-dark btn-lg" href="#download">${down}${L("다운로드", "Download")}</a>
+      <a class="btn btn-lg" href="${GITHUB}">GitHub</a>
     </div>
+    <ul class="os" aria-label="${L("지원 기기", "Platforms")}">
+      <li title="Mac">${brand("apple")}</li>
+      <li title="Windows">${brand("windows")}</li>
+      <li title="Linux">${brand("linux")}</li>
+      <li title="Android">${brand("android")}</li>
+      <li title="Chrome">${brand("chrome")}</li>
+    </ul>
   </div>
-  <div class="hero-art">
+  <figure class="panel hero-stage">
     ${shot(IMG, "app", L, L("Presto Mac 앱: 항목 목록과 GitHub 로그인", "The Presto Mac app: the item list and a GitHub login"), 1080, 700, "window")}
-    <div class="phone">${shot(IMG, "phone", L, L("iPhone의 Presto: 항목 목록", "Presto on iPhone: the item list"), 400, 780, "screen")}</div>
+  </figure>
+  <figure class="panel hero-phone">
+    <div class="phone"><div class="phone-screen">${shot(IMG, "phone", L, L("iPhone의 Presto: 항목 목록", "Presto on iPhone: the item list"), 393, 852, "screen")}<span class="status" aria-hidden="true"><b>9:41</b><i class="island"></i><span class="sb"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="18" height="9" rx="2"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" opacity="0.4"/></svg></span></span><span class="home-bar" aria-hidden="true"></span></div></div>
+  </figure>
+</section>
+
+<section class="panel story">
+  <p><span class="lead">${L("Presto는 무료 오픈소스 비밀번호 관리자예요.", "Presto is a free, open source password manager.")}</span> ${L(
+    "웹사이트와 앱, 휴대폰에서 비밀번호와 일회용 코드, 패스키를 대신 채워요. 금고는 이미 쓰는 클라우드 폴더에 암호화된 파일로 있어요.",
+    "It fills passwords, one-time codes and passkeys on websites, in apps and on your phone. Your vault is an encrypted file in the cloud folder you already use."
+  )}</p>
+  <p>${L("서버도, 계정도, 구독도 없어요.", "No server, no account, no subscription.")}</p>
+  <div class="tilt" aria-hidden="true">
+    <div class="tilt-plane">
+      ${shot(IMG, "app", L, "", 1080, 700, "tilt-soft")}
+      ${shot(IMG, "app", L, "", 1080, 700, "tilt-sharp")}
+    </div>
   </div>
 </section>
 

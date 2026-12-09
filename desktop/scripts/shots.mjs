@@ -95,8 +95,9 @@ try {
       mkdirSync(dir, { recursive: true });
       for (const [name, query, size = WIDE, step, scene] of shots) {
         if (only && !only.test(name)) continue;
+        const forced = process.env.SHOTS_SIZE?.split('x').map(Number);
         const ctx = await browser.newContext({
-          viewport: size,
+          viewport: forced ? { width: forced[0], height: forced[1] } : size,
           deviceScaleFactor: 2,
           colorScheme: scheme,
           locale: lang === 'ko' ? 'ko-KR' : 'en-US',
@@ -110,6 +111,10 @@ try {
         if (process.env.SHOTS_PLATFORM && !params.has('platform')) params.set('platform', process.env.SHOTS_PLATFORM);
         if (scene) params.set('scene', scene);
         await page.goto(`${base}?${params}`);
+        if (process.env.SHOTS_INSET) {
+          const [top, bottom] = process.env.SHOTS_INSET.split(',').map(Number);
+          await page.addStyleTag({ content: `#app { padding-top: ${top}px !important; padding-bottom: ${bottom}px !important; }` });
+        }
         await page.waitForTimeout(500);
         const order = ['setup-password', 'setup-words', 'setup-touch', 'setup-browser', 'setup-import'];
         const depth = step === 'guide-ext' ? 3 : step === 'guide-export' ? 4 : order.indexOf(step);
