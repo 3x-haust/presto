@@ -45,3 +45,7 @@ cd extension && npm test
 scripts/tidy.sh          # 증분 캐시만 지움
 scripts/tidy.sh --all    # 다시 만들 수 있는 빌드 결과 전부
 ```
+
+## 바꾸는 방법
+
+바꿀 때마다 기능 이름으로 브랜치(`feat/…`, `fix/…`)를 만들고, PR을 열어 `main`에 squash로 합쳐요. 커밋 메시지와 PR 제목은 [Conventional Commits](https://www.conventionalcommits.org)를 따라요(`feat(site): …`, `fix(desktop): …`, `chore: …`).

@@ -2,7 +2,7 @@ import { motion, useReducedMotion, useScroll, useTransform } from "motion/react"
 import { useEffect, useState, type FocusEvent, type ReactNode } from "react";
 import styled, { createGlobalStyle, useTheme } from "styled-components";
 
-import { fonts, Link, useRoute, usePrefs } from "@axolotl/kit";
+import { fonts, Legal, Link, Socials, useRoute, usePrefs } from "@axolotl/kit";
 
 import { presto, prestoCss } from "./design";
 import { GITHUB, Wordmark, useL, useLang } from "./graphics";
@@ -58,26 +58,30 @@ export function PrestoLayout({ page, children }: { page: PageName; children: Rea
       </Top>
       <main id="main">{children}</main>
       <footer className="foot">
-        <Link className="foot-brand" href="/presto">
-          <Wordmark />
-        </Link>
-        <nav className="foot-nav" aria-label={L("바닥글", "Footer")}>
-          <Link href="/presto/security">{L("보안 설계", "Security")}</Link>
-          <Link href="/presto#faq">{L("자주 묻는 질문", "FAQ")}</Link>
-          <a href={GITHUB}>GitHub</a>
-          <button type="button" lang={other} onClick={() => setLang(other)}>
-            {lang === "ko" ? "English" : "한국어"}
-          </button>
-        </nav>
-        <p className="foot-note">
-          {L(
-            "MIT 라이선스. 이 사이트는 쿠키와 외부 글꼴을 쓰지 않아요. 방문 수와 다운로드 버튼 누른 수만 PostHog로 익명으로 세요. 앱은 아무것도 보내지 않아요.",
-            "MIT licensed. This site uses no cookies or outside fonts. It counts visits and download clicks anonymously with PostHog. The app sends nothing.",
-          )}{" "}
-          <Link className="foot-made" href="/">
-            {L("아홀로틀이 만들어요", "Made by Axolotl")}
+        <div className="foot-main">
+          <Link className="foot-brand" href="/presto">
+            <Wordmark />
           </Link>
-        </p>
+          <nav className="foot-nav" aria-label={L("바닥글", "Footer")}>
+            <Link href="/presto/security">{L("보안 설계", "Security")}</Link>
+            <Link href="/presto#faq">{L("자주 묻는 질문", "FAQ")}</Link>
+            <a href={GITHUB}>{L("소스 코드", "Source code")}</a>
+            <button type="button" lang={other} onClick={() => setLang(other)}>
+              {lang === "ko" ? "English" : "한국어"}
+            </button>
+          </nav>
+          <p className="foot-note">
+            {L(
+              "MIT 라이선스. 이 사이트는 쿠키와 외부 글꼴을 쓰지 않아요. 방문 수와 다운로드 버튼 누른 수만 PostHog로 익명으로 세요. 앱은 아무것도 보내지 않아요.",
+              "MIT licensed. This site uses no cookies or outside fonts. It counts visits and download clicks anonymously with PostHog. The app sends nothing.",
+            )}{" "}
+            <Link className="foot-made" href="/">
+              {L("아홀로틀이 만들어요", "Made by Axolotl")}
+            </Link>
+          </p>
+          <Legal lang={lang} />
+        </div>
+        <Socials />
       </footer>
     </Root>
   );
@@ -182,14 +186,15 @@ const Root = styled.div`
   .tile-dark { background: #15171c; color: #fff; box-shadow: none; }
   .ico, .feat-ico, .tile-ico, .v-lock-ico { fill: none; stroke: currentColor; stroke-width: 1.5; }
 
-  .foot { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px 32px; max-width: 1360px; margin: 0 auto; padding: 28px 52px 44px; }
-  .foot-brand { display: inline-flex; color: var(--ink); }
-  .foot-brand .wordmark { height: 20px; }
-  .foot-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 24px; font-size: 14px; }
+  .foot { display: grid; grid-template-columns: 1fr auto; gap: 40px 64px; width: calc(100% - 104px); max-width: 1256px; margin: 0 auto; padding: 56px 0 64px; border-top: 1px solid var(--line); color: var(--ink); }
+  .foot-main { display: grid; align-content: start; gap: 22px; min-width: 0; }
+  .foot-brand { display: inline-flex; justify-self: start; color: var(--ink); }
+  .foot-brand .wordmark { height: 22px; }
+  .foot-nav { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 14px; }
   .foot-nav a, .foot-nav button { color: var(--ink-2); text-decoration: none; }
   .foot-nav button { margin: 0; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
   .foot-nav a:hover, .foot-nav button:hover { color: var(--ink); }
-  .foot-note { grid-column: 1 / -1; color: var(--ink-3); font-size: 13px; }
+  .foot-note { max-width: 640px; margin: 0; color: var(--ink-3); font-size: 13px; line-height: 1.6; }
   .foot-made { margin-left: 4px; color: var(--ink-2); text-underline-offset: 3px; }
   .foot-made:hover { color: var(--ink); }
 
@@ -197,7 +202,7 @@ const Root = styled.div`
     .top-in { padding: 0 20px; }
     .nav .nav-faq, .nav .nav-gh { display: none; }
     .block { padding-left: 24px; padding-right: 24px; }
-    .foot { grid-template-columns: 1fr; padding: 24px 28px 36px; }
+    .foot { grid-template-columns: 1fr; gap: 32px; width: calc(100% - 56px); padding: 40px 0 48px; }
     .foot-nav { justify-content: flex-start; }
   }
   @media (max-width: 640px) {
