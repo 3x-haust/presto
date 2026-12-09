@@ -4,14 +4,46 @@
   import Icon from '../components/Icon.svelte';
   import PasswordInput from '../components/PasswordInput.svelte';
   import WordGrid from '../components/WordGrid.svelte';
-  import { api, failOf, pickSave } from '../lib/api';
+  import { api, failOf, inTauri, onFileDrop, pickSave } from '../lib/api';
   import { errorText, t } from '../lib/i18n';
   import { app, refreshAll, toastError, copyValue } from '../lib/state.svelte';
   import { phone } from '../lib/platform';
+  import BrowserConnect from '../components/BrowserConnect.svelte';
+  import ImportFinder from '../components/ImportFinder.svelte';
+  import ImportSheet from './sheets/ImportSheet.svelte';
+  import StepIcon from '../components/StepIcon.svelte';
+  import Guide from '../components/Guide.svelte';
+  import { dock, undock } from '../lib/dock';
+  import type { Browser } from '../lib/api';
 
   let { onfinish }: { onfinish: () => void } = $props();
 
-  let step = $state<1 | 2 | 3 | 'join'>(1);
+  type Step = 'welcome' | 'password' | 'words' | 'touch' | 'browser' | 'import' | 'join';
+  let step = $state<Step>('welcome');
+  let imported = $state(0);
+  let picked = $state<string | null>(null);
+  let bioBusy = $state(false);
+  let bioError = $state('');
+  let guide = $state<{ mode: 'ext' | 'export'; target: Browser } | null>(null);
+  let guideDone = $state('');
+
+  function openGuide(mode: 'ext' | 'export', target: Browser) {
+    guide = { mode, target };
+    guideDone = '';
+    dock().catch(() => {});
+  }
+
+  function closeGuide() {
+    guide = null;
+    guideDone = '';
+    undock().catch(() => {});
+  }
+
+  function finishGuide(text: string) {
+    if (!guide || guideDone) return;
+    guideDone = text;
+    setTimeout(closeGuide, 1200);
+  }
   let code = $state('');
   let joinedFrom = $state('');
   let jpw = $state('');
@@ -35,7 +67,7 @@
       made = await api.setupCreate(pw, pw2);
       pw = '';
       pw2 = '';
-      step = 2;
+      step = 'words';
     } catch (e) {
       fail(errorText(failOf(e)));
     }
@@ -90,7 +122,7 @@
     joinedFrom = '';
     jpw = '';
     error = '';
-    step = 1;
+    step = 'welcome';
   }
 
   function fail(msg: string) {
@@ -111,25 +143,74 @@
     }
   }
 
-  async function finish(next: 'import' | 'empty') {
+  async function afterWords() {
     try {
       await api.setupFinish();
-      await refreshAll();
     } catch (e) {
       toastError(e);
       return;
     }
-    onfinish();
-    if (next === 'import') app.sheet = { name: 'import' };
-    else if (made?.offerBiometric) app.sheet = { name: 'biometric-offer' };
+    if (made?.offerBiometric) step = 'touch';
+    else afterTouch();
   }
+
+  function afterTouch() {
+    if (phone) return done();
+    step = 'browser';
+  }
+
+  async function turnOnTouch() {
+    bioBusy = true;
+    bioError = '';
+    try {
+      app.status = await api.enableBiometric(t('bio.enableReason'));
+      afterTouch();
+    } catch (e) {
+      const f = failOf(e);
+      if (f.code !== 'biometric-cancelled') bioError = errorText(f);
+    }
+    bioBusy = false;
+  }
+
+  async function skipTouch() {
+    try {
+      app.status = await api.declineBiometric();
+    } catch {}
+    afterTouch();
+  }
+
+  async function done() {
+    await refreshAll();
+    onfinish();
+  }
+
+  $effect(() => {
+    if (step !== 'import' || !inTauri) return;
+    let off: (() => void) | undefined;
+    onFileDrop((paths) => {
+      const p = paths.find((x) => /\.(csv|json)$/i.test(x));
+      if (p) picked = p;
+    }).then((f) => (off = f));
+    return () => off?.();
+  });
 </script>
 
-<Shell width={step === 2 ? 500 : 400}>
-  {#if step === 1}
-    <div class="head">
-      <Logo size={52} />
+<Shell width={step === 'words' ? 520 : step === 'browser' || step === 'import' ? 560 : 400}>
+  {#if step === 'welcome'}
+    <div class="head hero">
+      <div class="mark"><Logo size={96} halo /></div>
+      <h1 class="big">{t('onb.welcomeTitle')}</h1>
+      <p>{t('onb.welcomeBody')}</p>
+    </div>
+    <div class="actions">
+      <button class="btn primary lg block" onclick={() => (step = 'password')}>{t('onb.start')}</button>
+      <button class="btn quiet block other" onclick={() => ((error = ''), (step = 'join'))}>{t('setup.join')}</button>
+    </div>
+  {:else if step === 'password'}
+    <div class="head hero">
+      <StepIcon name="key" />
       <h1>{t('setup.passwordTitle')}</h1>
+      <p>{t('onb.passwordBody')}</p>
     </div>
     <form class="card form" class:shake onsubmit={(e) => (e.preventDefault(), create())}>
       <div>
@@ -144,12 +225,12 @@
       {#if error}<p class="error-text">{error}</p>{/if}
       <button class="btn primary lg block" disabled={busy || !pw || !pw2}>{busy ? t('common.working') : t('common.next')}</button>
     </form>
-    <button class="btn quiet block other" onclick={() => ((error = ''), (step = 'join'))}>{t('setup.join')}</button>
+    <button class="btn quiet block other" onclick={() => ((error = ''), (step = 'welcome'))}>{t('common.back')}</button>
   {:else if step === 'join'}
-    <div class="head">
-      <Logo size={52} />
+    <div class="head hero">
+      <StepIcon name="globe" />
       <h1>{t('join.title')}</h1>
-      <p class="muted">{t('join.body')}</p>
+      <p>{t('join.body')}</p>
     </div>
     {#if !joinedFrom}
       <form class="card form" class:shake onsubmit={(e) => (e.preventDefault(), connect())}>
@@ -172,10 +253,11 @@
       </form>
     {/if}
     <button class="btn quiet block other" onclick={leaveJoin}>{t('common.back')}</button>
-  {:else if step === 2 && made}
-    <div class="head left">
+  {:else if step === 'words' && made}
+    <div class="head hero">
+      <StepIcon name="note" />
       <h1>{t('setup.recoveryTitle')}</h1>
-      <p class="muted">{t('setup.recoveryBody')}</p>
+      <p>{t('onb.recoveryBody')}</p>
     </div>
     <WordGrid words={made.words} />
     <div class="card sk">
@@ -184,52 +266,120 @@
         <span class="mono selectable key">{made.secretKey}</span>
       </div>
       <button class="btn quiet icon" onclick={() => copyValue(made!.secretKey, true, 'secret')} aria-label={t('common.copy')}><Icon name={app.copied === 'secret' ? 'check' : 'copy'} /></button>
-    </div>
-    <div class="kit">
-      <button class="btn" class:saved={kitSaved} onclick={saveKit}>
-        {kitSaved ? t('setup.kitSaved') : t('setup.saveKit')}
+      <button class="btn" onclick={saveKit}>
+        {#if kitSaved}<Icon name="check" size={14} stroke={2.2} />{/if}{kitSaved ? t('setup.kitSaved') : t('setup.saveKit')}
       </button>
     </div>
     <label class="check">
       <input type="checkbox" bind:checked={understood} />
       <span>{t('setup.understand')}</span>
     </label>
-    <button class="btn primary lg block" disabled={!understood} onclick={() => (step = 3)}>{t('common.next')}</button>
-  {:else}
-    <div class="head done">
-      <Logo size={56} />
-      <h1>{t('setup.doneTitle')}</h1>
+    <button class="btn primary lg block" disabled={!understood} onclick={afterWords}>{t('common.next')}</button>
+  {:else if step === 'touch'}
+    <div class="head hero">
+      <StepIcon name="fingerprint" />
+      <h1>{t('onb.touchTitle')}</h1>
+      <p>{t('onb.touchBody')}</p>
     </div>
-    <div class="col">
-      <button class="btn primary lg block" onclick={() => finish('import')}>{t('setup.import')}</button>
-      <button class="btn lg block" onclick={() => finish('empty')}>{t('setup.startEmpty')}</button>
+    <div class="actions">
+      {#if bioError}<p class="error-text center">{bioError}</p>{/if}
+      <button class="btn primary pill" disabled={bioBusy} onclick={turnOnTouch}>{t('onb.touchOn')}</button>
+      <button class="btn quiet other" onclick={skipTouch}>{t('onb.later')}</button>
+    </div>
+  {:else if step === 'browser'}
+    <div class="head hero">
+      <StepIcon name="puzzle" />
+      <h1>{t('onb.browserTitle')}</h1>
+      <p>{t('onb.browserBody')}</p>
+    </div>
+    <BrowserConnect cards onopen={(b) => openGuide('ext', b)} onconnected={() => guide?.mode === 'ext' && finishGuide(t('guide.doneExt'))} />
+    <div class="actions row">
+      {#if made?.offerBiometric}<button class="btn round" onclick={() => (step = 'touch')} aria-label={t('common.back')}><Icon name="arrowLeft" size={16} stroke={2} /></button>{/if}
+      <button class="btn primary pill" onclick={() => (step = 'import')}>{app.browser ? t('onb.continue') : t('onb.skip')}<Icon name="arrowRight" size={15} stroke={2.2} /></button>
+    </div>
+  {:else if step === 'import'}
+    <div class="head hero">
+      <StepIcon name="download" />
+      <h1>{t('onb.importTitle')}</h1>
+      <p>{t('onb.importBody')}</p>
+    </div>
+    <ImportFinder
+      cards
+      onimported={(n) => (imported += n)}
+      onpick={(p) => (picked = p)}
+      onopen={(b) => openGuide('export', b)}
+      onfound={(c) => guide?.mode === 'export' && finishGuide(t('guide.doneFile', { name: c.name }))}
+    />
+    <div class="actions row">
+      <button class="btn round" onclick={() => (step = 'browser')} aria-label={t('common.back')}><Icon name="arrowLeft" size={16} stroke={2} /></button>
+      <button class="btn primary pill" onclick={done}>{imported ? t('onb.finish') : t('onb.skip')}<Icon name="arrowRight" size={15} stroke={2.2} /></button>
     </div>
   {/if}
 </Shell>
 
+{#if guide}
+  <div class="guide-layer"><Guide target={guide.target} mode={guide.mode} done={guideDone} onback={closeGuide} /></div>
+{/if}
+
+{#if picked}
+  <ImportSheet path={picked} onclose={() => (picked = null)} />
+{/if}
+
 <style>
-  .head {
+  .hero {
+    gap: var(--sp-3);
+  }
+  .mark {
+    margin-bottom: var(--sp-3);
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.22));
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+  .big {
+    font-size: var(--text-3xl) !important;
+  }
+  .actions {
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
     gap: var(--sp-2);
   }
-  .head.left {
-    align-items: flex-start;
-    text-align: left;
+  .actions.row {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: var(--sp-2);
   }
-  h1 {
-    font-size: var(--text-2xl);
-    font-weight: var(--w-semibold);
-    letter-spacing: var(--tracking-tight);
-    line-height: var(--lh-tight);
+  .actions :global(.btn.block) {
+    align-self: stretch;
+  }
+  :global(.btn.pill) {
+    height: 38px;
+    padding: 0 var(--sp-5);
+    border-radius: var(--r-full);
+    font-size: var(--text-md);
+    gap: 8px;
+  }
+  :global(.btn.round) {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: var(--r-full);
+  }
+  .guide-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    animation: fade-in var(--dur) var(--ease);
   }
   .form {
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
-    padding: var(--sp-5);
+    padding: var(--sp-6);
   }
   .hint.warn {
     color: var(--warn);
@@ -237,8 +387,8 @@
   .sk {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-3) var(--sp-4);
+    gap: var(--sp-2);
+    padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5);
   }
   .sk-text {
     flex: 1;
@@ -254,15 +404,6 @@
     color: var(--fg);
     word-break: break-all;
   }
-  .kit {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    flex-wrap: wrap;
-  }
-  .saved {
-    color: var(--accent-text);
-  }
   .check {
     display: flex;
     gap: var(--sp-2);
@@ -275,16 +416,14 @@
     accent-color: var(--accent-press);
   }
   .other {
-    margin-top: var(--sp-1);
     background: transparent;
+    box-shadow: none;
     color: var(--fg-2);
   }
   .other:hover {
     color: var(--fg);
   }
-  .col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
+  .center {
+    text-align: center;
   }
 </style>

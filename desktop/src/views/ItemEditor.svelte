@@ -286,7 +286,6 @@
     align-items: center;
     gap: var(--sp-2);
     padding: 0 var(--sp-3) 0 var(--sp-2);
-    border-bottom: 1px solid var(--border);
   }
   :global(.inset.compact) .bar {
     padding-left: 80px;

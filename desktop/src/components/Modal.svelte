@@ -61,7 +61,7 @@
     max-height: calc(100vh - 2 * var(--sp-6));
     overflow: auto;
     padding: var(--sp-6);
-    border-radius: var(--r-xl);
+    border-radius: var(--r-2xl);
     background: var(--bg-elev);
     box-shadow: var(--shadow-lg);
     animation: pop var(--dur-slow) var(--ease-out);
@@ -76,9 +76,10 @@
     padding-right: var(--sp-6);
   }
   h2 {
-    font-size: var(--text-lg);
-    font-weight: var(--w-semibold);
-    line-height: 22px;
+    font-size: var(--text-xl);
+    font-weight: var(--w-bold);
+    letter-spacing: var(--tracking-tight);
+    line-height: 24px;
   }
   .body {
     display: flex;

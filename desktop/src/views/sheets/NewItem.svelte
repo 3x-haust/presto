@@ -97,7 +97,7 @@
     {#each choices as c, i (c.key)}
       {#if c.extra && !choices[i - 1]?.extra && i > 0}<div class="sep" role="separator"></div>{/if}
       <button class="item" class:on={active === i} data-i={i} role="menuitem" tabindex="-1" onmousemove={() => (active = i)} onclick={c.run}>
-        <Icon name={c.icon} size={16} />
+        <span class="mini"><Icon name={c.icon} size={13} stroke={1.9} /></span>
         <span>{c.label}</span>
       </button>
     {:else}
@@ -114,7 +114,9 @@
     display: flex;
     flex-direction: column;
     border-radius: var(--r-xl);
-    background: var(--bg-elev);
+    background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
     box-shadow: var(--shadow-md);
     outline: none;
     overflow: hidden;
@@ -131,7 +133,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    height: 36px;
+    height: 40px;
     padding: 0 12px;
     border-bottom: 1px solid var(--border);
     color: var(--fg-3);
@@ -155,11 +157,11 @@
   }
   .item {
     width: 100%;
-    height: 27px;
+    height: 32px;
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 0 8px;
+    gap: 10px;
+    padding: 0 6px;
     border: 0;
     border-radius: var(--r-sm);
     background: transparent;
@@ -167,8 +169,16 @@
     font-size: var(--text-md);
     text-align: left;
   }
-  .item :global(svg) {
-    color: var(--fg-2);
+  .mini {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: var(--kind-bg);
+    color: var(--kind-fg);
+    box-shadow: var(--kind-edge);
   }
   .item.on {
     background: var(--bg-selected);

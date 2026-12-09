@@ -70,8 +70,8 @@
   <div class="rows" role="listbox" aria-label={t('nav.all')}>
     {#if app.items.length === 0}
       <Empty title={t('list.empty')}>
-        <button class="btn" onclick={() => (app.sheet = { name: 'import' })}>{t('set.import')}</button>
-        <button class="btn primary" onclick={() => (app.sheet = { name: 'new-item' })}>{t('nav.newItem')}</button>
+        {#if mode === 'compact'}<button class="btn" onclick={() => (app.sheet = { name: 'import' })}>{t('set.import')}</button>{/if}
+        <button class="btn" onclick={() => (app.sheet = { name: 'new-item' })}>{t('nav.newItem')}</button>
       </Empty>
     {:else if total === 0}
       {#if app.query}
@@ -167,6 +167,7 @@
     flex: 1;
     overflow: auto;
     padding: 0 var(--sp-2) var(--sp-3);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
   }
   .group {
     margin: 0;

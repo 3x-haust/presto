@@ -5,7 +5,7 @@
   const fakeChrome = !inTauri && new URLSearchParams(location.search).get('chrome') !== '0';
 </script>
 
-<div class="shell">
+<div class="shell glow">
   <div class="drag bar"></div>
   {#if fakeChrome}<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>{/if}
   <main style="--w:{width}px">{@render children()}</main>
@@ -16,10 +16,9 @@
     position: relative;
     height: 100%;
     overflow: auto;
-    display: grid;
-    place-items: center;
-    padding: var(--sp-12) var(--sp-4) var(--sp-8);
-    background: var(--bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    padding: var(--sp-12) var(--sp-6) var(--sp-10);
   }
   .bar {
     position: fixed;
@@ -49,16 +48,59 @@
     background: #28c840;
   }
   main :global(.card) {
-    background: var(--bg-elev);
-    box-shadow: 0 0 0 1px var(--border);
+    border-radius: var(--r-2xl);
+    background: color-mix(in srgb, var(--bg-panel) 84%, transparent);
+    backdrop-filter: blur(24px) saturate(1.3);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    box-shadow: var(--panel-shadow);
+  }
+  main :global(.head) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--sp-2);
+  }
+  main :global(.head h1) {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--w-bold);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-tight);
+  }
+  main :global(.head p) {
+    max-width: 380px;
+    color: var(--fg-2);
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: pretty;
+    word-break: keep-all;
   }
   main {
     position: relative;
     z-index: 1;
     width: min(var(--w), 100%);
+    margin: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-4);
-    animation: fade-in var(--dur-slow) var(--ease-out);
+    gap: var(--sp-5);
+  }
+  main > :global(*) {
+    animation: step-in 420ms var(--ease-out) both;
+  }
+  main > :global(*:nth-child(2)) {
+    animation-delay: 40ms;
+  }
+  main > :global(*:nth-child(3)) {
+    animation-delay: 80ms;
+  }
+  main > :global(*:nth-child(n + 4)) {
+    animation-delay: 120ms;
+  }
+  @keyframes step-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
   }
 </style>

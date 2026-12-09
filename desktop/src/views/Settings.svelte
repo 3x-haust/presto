@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BrowserConnect from '../components/BrowserConnect.svelte';
   import { phone } from '../lib/platform';
   import Icon from '../components/Icon.svelte';
   import Switch from '../components/Switch.svelte';
@@ -162,6 +163,10 @@
                 </div>
               {/if}
             </div>
+            {#if !phone}
+              <h2>{t('set.browser')}</h2>
+              <BrowserConnect />
+            {/if}
           {:else if current === 'security'}
             <h2>{t('set.groupUnlock')}</h2>
             <div class="group">
@@ -359,9 +364,9 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
-    padding: var(--sp-2);
-    border-right: 1px solid var(--border);
-    background: var(--bg-list);
+    padding: var(--sp-3) var(--sp-2);
+    border-right: 1px solid var(--panel-line);
+    background: transparent;
     overflow: auto;
   }
   .compact .sections {

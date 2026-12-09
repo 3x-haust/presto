@@ -3,23 +3,22 @@ import type { ItemType } from './types';
 export interface KindMeta {
   type: ItemType;
   icon: string;
-  hue: string;
 }
 
 export const KINDS: KindMeta[] = [
-  { type: 'login', icon: 'key', hue: 'var(--hue-violet)' },
-  { type: 'card', icon: 'card', hue: 'var(--hue-orange)' },
-  { type: 'identity', icon: 'user', hue: 'var(--hue-blue)' },
-  { type: 'note', icon: 'note', hue: 'var(--hue-amber)' },
-  { type: 'bank_account', icon: 'bank', hue: 'var(--hue-green)' },
-  { type: 'national_id', icon: 'idcard', hue: 'var(--hue-indigo)' },
-  { type: 'passport', icon: 'passport', hue: 'var(--hue-teal)' },
-  { type: 'driver_license', icon: 'car', hue: 'var(--hue-pink)' },
-  { type: 'health_insurance', icon: 'heart', hue: 'var(--hue-red)' },
-  { type: 'wifi', icon: 'wifi', hue: 'var(--hue-blue)' },
-  { type: 'api_credential', icon: 'code', hue: 'var(--hue-slate)' },
-  { type: 'ssh_key', icon: 'terminal', hue: 'var(--hue-slate)' },
-  { type: 'software_license', icon: 'badge', hue: 'var(--hue-teal)' },
+  { type: 'login', icon: 'key' },
+  { type: 'card', icon: 'card' },
+  { type: 'identity', icon: 'user' },
+  { type: 'note', icon: 'note' },
+  { type: 'bank_account', icon: 'bank' },
+  { type: 'national_id', icon: 'idcard' },
+  { type: 'passport', icon: 'passport' },
+  { type: 'driver_license', icon: 'car' },
+  { type: 'health_insurance', icon: 'heart' },
+  { type: 'wifi', icon: 'wifi' },
+  { type: 'api_credential', icon: 'code' },
+  { type: 'ssh_key', icon: 'terminal' },
+  { type: 'software_license', icon: 'badge' },
 ];
 
 export const SENSITIVE: ItemType[] = ['card', 'bank_account', 'national_id', 'passport', 'driver_license', 'health_insurance'];

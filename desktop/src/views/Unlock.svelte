@@ -136,12 +136,12 @@
 <svelte:window onresize={() => (width = window.innerWidth)} />
 
 {#if step === 'unlock'}
-  <div class="locked" class:narrow={width < 640}>
-    <div class="drag strip"></div>
+  <div class="locked glow" class:narrow={width < 640}>
     <div class="drag topbar"></div>
     {#if fakeChrome}<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>{/if}
     <div class="stage">
-      <Logo size={72} />
+      <div class="mark"><Logo size={88} halo /></div>
+      <h1 class="title">{t('unlock.title')}</h1>
       <form class="field" class:shake class:invalid={!!error} onsubmit={(e) => (e.preventDefault(), unlock())}>
         <input
           bind:this={input}
@@ -154,9 +154,9 @@
           spellcheck="false"
         />
         {#if pw || !canBio}
-          <button class="go" disabled={!pw || busy} aria-label={t('unlock.button')} title={t('unlock.button')}><Icon name="arrowRight" size={16} stroke={1.8} /></button>
+          <button class="go" disabled={!pw || busy} aria-label={t('unlock.button')} title={t('unlock.button')}><Icon name="arrowRight" size={18} stroke={2} /></button>
         {:else}
-          <button type="button" class="go bio" disabled={busy} onclick={touchId} aria-label={t('unlock.touchId')} title={t('unlock.touchId')}><Icon name="fingerprint" size={18} stroke={1.5} /></button>
+          <button type="button" class="go bio" disabled={busy} onclick={touchId} aria-label={t('unlock.touchId')} title={t('unlock.touchId')}><Icon name="fingerprint" size={22} stroke={1.8} /></button>
         {/if}
       </form>
       <div class="under">
@@ -223,18 +223,7 @@
     position: relative;
     height: 100%;
     display: grid;
-    grid-template-columns: var(--w-sidebar) minmax(0, 1fr);
-    background: var(--bg);
-  }
-  .locked.narrow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .strip {
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--border);
-  }
-  .narrow .strip {
-    display: none;
+    overflow: hidden;
   }
   .topbar {
     position: absolute;
@@ -266,25 +255,46 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--sp-6);
-    padding: 0 var(--sp-6) var(--sp-10);
-    animation: fade-in var(--dur-slow) var(--ease-out);
+    padding: 0 var(--sp-6) var(--sp-12);
+    animation: stage-in 520ms var(--ease-out);
+  }
+  @keyframes stage-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .mark {
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.22));
+  }
+  .title {
+    margin: var(--sp-5) 0 var(--sp-6);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--w-bold);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-tight);
   }
   .field {
-    width: min(300px, 100%);
-    height: 36px;
+    width: min(360px, 100%);
+    height: 52px;
     display: flex;
     align-items: center;
-    padding: 0 4px 0 12px;
-    border-radius: var(--r-lg);
-    background: var(--bg-field);
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    transition: box-shadow var(--dur-fast) var(--ease);
+    padding: 0 6px 0 18px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--bg-panel) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(1.3);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    box-shadow:
+      inset 0 0 0 1px var(--border-strong),
+      0 12px 32px -16px rgba(0, 0, 0, 0.35);
+    transition: box-shadow var(--dur) var(--ease);
   }
   .field:focus-within {
     box-shadow:
-      inset 0 0 0 1px var(--accent-press),
-      var(--focus-ring);
+      inset 0 0 0 1px var(--focus-line),
+      var(--focus-ring),
+      0 12px 32px -16px rgba(0, 0, 0, 0.35);
   }
   .field.invalid {
     box-shadow: inset 0 0 0 1px var(--danger);
@@ -296,7 +306,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: var(--text-md);
+    font-size: var(--text-lg);
     color: var(--fg);
   }
   .field input::placeholder {
@@ -304,38 +314,47 @@
   }
   .go {
     flex: none;
-    width: 28px;
-    height: 28px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     padding: 0;
     border: 0;
-    border-left: 1px solid transparent;
-    border-radius: var(--r-md);
-    background: var(--accent);
-    color: var(--fg-on-accent);
+    border-radius: 12px;
+    background: var(--primary);
+    color: var(--primary-fg);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 1px 2px rgba(0, 0, 0, 0.16);
     transition:
-      background var(--dur-fast) var(--ease),
-      opacity var(--dur-fast) var(--ease);
+      filter var(--dur-fast) var(--ease),
+      opacity var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease);
   }
   .go:hover {
-    background: var(--accent-hover);
+    filter: brightness(1.06);
+  }
+  .go:active {
+    transform: scale(0.95);
   }
   .go:disabled {
     background: transparent;
+    box-shadow: none;
     color: var(--fg-3);
   }
   .go.bio {
     background: transparent;
+    box-shadow: none;
     color: var(--fg-2);
   }
   .go.bio:hover {
     background: var(--bg-hover);
     color: var(--fg);
+    filter: none;
   }
   .under {
-    min-height: 18px;
-    margin-top: calc(-1 * var(--sp-4));
+    min-height: 20px;
+    margin-top: var(--sp-3);
     text-align: center;
   }
   .under p {
@@ -343,15 +362,12 @@
   }
   .forgot {
     position: absolute;
-    left: calc(var(--w-sidebar) / 2 + 50%);
-    bottom: var(--sp-5);
+    left: 50%;
+    bottom: var(--sp-6);
     transform: translateX(-50%);
     color: var(--fg-3);
     font-size: var(--text-sm);
     font-weight: var(--w-regular);
-  }
-  .narrow .forgot {
-    left: 50%;
   }
   .forgot:hover {
     color: var(--fg-2);

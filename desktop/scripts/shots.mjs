@@ -14,7 +14,13 @@ const PHONE = { width: 400, height: 780 };
 
 const shots = [
   ['01-setup', 'state=setup'],
+  ['01b-setup-password', 'state=setup', WIDE, 'setup-password'],
   ['02-setup-words', 'state=setup', WIDE, 'setup-words'],
+  ['02b-setup-touch', 'state=setup&bio=on', WIDE, 'setup-touch'],
+  ['02c-setup-browser', 'state=setup&bio=on&ext=on', WIDE, 'setup-browser'],
+  ['02d-setup-import', 'state=setup&bio=on', WIDE, 'setup-import'],
+  ['02e-guide-ext', 'state=setup&bio=on', { width: 380, height: 520 }, 'guide-ext'],
+  ['02f-guide-export', 'state=setup&bio=on', { width: 380, height: 520 }, 'guide-export'],
   ['03-unlock', 'state=locked'],
   ['04-unlock-touchid', 'state=locked&bio=on&touch=wait'],
   ['05-forgot', 'state=locked', WIDE, null, 'forgot'],
@@ -104,10 +110,33 @@ try {
         if (scene) params.set('scene', scene);
         await page.goto(`${base}?${params}`);
         await page.waitForTimeout(500);
-        if (step === 'setup-words') {
+        const order = ['setup-password', 'setup-words', 'setup-touch', 'setup-browser', 'setup-import'];
+        const depth = step === 'guide-ext' ? 3 : step === 'guide-export' ? 4 : order.indexOf(step);
+        if (depth >= 0) {
+          await page.click('.actions .primary');
+          await page.waitForTimeout(300);
+        }
+        if (depth >= 1) {
           await page.fill('#pw1', 'correct horse battery');
           await page.fill('#pw2', 'correct horse battery');
           await page.keyboard.press('Enter');
+          await page.waitForTimeout(500);
+        }
+        if (depth >= 2) {
+          await page.check('.check input');
+          await page.click('main > .primary');
+          await page.waitForTimeout(500);
+        }
+        if (depth >= 3) {
+          await page.click('.actions .other');
+          await page.waitForTimeout(500);
+        }
+        if (depth >= 4) {
+          await page.click('.actions .primary');
+          await page.waitForTimeout(600);
+        }
+        if (step === 'guide-ext' || step === 'guide-export') {
+          await page.click('.cardx .btn');
           await page.waitForTimeout(500);
         }
         if (step === 'join' || step === 'join-password') {

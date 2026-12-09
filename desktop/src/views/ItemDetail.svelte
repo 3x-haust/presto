@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ImportFinder from '../components/ImportFinder.svelte';
   import { phone } from '../lib/platform';
   import { onMount, untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
@@ -379,6 +380,12 @@
   {#if !item}
     {#if app.items.length}
       <p class="none">{t('detail.pick')}</p>
+    {:else if mode !== 'compact'}
+      <div class="welcome">
+        <h2>{t('onb.importTitle')}</h2>
+        <p>{t('onb.importBody')}</p>
+        <ImportFinder onpick={(path) => (app.sheet = { name: 'import', path })} />
+      </div>
     {/if}
   {:else}
     {#key item.id}
@@ -561,6 +568,25 @@
 {/if}
 
 <style>
+  .welcome {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: var(--sp-12) var(--sp-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .welcome h2 {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--w-bold);
+    letter-spacing: var(--tracking-display);
+  }
+  .welcome p {
+    margin-bottom: var(--sp-5);
+    color: var(--fg-2);
+    font-size: 15px;
+  }
   .bar {
     flex: none;
     height: var(--h-titlebar);
@@ -568,7 +594,6 @@
     align-items: center;
     gap: var(--sp-2);
     padding: 0 var(--sp-3) 0 var(--sp-4);
-    border-bottom: 1px solid var(--border);
   }
   :global(.inset.compact) .bar {
     padding-left: 80px;

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Modal from '../../components/Modal.svelte';
-  import Icon from '../../components/Icon.svelte';
+  import ImportFinder from '../../components/ImportFinder.svelte';
   import ItemIcon from '../../components/ItemIcon.svelte';
   import { api, pickFile } from '../../lib/api';
   import { has, t, type Key } from '../../lib/i18n';
@@ -51,16 +51,12 @@
   }
 </script>
 
-<Modal title={done ? t('imp.doneTitle', { n: done.imported }) : t('imp.title')} {onclose} width={480}>
+<Modal title={done ? t('imp.doneTitle', { n: done.imported }) : t('imp.title')} {onclose} width={520}>
   {#if done}
     <p>{t('imp.doneBody')}</p>
   {:else if !plan}
-    <p>{t('imp.body')}</p>
-    <button class="drop" onclick={choose} disabled={busy}>
-      <Icon name="file" size={22} />
-      <span>{t('common.chooseFile')}</span>
-      <span class="faint small">CSV · JSON</span>
-    </button>
+    <p>{t('onb.importBody')}</p>
+    <ImportFinder onpick={preview} />
   {:else}
     <div class="summary">
       <span class="pill ok"><i class="dot"></i>{t('imp.new', { n: plan.items.length })}</span>
@@ -92,32 +88,12 @@
       <button class="btn" onclick={choose}>{t('common.chooseFile')}</button>
       <button class="btn primary" disabled={busy || plan.items.length === 0} onclick={commit}>{t('imp.button', { n: plan.items.length })}</button>
     {:else}
-      <button class="btn" onclick={onclose}>{t('common.cancel')}</button>
+      <button class="btn" onclick={onclose}>{t('common.done')}</button>
     {/if}
   {/snippet}
 </Modal>
 
 <style>
-  .drop {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--sp-1);
-    padding: var(--sp-6);
-    border: 1.5px dashed var(--border-strong);
-    border-radius: var(--r-lg);
-    background: var(--bg-group);
-    color: var(--fg-2);
-    font-weight: var(--w-medium);
-    transition: border-color var(--dur-fast) var(--ease);
-  }
-  .drop:hover {
-    border-color: var(--accent-press);
-    color: var(--accent-text);
-  }
-  .small {
-    font-size: var(--text-xs);
-  }
   .summary {
     display: flex;
     gap: var(--sp-2);

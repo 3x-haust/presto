@@ -1,0 +1,130 @@
+.glist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-xl);
+  background: var(--bg-group);
+  box-shadow: inset 0 0 0 1px var(--panel-line);
+  overflow: hidden;
+}
+
+.glist > li {
+  position: relative;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+}
+
+.glist > li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 56px;
+  height: 1px;
+  background: var(--panel-line);
+}
+
+.glist .grow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.3;
+}
+
+.glist .grow b {
+  font-weight: var(--w-medium);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glist .grow span {
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glist-cap {
+  margin: 0 0 var(--sp-2) var(--sp-1);
+  font-size: var(--text-sm);
+  font-weight: var(--w-semibold);
+  color: var(--fg-2);
+}
+
+.state-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-sm);
+  font-weight: var(--w-medium);
+  color: var(--ok);
+  white-space: nowrap;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.cardx {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--sp-5) var(--sp-3) var(--sp-4);
+  border-radius: var(--r-2xl);
+  background: color-mix(in srgb, var(--bg-panel) 80%, transparent);
+  box-shadow: var(--panel-shadow);
+  text-align: center;
+  transition: transform var(--dur) var(--ease);
+}
+
+.cardx > b {
+  margin-top: var(--sp-2);
+  font-weight: var(--w-semibold);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.cardx > span.sub {
+  min-height: 18px;
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+}
+
+.cardx > .act {
+  margin-top: var(--sp-3);
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+}
+
+.cards.small {
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.cards.small .cardx {
+  padding: var(--sp-4) var(--sp-2) var(--sp-3);
+}
+
+.cards.small .cardx > b {
+  margin-top: var(--sp-1);
+  font-size: 13px;
+}
+
+.cards.small .cardx > .act {
+  margin-top: var(--sp-2);
+}

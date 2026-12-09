@@ -548,6 +548,24 @@ const handlers: Record<string, (a: any) => any> = {
   show_main: () => ({}),
   hide_quick: () => ({}),
   browser_connected: () => params.get('ext') === 'on',
+  browsers_installed: () => [
+    { id: 'chrome', name: 'Google Chrome', kind: 'chromium', icon: null, running: true },
+    { id: 'arc', name: 'Arc', kind: 'chromium', icon: null, running: false },
+    { id: 'safari', name: 'Safari', kind: 'safari', icon: null, running: false },
+    { id: 'passwords', name: ko ? '암호' : 'Passwords', kind: 'manager', icon: null, running: false },
+    { id: '1password', name: '1Password', kind: 'manager', icon: null, running: false },
+  ],
+  import_candidates: () =>
+    params.get('found') === 'none'
+      ? []
+      : [
+          { path: '/Users/mina/Downloads/Chrome 비밀번호.csv', name: 'Chrome 비밀번호.csv', source: 'Chrome', count: 128, modified: Date.now() - 4 * 60_000 },
+          { path: '/Users/mina/Downloads/1PasswordExport-2026-12-01.csv', name: '1PasswordExport-2026-12-01.csv', source: '1Password', count: 54, modified: Date.now() - 8 * 86_400_000 },
+        ],
+  open_export_page: () => ({}),
+  open_in_browser: () => ({}),
+  trash_export: () => ({}),
+  take_opened_file: () => null,
 };
 
 export const backend = {

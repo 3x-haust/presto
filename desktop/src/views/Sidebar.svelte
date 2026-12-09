@@ -151,8 +151,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--border);
+    background: transparent;
   }
   .top {
     flex: none;
@@ -228,13 +227,18 @@
     text-align: left;
   }
   .row > :global(svg) {
-    color: var(--fg-2);
+    color: var(--fg-icon);
+    transition: color var(--dur-fast) var(--ease);
   }
   .row:hover {
     background: var(--bg-hover);
   }
   .row.on {
     background: var(--bg-selected);
+    font-weight: var(--w-medium);
+  }
+  .row.on > :global(svg) {
+    color: var(--fg);
   }
   .row span {
     flex: 1;
@@ -255,8 +259,7 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    padding: 0 var(--sp-2) 0 var(--sp-4);
-    border-top: 1px solid var(--border);
+    padding: 0 var(--sp-2) var(--sp-1) var(--sp-4);
   }
   .bottom :global(.btn.on) {
     color: var(--fg);

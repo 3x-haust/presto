@@ -132,7 +132,16 @@ export const api = {
   showMain: () => call('show_main'),
   hideQuick: () => call('hide_quick'),
   browserConnected: () => call<boolean>('browser_connected'),
+  browsersInstalled: () => call<Browser[]>('browsers_installed'),
+  importCandidates: () => call<Candidate[]>('import_candidates'),
+  openExportPage: (id: string) => call('open_export_page', { id }),
+  openInBrowser: (id: string, url: string) => call('open_in_browser', { id, url }),
+  trashExport: (path: string) => call('trash_export', { path }),
+  takeOpenedFile: () => call<string | null>('take_opened_file'),
 };
+
+export type Browser = { id: string; name: string; kind: 'chromium' | 'firefox' | 'safari' | 'manager'; icon: string | null; running: boolean };
+export type Candidate = { path: string; name: string; source: string; count: number; modified: number };
 
 type Filter = { name: string; extensions: string[] };
 

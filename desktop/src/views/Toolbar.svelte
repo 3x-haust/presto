@@ -68,7 +68,7 @@
       {/if}
     </label>
     <button
-      class="btn primary icon new"
+      class="btn icon new"
       class:open={app.sheet?.name === 'new-item'}
       bind:this={plusBtn}
       onclick={() => (app.sheet = app.sheet?.name === 'new-item' ? null : { name: 'new-item' })}
@@ -93,10 +93,6 @@
     align-items: center;
     gap: var(--sp-2);
     padding: 0 var(--sp-3);
-    border-bottom: 1px solid var(--border);
-  }
-  .toolbar.bare {
-    border-bottom: 0;
   }
   :global(.inset.side-hidden) .toolbar,
   :global(.inset:not(.wide)) .toolbar {
@@ -112,12 +108,12 @@
   .search {
     flex: 1;
     min-width: 0;
-    height: 28px;
+    height: 32px;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 0 5px 0 8px;
-    border-radius: var(--r-md);
+    gap: 7px;
+    padding: 0 6px 0 10px;
+    border-radius: var(--r-lg);
     background: var(--bg-sunken);
     color: var(--fg-2);
     cursor: text;
@@ -126,7 +122,7 @@
   .search:focus-within {
     background: var(--bg-field);
     box-shadow:
-      inset 0 0 0 1px var(--accent-press),
+      inset 0 0 0 1px var(--focus-line),
       var(--focus-ring);
   }
   .search input {
@@ -159,7 +155,16 @@
   .clear:hover {
     background: var(--fg-2);
   }
+  .new {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-lg);
+    background: var(--bg-sunken);
+    box-shadow: none;
+    color: var(--fg);
+  }
+  .new:hover,
   .new.open {
-    background: var(--accent-press);
+    background: var(--bg-press);
   }
 </style>

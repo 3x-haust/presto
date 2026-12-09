@@ -133,9 +133,11 @@
     z-index: 90;
     min-width: 200px;
     max-width: 340px;
-    padding: var(--sp-1);
-    border-radius: var(--r-md);
-    background: var(--bg-elev);
+    padding: 5px;
+    border-radius: var(--r-xl);
+    background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
     box-shadow: var(--shadow-md);
     outline: none;
     animation: menu-in var(--dur-fast) var(--ease-out);
@@ -155,10 +157,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 24px;
-    padding: 3px var(--sp-3) 3px var(--sp-1);
+    min-height: 30px;
+    padding: 4px var(--sp-3) 4px var(--sp-2);
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--r-sm);
     background: transparent;
     color: var(--fg);
     font-size: var(--text-md);

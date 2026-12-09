@@ -11,7 +11,7 @@
   import Sheets from './Sheets.svelte';
   import Toolbar from './Toolbar.svelte';
   import Icon from '../components/Icon.svelte';
-  import { inTauri, on, onFileDrop, pickFile } from '../lib/api';
+  import { api, inTauri, on, onFileDrop, pickFile } from '../lib/api';
   import { t } from '../lib/i18n';
   import { app, lockNow, refreshBrowser, remember, visibleItems } from '../lib/state.svelte';
   import { cmdKey, isMac, typingTarget } from '../lib/util';
@@ -100,6 +100,12 @@
       }
     }).then((off) => offs.push(off));
     onFileDrop(handleDrop).then((off) => offs.push(off));
+    const opened = async () => {
+      const p = await api.takeOpenedFile().catch(() => null);
+      if (p) handleDrop([p]);
+    };
+    opened();
+    on('open-file', opened).then((off) => offs.push(off));
     if (inTauri) {
       import('@tauri-apps/api/webview').then(({ getCurrentWebview }) =>
         getCurrentWebview()
@@ -226,7 +232,10 @@
     grid-template-columns: var(--w-sidebar) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
-    background: var(--bg);
+    background:
+      radial-gradient(28% 34% at 4% 104%, var(--glow-c), transparent 72%),
+      radial-gradient(24% 26% at 20% 106%, var(--glow-a), transparent 72%),
+      var(--bg-window);
   }
   .main.side-hidden,
   .main.medium,
@@ -239,12 +248,21 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding: var(--gap) var(--gap) var(--gap) 0;
+  }
+  .side-hidden .right,
+  .medium .right {
+    padding-left: var(--gap);
+  }
+  .compact .right {
+    padding: 0;
   }
   .body {
     flex: 1;
     min-height: 0;
     display: grid;
     grid-template-columns: var(--w-list) minmax(0, 1fr);
+    gap: var(--gap);
   }
   .compact .body {
     grid-template-columns: minmax(0, 1fr);
@@ -254,11 +272,10 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: var(--bg-list);
-    border-right: 1px solid var(--border);
-  }
-  .compact .listcol {
-    border-right: 0;
+    background: var(--bg-panel);
+    border-radius: var(--r-xl);
+    box-shadow: var(--panel-shadow);
+    overflow: hidden;
   }
   .detail,
   .page {
@@ -268,10 +285,18 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    background: var(--bg);
+    background: var(--bg-panel);
+    border-radius: var(--r-xl);
+    box-shadow: var(--panel-shadow);
   }
   .page {
     flex: 1;
+  }
+  .compact .listcol,
+  .compact .detail,
+  .compact .page {
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .lights {
@@ -311,7 +336,7 @@
     width: min(280px, 85vw);
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--bg-sidebar);
+    background: var(--bg-window);
     display: flex;
     box-shadow: var(--shadow-lg);
     animation: drawer-in var(--dur-slow) var(--ease-out);
@@ -326,23 +351,34 @@
   }
   .dropzone {
     position: absolute;
-    inset: var(--sp-3);
+    inset: 0;
     z-index: 40;
     display: grid;
     place-items: center;
-    border: 2px dashed var(--accent-press);
-    border-radius: var(--r-xl);
-    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    background: color-mix(in srgb, var(--bg-window) 72%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
     animation: fade-in var(--dur) var(--ease);
   }
   .dropzone div {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--sp-2);
-    color: var(--accent-text);
+    gap: var(--sp-1);
+    padding: var(--sp-8) var(--sp-10);
+    border-radius: var(--r-2xl);
+    background: var(--bg-panel);
+    box-shadow: var(--shadow-lg);
+    color: var(--fg);
+    font-size: var(--text-lg);
+    animation: pop var(--dur-slow) var(--ease-spring);
+  }
+  .dropzone div :global(svg) {
+    margin-bottom: var(--sp-2);
+    color: var(--accent-press);
   }
   .dropzone span {
     color: var(--fg-2);
+    font-size: var(--text-md);
   }
 </style>
