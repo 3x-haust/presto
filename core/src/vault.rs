@@ -53,14 +53,16 @@ pub struct Entry {
 }
 
 impl Entry {
-    fn stamp(&self) -> (u64, &str) {
-        (self.at, self.by.as_str())
+    fn stamp(&self) -> (u64, &str, bool, &str) {
+        // Two processes on one device can write in the same millisecond.
+        // Prefer a deletion on that tie, then order by the stored ciphertext.
+        (self.at, self.by.as_str(), self.deleted, self.data.as_str())
     }
 }
 
 impl Keyring {
-    fn stamp(&self) -> (u64, u64, &str) {
-        (self.version, self.at, self.by.as_str())
+    pub(crate) fn stamp(&self) -> (u64, u64, &str, &str) {
+        (self.version, self.at, self.by.as_str(), self.check.as_str())
     }
 
     fn check_body(&self) -> String {
@@ -424,8 +426,8 @@ impl Vault {
                 continue;
             }
             match (mine.map(|m| m.deleted), theirs.deleted) {
-                (_, true) if mine.is_none_or(|m| !m.deleted) => report.deleted += 1,
-                (_, true) => {}
+                (None | Some(false), true) => report.deleted += 1,
+                (Some(true), true) => report.updated += 1,
                 (None | Some(true), false) => report.added += 1,
                 (Some(false), false) => report.updated += 1,
             }
@@ -631,6 +633,63 @@ mod tests {
         assert!(a.get(&gone).is_err());
         assert_eq!(b.get(&only_a).unwrap().title, "only a");
         assert!(!a.merge(b.doc()).unwrap().changed());
+    }
+
+    #[test]
+    fn edits_from_two_sessions_on_the_same_device_converge() {
+        let mut base = Vault::create("test passphrase", "desktop", 0)
+            .unwrap()
+            .vault;
+        let id = base.add(login("base", "test"), 1).unwrap();
+        let mut a = reopen(&base, "desktop");
+        let mut b = reopen(&base, "desktop");
+        a.update(&id, login("first", "test"), 2).unwrap();
+        b.update(&id, login("second", "test"), 2).unwrap();
+        let left = a.doc().clone();
+        let right = b.doc().clone();
+        a.merge(&right).unwrap();
+        b.merge(&left).unwrap();
+        assert_eq!(a.get(&id).unwrap().title, b.get(&id).unwrap().title);
+        assert_eq!(a.doc(), b.doc());
+        assert!(!a.merge(&right).unwrap().changed());
+
+        let mut removed = reopen(&base, "desktop");
+        removed.delete(&id, 2).unwrap();
+        let edit = a.doc().clone();
+        a.merge(removed.doc()).unwrap();
+        removed.merge(&edit).unwrap();
+        assert!(a.doc().items[&id].deleted);
+        assert_eq!(a.doc(), removed.doc());
+    }
+
+    #[test]
+    fn a_newer_deletion_is_reported_once() {
+        let mut a = Vault::create("test passphrase", "a", 0).unwrap().vault;
+        let id = a.add(login("original", "test"), 1).unwrap();
+        let mut b = reopen(&a, "b");
+        a.delete(&id, 2).unwrap();
+        b.delete(&id, 3).unwrap();
+        let report = a.merge(b.doc()).unwrap();
+        assert!(report.changed());
+        assert_eq!(report.deleted, 0);
+        assert_eq!(a.doc(), b.doc());
+        assert!(!a.merge(b.doc()).unwrap().changed());
+    }
+
+    #[test]
+    fn concurrent_recovery_rotations_on_one_device_agree_after_merge() {
+        let mut a = Vault::create("test passphrase", "a", 0).unwrap().vault;
+        let mut b = reopen(&a, "a");
+        let first_key = a.new_recovery(2).unwrap();
+        let second_key = b.new_recovery(2).unwrap();
+        let left = a.doc().clone();
+        let right = b.doc().clone();
+        a.merge(&right).unwrap();
+        b.merge(&left).unwrap();
+        assert_eq!(a.doc(), b.doc());
+        let first_works = Vault::recover(a.doc().clone(), &first_key, "new").is_ok();
+        let second_works = Vault::recover(b.doc().clone(), &second_key, "new").is_ok();
+        assert_ne!(first_works, second_works);
     }
 
     #[test]

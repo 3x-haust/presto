@@ -147,6 +147,7 @@ fn desktop_flow_with_a_throwaway_home() {
     let preview = core.import_preview(csv.to_string_lossy().into()).unwrap();
     assert_eq!(preview["items"].as_array().unwrap().len(), 1);
     assert_eq!(preview["skipped"].as_array().unwrap().len(), 1);
+    assert_eq!(preview["skipped"][0]["row"], 2);
     assert_eq!(
         core.import_commit(csv.to_string_lossy().into()).unwrap()["imported"],
         1

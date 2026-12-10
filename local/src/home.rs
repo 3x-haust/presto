@@ -42,27 +42,51 @@ pub fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
+fn prepare_private(path: &Path, bytes: &[u8]) -> Result<tempfile::NamedTempFile> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent)?;
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)
+        .with_context(|| format!("preparing to write {}", path.display()))?;
+    tmp.write_all(bytes)?;
+    tmp.as_file().sync_all()?;
+    Ok(tmp)
+}
+
 pub fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
-    {
-        let mut opts = OpenOptions::new();
-        opts.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut f = opts
-            .open(&tmp)
-            .with_context(|| format!("writing {}", tmp.display()))?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-    }
-    std::fs::rename(&tmp, path).with_context(|| format!("saving {}", path.display()))?;
+    let tmp = prepare_private(path, bytes)?;
+    tmp.persist(path)
+        .map_err(|e| e.error)
+        .with_context(|| format!("saving {}", path.display()))?;
     Ok(())
+}
+
+fn load_device(path: &Path) -> Result<Device> {
+    let parse = |text: &str| serde_json::from_str(text).context("device.json is damaged");
+    match std::fs::read_to_string(path) {
+        Ok(text) => return parse(&text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    let device = Device {
+        device_id: crate::platform::get()
+            .and_then(|p| p.device_id())
+            .unwrap_or_else(presto_core::vault::new_device_id),
+        vault: None,
+        auto_lock_minutes: default_lock(),
+        sync: None,
+        always_while_locked: false,
+    };
+    let tmp = prepare_private(path, &serde_json::to_vec_pretty(&device)?)?;
+    match tmp.persist_noclobber(path) {
+        Ok(_) => Ok(device),
+        Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => {
+            parse(&std::fs::read_to_string(path)?)
+        }
+        Err(e) => Err(e.error).with_context(|| format!("creating {}", path.display())),
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -85,26 +109,8 @@ impl Home {
     }
 
     pub fn open_in(dir: PathBuf, vault: Option<PathBuf>) -> Result<Home> {
-        let platform = crate::platform::get();
         std::fs::create_dir_all(&dir)?;
-        let cfg = dir.join("device.json");
-        let device = match std::fs::read_to_string(&cfg) {
-            Ok(text) => serde_json::from_str(&text).context("device.json is damaged")?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                let d = Device {
-                    device_id: platform
-                        .and_then(|p| p.device_id())
-                        .unwrap_or_else(presto_core::vault::new_device_id),
-                    vault: None,
-                    auto_lock_minutes: default_lock(),
-                    sync: None,
-                    always_while_locked: false,
-                };
-                write_private(&cfg, serde_json::to_string_pretty(&d)?.as_bytes())?;
-                d
-            }
-            Err(e) => return Err(e.into()),
-        };
+        let device = load_device(&dir.join("device.json"))?;
         let store = Store::open(&dir)?;
         Ok(Home {
             dir,
@@ -154,10 +160,10 @@ impl Home {
 
     pub fn write_new(&self, vault: &Vault) -> Result<()> {
         let path = self.vault_path();
-        if path.exists() {
+        let _lock = self.lock_file()?;
+        if path.try_exists()? {
             bail!("a vault already exists at {}", path.display());
         }
-        let _lock = self.lock_file()?;
         write_private(&path, vault.doc().to_json().as_bytes())
     }
 
@@ -191,15 +197,15 @@ impl Home {
         let path = self.vault_path();
         {
             let _lock = self.lock_file()?;
-            if path.exists() {
+            if path.try_exists()? {
                 let disk = Doc::from_json(&std::fs::read_to_string(&path)?)?;
                 vault.merge(&disk)?;
             }
             write_private(&path, vault.doc().to_json().as_bytes())?;
+            report.wrote = sync::push(vault, &root, |p, b| {
+                write_private(p, b).map_err(|e| std::io::Error::other(e.to_string()))
+            })?;
         }
-        report.wrote = sync::push(vault, &root, |p, b| {
-            write_private(p, b).map_err(|e| std::io::Error::other(e.to_string()))
-        })?;
         let _ = self.keep_always(vault);
         crate::platform::vault_changed(vault);
         Ok(Some(report))
@@ -345,5 +351,43 @@ impl Home {
             },
             None => bail!("the vault is locked; ask the person to run `presto unlock`"),
         }
+    }
+}
+
+#[cfg(test)]
+mod device_tests {
+    use super::*;
+
+    #[test]
+    fn simultaneous_first_launches_share_one_device_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("device.json");
+        let start = std::sync::Barrier::new(8);
+        let ids = std::thread::scope(|scope| {
+            let reads: Vec<_> = (0..8)
+                .map(|_| {
+                    scope.spawn(|| {
+                        start.wait();
+                        load_device(&path).unwrap().device_id
+                    })
+                })
+                .collect();
+            reads
+                .into_iter()
+                .map(|t| t.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+        let saved = load_device(&path).unwrap();
+        assert!(ids.iter().all(|id| id == &saved.device_id));
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_damaged_device_file_is_left_for_recovery() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("device.json");
+        std::fs::write(&path, b"partial config").unwrap();
+        assert!(load_device(&path).is_err());
+        assert_eq!(std::fs::read(path).unwrap(), b"partial config");
     }
 }

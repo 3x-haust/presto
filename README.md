@@ -40,6 +40,18 @@ cd desktop && npm run check
 cd extension && npm test
 ```
 
+금고 암호화·동기화·가져오기·복구 퍼징은 기본 테스트에서 각각 시드 64개를 검사해요. 더 오래 돌릴 때는 시작 시드와 개수를 지정해요. 실패한 사례는 해당 시드와 개수 1로 다시 실행할 수 있어요.
+
+```sh
+PRESTO_FUZZ_SEED=64 PRESTO_FUZZ_CASES=1024 cargo test -p presto-core --test fuzz_properties
+```
+
+여러 묶음을 이어 돌릴 때는 종료 시각(시간대 포함)을 정해요. 실행 파일은 시작할 때 한 번 빌드해요. 실패하면 해당 시드 범위를 출력하고 멈춰요.
+
+```sh
+python3 scripts/fuzz-core.py --until "$DEADLINE" --seed 1024 --batch-size 512
+```
+
 ## 정리
 ```sh
 scripts/tidy.sh          # 증분 캐시만 지움

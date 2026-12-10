@@ -3827,6 +3827,7 @@ dependencies = [
  "libcrux-ml-kem",
  "p256",
  "psl",
+ "rand",
  "serde",
  "serde_json",
  "sha1",
@@ -3902,6 +3903,7 @@ dependencies = [
  "security-framework",
  "serde",
  "serde_json",
+ "tempfile",
  "zeroize",
 ]
 
