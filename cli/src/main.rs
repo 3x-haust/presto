@@ -1298,17 +1298,12 @@ fn import(home: &Home, file: &std::path::Path, dry_run: bool, as_json: bool) -> 
     );
     let mut vault = home.unlocked()?;
     let now = now_ms();
-    let parsed = if text.trim_start().starts_with('{') {
-        io::import_json(&text)?
-    } else {
-        io::import_csv(&text, now)?
-    };
     let existing: Vec<Item> = vault
         .items()
         .into_iter()
         .filter_map(|(_, i)| i.ok())
         .collect();
-    let plan = io::without_duplicates(&existing, parsed);
+    let plan = io::plan_import(&text, now, &existing)?;
     let summary = json!({
         "source": plan.source,
         "new": plan.items.len(),

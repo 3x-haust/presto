@@ -567,3 +567,41 @@ fn always_items_work_while_locked_only_when_allowed() {
     d.ok(&["lock"]);
     assert!(err(&probe("Deploy token")).contains("locked"));
 }
+
+#[test]
+fn import_preview_and_commit_report_original_file_rows() {
+    let d = Dev::new("import-source-rows");
+    d.ok(&["init"]);
+    let csv = d.home.join("records.csv");
+    std::fs::write(&csv, "name,url,username,password,note\nA,https://example.com,a,x,\"first\nline\"\n,,,x,\nB,https://other.com,b,y,\nA,https://example.com,a,x,\n").unwrap();
+    let path = csv.to_str().unwrap();
+    let preview = d.json(&["import", path, "--dry-run", "--json"]);
+    assert_eq!(preview["new"], 2);
+    assert_eq!(preview["skipped"][0]["row"], 3);
+    assert_eq!(preview["skipped"][1]["row"], 5);
+    let commit = d.json(&["import", path, "--json"]);
+    assert_eq!(preview, commit);
+    let replay = d.json(&["import", path, "--dry-run", "--json"]);
+    let rows: Vec<_> = replay["skipped"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["row"].as_u64().unwrap())
+        .collect();
+    assert_eq!(rows, [2, 3, 4, 5]);
+
+    let json = d.home.join("records.json");
+    let items = ["", "C", "C"].map(|name| {
+        serde_json::json!({
+            "type": "note", "title":name, "notes":"example", "createdAt":0, "updatedAt":0
+        })
+    });
+    let export = serde_json::json!({"presto":1,"items":items});
+    std::fs::write(&json, format!("\u{feff}  {export}")).unwrap();
+    let path = json.to_str().unwrap();
+    let preview = d.json(&["import", path, "--dry-run", "--json"]);
+    assert_eq!(preview["new"], 1);
+    assert_eq!(preview["skipped"][0]["row"], 1);
+    assert_eq!(preview["skipped"][1]["row"], 3);
+    assert_eq!(preview, d.json(&["import", path, "--json"]));
+}

@@ -1535,26 +1535,21 @@ impl AppCore {
         Ok(json!({ "strength": strength(&value) }))
     }
 
-    fn parse_import(path: &str, now: u64) -> Result<io::Imported> {
+    fn plan_import(path: &str, now: u64, existing: &[Item]) -> Result<io::Imported> {
         let text = Zeroizing::new(
             std::fs::read_to_string(path).with_context(|| format!("reading {path}"))?,
         );
-        Ok(if text.trim_start().starts_with('{') {
-            io::import_json(&text)?
-        } else {
-            io::import_csv(&text, now)?
-        })
+        Ok(io::plan_import(&text, now, existing)?)
     }
 
     pub fn import_preview(&self, path: String) -> Result<Value> {
         let (_, vault) = self.open()?;
-        let parsed = Self::parse_import(&path, now_ms())?;
         let existing: Vec<Item> = vault
             .items()
             .into_iter()
             .filter_map(|(_, i)| i.ok())
             .collect();
-        let plan = io::without_duplicates(&existing, parsed);
+        let plan = Self::plan_import(&path, now_ms(), &existing)?;
         Ok(json!({
             "source": plan.source,
             "items": plan.items.iter().map(|i| json!({ "title": i.title, "type": i.kind.name(), "site": i.sites().first() })).collect::<Vec<_>>(),
@@ -1603,10 +1598,9 @@ impl AppCore {
                 break;
             }
             let Some(text) = path.to_str() else { continue };
-            let Ok(parsed) = Self::parse_import(text, now) else {
+            let Ok(plan) = Self::plan_import(text, now, &existing) else {
                 continue;
             };
-            let plan = io::without_duplicates(&existing, parsed);
             if plan.items.is_empty() {
                 continue;
             }
@@ -1640,7 +1634,7 @@ impl AppCore {
                 "only CSV or JSON export files can be removed",
             ));
         }
-        let parsed = Self::parse_import(&path, now_ms())
+        let parsed = Self::plan_import(&path, now_ms(), &[])
             .map_err(|_| coded("not-export", "this file is not a password export"))?;
         if parsed.items.is_empty() {
             return Err(coded("not-export", "this file is not a password export"));
@@ -1660,13 +1654,12 @@ impl AppCore {
     pub fn import_commit(&self, path: String) -> Result<Value> {
         let (home, mut vault) = self.open()?;
         let now = now_ms();
-        let parsed = Self::parse_import(&path, now)?;
         let existing: Vec<Item> = vault
             .items()
             .into_iter()
             .filter_map(|(_, i)| i.ok())
             .collect();
-        let plan = io::without_duplicates(&existing, parsed);
+        let plan = Self::plan_import(&path, now, &existing)?;
         let count = plan.items.len();
         for item in plan.items {
             vault.add(item, now)?;

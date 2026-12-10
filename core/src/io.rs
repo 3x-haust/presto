@@ -174,7 +174,9 @@ pub fn import_csv(text: &str, now: u64) -> Result<Imported> {
         let mut fields_json = None;
         for (i, raw) in record.iter().enumerate() {
             let c = cols.get(i).copied().unwrap_or(Col::Ignore);
-            let value = if c == Col::Password {
+            let value = if matches!(c, Col::Password | Col::Notes)
+                || (source == "Presto" && matches!(c, Col::User | Col::Title | Col::Folder))
+            {
                 raw.to_owned()
             } else {
                 raw.trim().to_owned()
@@ -185,6 +187,10 @@ pub fn import_csv(text: &str, now: u64) -> Result<Imported> {
             match c {
                 Col::Title => item.title = value,
                 Col::Url if item.url.is_empty() => item.url = value,
+                Col::Urls if source == "Presto" => {
+                    item.urls
+                        .extend(value.split_whitespace().map(str::to_owned));
+                }
                 Col::Url | Col::Urls => item.urls.extend(
                     value
                         .split([',', '\n', ' '])
@@ -228,7 +234,7 @@ pub fn import_csv(text: &str, now: u64) -> Result<Imported> {
             "4" => ItemType::Identity,
             other => ItemType::parse(other).unwrap_or(ItemType::Login),
         };
-        if item.url.trim() == "http://sn" {
+        if source == "LastPass" && item.url.trim() == "http://sn" {
             item.url.clear();
             item.kind = ItemType::Note;
         }
@@ -260,7 +266,7 @@ pub fn import_csv(text: &str, now: u64) -> Result<Imported> {
                 item.set(&k, v);
             }
         }
-        if item.title.is_empty() {
+        if item.title.trim().is_empty() {
             item.title = host_title(&item.url);
         }
         if item.title.is_empty() {
@@ -271,7 +277,11 @@ pub fn import_csv(text: &str, now: u64) -> Result<Imported> {
             });
             continue;
         }
-        if item.fields.is_empty() && item.notes.is_empty() && item.totp.is_none() {
+        if source != "Presto"
+            && item.fields.is_empty()
+            && item.notes.trim().is_empty()
+            && item.totp.is_none()
+        {
             skipped.push(Skip {
                 row,
                 title: item.title.clone(),
@@ -279,7 +289,12 @@ pub fn import_csv(text: &str, now: u64) -> Result<Imported> {
             });
             continue;
         }
-        if item.kind == ItemType::Login && item.fields.is_empty() {
+        if source != "Presto"
+            && kind_text.is_empty()
+            && item.kind == ItemType::Login
+            && item.fields.is_empty()
+            && item.totp.is_none()
+        {
             item.kind = ItemType::Note;
         }
         item.created_at = now;
@@ -293,6 +308,8 @@ pub fn import_csv(text: &str, now: u64) -> Result<Imported> {
     })
 }
 
+const JSON_EXPORT_VERSION: u32 = 1;
+
 #[derive(Serialize, Deserialize)]
 struct JsonExport {
     presto: u32,
@@ -302,6 +319,12 @@ struct JsonExport {
 pub fn import_json(text: &str) -> Result<Imported> {
     let parsed: JsonExport = serde_json::from_str(text)
         .map_err(|e| Error::Import(format!("not a Presto JSON export: {e}")))?;
+    if parsed.presto != JSON_EXPORT_VERSION {
+        return Err(Error::Import(format!(
+            "unsupported Presto JSON export version {}",
+            parsed.presto
+        )));
+    }
     let mut skipped = Vec::new();
     let mut items = Vec::new();
     for (n, item) in parsed.items.into_iter().enumerate() {
@@ -322,19 +345,44 @@ pub fn import_json(text: &str) -> Result<Imported> {
     })
 }
 
-fn fingerprint(item: &Item) -> Vec<String> {
+#[derive(PartialEq, Eq, Hash)]
+enum Fingerprint {
+    Site(String, String),
+    OtherAddress(String, String, String),
+    Card(String, String),
+    Named(ItemType, String, String),
+}
+
+fn fingerprint(item: &Item) -> Vec<Fingerprint> {
     let user = item
         .user_field()
         .and_then(|k| item.fields.get(k))
         .map(|v| v.to_lowercase())
         .unwrap_or_default();
     match item.kind {
-        ItemType::Login if !item.sites().is_empty() => item
-            .sites()
-            .into_iter()
-            .filter_map(site::registrable)
-            .map(|s| format!("login|{s}|{user}"))
-            .collect(),
+        ItemType::Login => {
+            let sites = item.sites();
+            let domains: Vec<_> = sites
+                .iter()
+                .filter_map(|s| site::registrable(s))
+                .map(|d| Fingerprint::Site(d, user.clone()))
+                .collect();
+            if !domains.is_empty() {
+                return domains;
+            }
+            let title = item.title.to_lowercase();
+            let addresses: Vec<_> = sites
+                .into_iter()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(|s| Fingerprint::OtherAddress(s.to_owned(), title.clone(), user.clone()))
+                .collect();
+            if addresses.is_empty() {
+                vec![Fingerprint::Named(item.kind, title, user)]
+            } else {
+                addresses
+            }
+        }
         ItemType::Card => {
             let digits: String = item
                 .get("card number")
@@ -343,26 +391,51 @@ fn fingerprint(item: &Item) -> Vec<String> {
                 .filter(char::is_ascii_digit)
                 .collect();
             let last4 = &digits[digits.len().saturating_sub(4)..];
-            vec![format!("card|{}|{last4}", item.title.to_lowercase())]
+            vec![Fingerprint::Card(
+                item.title.to_lowercase(),
+                last4.to_owned(),
+            )]
         }
-        _ => vec![format!(
-            "{}|{}|{user}",
-            item.kind.name(),
-            item.title.to_lowercase()
+        _ => vec![Fingerprint::Named(
+            item.kind,
+            item.title.to_lowercase(),
+            user,
         )],
     }
 }
 
+/// Parse an export and report skipped records in their original file order.
+pub fn plan_import(text: &str, now: u64, existing: &[Item]) -> Result<Imported> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let (parsed, first_row) = if text.trim_start().starts_with('{') {
+        (import_json(text)?, 1)
+    } else {
+        (import_csv(text, now)?, 2)
+    };
+    let invalid: std::collections::HashSet<_> = parsed.skipped.iter().map(|s| s.row).collect();
+    let valid_rows = (first_row..).filter(|row| !invalid.contains(row));
+    let mut plan = filter_duplicates(existing, parsed, valid_rows);
+    plan.skipped.sort_by_key(|skip| skip.row);
+    Ok(plan)
+}
+
 pub fn without_duplicates(existing: &[Item], incoming: Imported) -> Imported {
-    let mut seen: std::collections::HashSet<String> =
-        existing.iter().flat_map(fingerprint).collect();
+    filter_duplicates(existing, incoming, 1..)
+}
+
+fn filter_duplicates(
+    existing: &[Item],
+    incoming: Imported,
+    rows: impl Iterator<Item = usize>,
+) -> Imported {
+    let mut seen: std::collections::HashSet<_> = existing.iter().flat_map(fingerprint).collect();
     let mut items = Vec::new();
     let mut skipped = incoming.skipped;
-    for (n, item) in incoming.items.into_iter().enumerate() {
+    for (row, item) in rows.zip(incoming.items) {
         let prints = fingerprint(&item);
         if prints.iter().any(|p| seen.contains(p)) {
             skipped.push(Skip {
-                row: n + 1,
+                row,
                 title: item.title.clone(),
                 reason: "already in the vault".into(),
             });
@@ -421,7 +494,7 @@ fn redact(item: &Item, opts: ExportOptions) -> Item {
 
 pub fn export_json(items: &[Item], opts: ExportOptions) -> Zeroizing<String> {
     let doc = JsonExport {
-        presto: 1,
+        presto: JSON_EXPORT_VERSION,
         items: items.iter().map(|i| redact(i, opts)).collect(),
     };
     Zeroizing::new(serde_json::to_string_pretty(&doc).expect("items serialize"))
@@ -437,20 +510,26 @@ pub fn export_csv(items: &[Item], opts: ExportOptions) -> Zeroizing<String> {
     for item in items {
         let item = redact(item, opts);
         let user_label = if item.kind == ItemType::Login {
-            item.user_field().map(str::to_owned)
+            item.label("username")
+                .or_else(|| item.user_field())
+                .map(str::to_owned)
         } else {
             None
         };
         let pw_label = if item.kind == ItemType::Login {
-            item.password_field().map(str::to_owned)
+            item.label("password")
+                .or_else(|| item.password_field())
+                .map(str::to_owned)
         } else {
             None
         };
         let rest: indexmap::IndexMap<&String, &String> = item
             .fields
             .iter()
-            .filter(|(k, _)| {
-                Some(k.as_str()) != user_label.as_deref() && Some(k.as_str()) != pw_label.as_deref()
+            .filter(|(k, value)| {
+                value.is_empty()
+                    || (Some(k.as_str()) != user_label.as_deref()
+                        && Some(k.as_str()) != pw_label.as_deref())
             })
             .collect();
         let get = |l: &Option<String>| {
@@ -494,6 +573,59 @@ mod tests {
     use super::*;
 
     #[test]
+    fn json_import_requires_a_supported_export_version() {
+        assert!(import_json(r#"{"presto":1,"items":[]}"#).is_ok());
+        for version in [0, 2, u32::MAX] {
+            let json = serde_json::json!({ "presto": version, "items": [] });
+            assert!(matches!(
+                import_json(&json.to_string()),
+                Err(Error::Import(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn native_csv_preserves_display_names_and_commas_inside_urls() {
+        let mut item = Item::new(ItemType::Login, "  My account  ");
+        item.folder = Some(" Archive ".into());
+        item.url = "https://example.com".into();
+        item.urls = vec![
+            "https://example.com/search?ids=1,2".into(),
+            "https://example.org/a,b".into(),
+        ];
+        let original = [item];
+        let csv = export_csv(&original, ExportOptions::default());
+        let parsed = import_csv(&csv, 0).unwrap();
+        assert_eq!(parsed.items, original);
+    }
+
+    #[test]
+    fn totp_only_and_explicit_login_records_keep_their_type() {
+        let otp =
+            "Title,URL,Username,Password,OTPAuth,Notes\nSite,https://example.com,,,EXAMPLE,\n";
+        let login = "type,name,login_uri,login_username,login_password,notes\nlogin,Example,https://example.com,,,setup pending\n";
+        for csv in [otp, login] {
+            let parsed = import_csv(csv, 0).unwrap();
+            assert_eq!(parsed.items[0].kind, ItemType::Login);
+        }
+    }
+
+    #[test]
+    fn native_csv_keeps_distinct_aliases_and_empty_login_fields() {
+        let mut login = Item::new(ItemType::Login, "Multiple identifiers");
+        login.set("email", "mail@example.com");
+        login.set("username", "local alias");
+        login.set("pwd", "different value");
+        login.set("password", "current value");
+        let mut empty = Item::new(ItemType::Login, "New login");
+        empty.set("username", "");
+        empty.set("password", "");
+        let items = [login, empty];
+        let parsed = import_csv(&export_csv(&items, ExportOptions::default()), 0).unwrap();
+        assert_eq!(parsed.items, items);
+    }
+
+    #[test]
     fn chrome_csv() {
         let csv = "name,url,username,password,note\nCoupang,https://wing.coupang.com,seller, p@ss ,hi\n,https://www.naver.com/,me,x,\n";
         let got = import_csv(csv, 5).unwrap();
@@ -528,6 +660,24 @@ mod tests {
         assert_eq!(got.source, "Firefox");
         assert_eq!(got.items[0].title, "example.com");
         assert_eq!(got.items[0].fields.len(), 2);
+    }
+
+    #[test]
+    fn duplicate_keys_keep_titles_users_and_sites_distinct() {
+        let csv = "name,url,username,password\nalpha|beta,,gamma,x\nalpha,,beta|gamma,y\nexample.com,,me,x\nWork,https://example.com,me,y\n";
+        let plan = without_duplicates(&[], import_csv(csv, 1).unwrap());
+        assert_eq!(plan.items.len(), 4);
+        let replay = without_duplicates(&plan.items, import_csv(csv, 2).unwrap());
+        assert_eq!(replay.skipped.len(), 4);
+    }
+
+    #[test]
+    fn repeated_import_recognizes_an_offline_service_address() {
+        let csv = "name,url,username,password\nRouter,intranet,me,x\nRouter,otherbox,me,y\n";
+        let plan = without_duplicates(&[], import_csv(csv, 1).unwrap());
+        assert_eq!(plan.items.len(), 2);
+        let replay = without_duplicates(&plan.items, import_csv(csv, 2).unwrap());
+        assert_eq!(replay.skipped.len(), 2);
     }
 
     #[test]
@@ -579,5 +729,18 @@ mod tests {
         assert_eq!(back.items[0].get("pin"), None);
         assert_eq!(back.items[0].get("username"), Some("u"));
         assert!(!json.contains("900101"));
+    }
+
+    #[test]
+    fn csv_keeps_native_item_type_and_metadata_without_credentials() {
+        let mut login = Item::new(ItemType::Login, "Local service");
+        login.url = "http://sn".into();
+        login.notes = "set up later".into();
+        let mut note = Item::new(ItemType::Note, "Empty note");
+        note.favorite = true;
+        let items = [login, note];
+        let parsed = import_csv(&export_csv(&items, ExportOptions::default()), 0).unwrap();
+        assert!(parsed.skipped.is_empty());
+        assert_eq!(parsed.items, items);
     }
 }
