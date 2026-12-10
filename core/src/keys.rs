@@ -9,6 +9,7 @@ use crate::error::{Error, Result};
 const SECRET_KEY_PREFIX: &str = "P1";
 const SECRET_ENTROPY: usize = 16;
 const SECRET_CHECK: usize = 4;
+const RECOVERY_WORD_COUNTS: [usize; 5] = [12, 15, 18, 21, 24];
 
 #[derive(Clone)]
 pub struct SecretKey(Zeroizing<[u8; SECRET_ENTROPY]>);
@@ -109,7 +110,7 @@ impl RecoveryKey {
     pub fn parse(text: &str) -> Result<Self> {
         let words = words_in(text);
         let count = words.split(' ').filter(|w| !w.is_empty()).count();
-        if ![12, 15, 18, 21, 24].contains(&count) {
+        if !RECOVERY_WORD_COUNTS.contains(&count) {
             return Err(Error::InvalidRecovery);
         }
         Mnemonic::parse_in_normalized(Language::English, &words)
@@ -197,13 +198,15 @@ pub fn words_in(text: &str) -> Zeroizing<String> {
         .filter_map(bip39_tokens)
         .filter(|w| !w.is_empty())
         .collect();
-    if let Some(line) = lines
-        .iter()
-        .find(|w| [12, 15, 18, 21, 24].contains(&w.len()))
+    let total = lines.iter().map(Vec::len).sum();
+    if !RECOVERY_WORD_COUNTS.contains(&total)
+        && let Some(line) = lines
+            .iter()
+            .find(|words| RECOVERY_WORD_COUNTS.contains(&words.len()))
     {
         return Zeroizing::new(line.join(" "));
     }
-    Zeroizing::new(lines.concat().join(" "))
+    Zeroizing::new(lines.into_iter().flatten().collect::<Vec<_>>().join(" "))
 }
 
 #[cfg(test)]
@@ -248,6 +251,15 @@ mod tests {
                 .phrase(),
             rk.phrase()
         );
+    }
+
+    #[test]
+    fn a_wrapped_24_word_recovery_key_uses_both_lines() {
+        let key = RecoveryKey::from_entropy(&[42; 32]).unwrap();
+        let words = key.words();
+        let wrapped = format!("{}\r\n{}", words[..12].join(" "), words[12..].join(" "));
+        let parsed = RecoveryKey::parse(&wrapped).unwrap();
+        assert_eq!(parsed.entropy().unwrap().as_slice(), &[42; 32]);
     }
 
     #[test]
