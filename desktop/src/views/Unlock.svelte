@@ -233,7 +233,7 @@
   }
   .lights {
     position: absolute;
-    top: 16px;
+    top: 26px;
     left: 14px;
     display: flex;
     gap: 8px;

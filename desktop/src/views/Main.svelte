@@ -376,7 +376,7 @@
 
   .lights {
     position: fixed;
-    top: 16px;
+    top: 26px;
     left: 14px;
     z-index: 100;
     display: flex;
