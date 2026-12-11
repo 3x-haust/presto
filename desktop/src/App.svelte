@@ -7,6 +7,7 @@
   import Unlock from './views/Unlock.svelte';
   import Main from './views/Main.svelte';
   import Quick from './views/Quick.svelte';
+  import Buddy from './views/Buddy.svelte';
   import Prompts from './views/Prompts.svelte';
   import Toast from './components/Toast.svelte';
   import Logo from './components/Logo.svelte';
@@ -46,7 +47,9 @@
   });
 </script>
 
-{#if view === 'quick'}
+{#if view === 'buddy'}
+  <Buddy />
+{:else if view === 'quick'}
   <Quick />
 {:else if app.booting || !app.status}
   <div class="boot drag"><Logo size={56} animate /></div>
@@ -58,11 +61,11 @@
   <Main />
 {/if}
 
-{#if view !== 'quick'}
+{#if view !== 'quick' && view !== 'buddy'}
   <Prompts />
   {#if ownFrame}<WindowBar />{/if}
 {/if}
-<Toast />
+{#if view !== 'buddy'}<Toast />{/if}
 
 <style>
   .boot {

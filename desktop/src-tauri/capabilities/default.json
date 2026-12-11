@@ -4,7 +4,8 @@
   "description": "Presto windows",
   "windows": [
     "main",
-    "quick"
+    "quick",
+    "buddy"
   ],
   "permissions": [
     "core:default",

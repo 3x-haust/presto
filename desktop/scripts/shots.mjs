@@ -19,8 +19,13 @@ const shots = [
   ['02b-setup-touch', 'state=setup&bio=on', WIDE, 'setup-touch'],
   ['02c-setup-browser', 'state=setup&bio=on&ext=on', WIDE, 'setup-browser'],
   ['02d-setup-import', 'state=setup&bio=on', WIDE, 'setup-import'],
-  ['02e-guide-ext', 'state=setup&bio=on', { width: 380, height: 520 }, 'guide-ext'],
-  ['02f-guide-export', 'state=setup&bio=on', { width: 380, height: 520 }, 'guide-export'],
+  ['02e-buddy-store', 'view=buddy&guide=ext&kind=chromium&name=Chrome&step=0', { width: 380, height: 540 }],
+  ['02f-buddy-confirm', 'view=buddy&guide=ext&kind=chromium&name=Chrome&step=1', { width: 380, height: 540 }],
+  ['02g-buddy-row', 'view=buddy&guide=export&kind=chromium&name=Chrome&step=0', { width: 380, height: 540 }],
+  ['02h-buddy-save', 'view=buddy&guide=export&kind=chromium&name=Chrome&step=1', { width: 380, height: 540 }],
+  ['02i-buddy-menu', 'view=buddy&guide=export&kind=firefox&id=firefox&name=Firefox&step=0', { width: 380, height: 540 }],
+  ['02j-buddy-file', 'view=buddy&guide=export&kind=manager&id=passwords&name=Passwords&step=0', { width: 380, height: 540 }],
+  ['02k-buddy-done', 'view=buddy&guide=export&kind=chromium&name=Chrome&done=Chrome%20Passwords.csv', { width: 380, height: 540 }],
   ['03-unlock', 'state=locked'],
   ['04-unlock-touchid', 'state=locked&bio=on&touch=wait'],
   ['05-forgot', 'state=locked', WIDE, null, 'forgot'],
@@ -117,7 +122,7 @@ try {
         }
         await page.waitForTimeout(500);
         const order = ['setup-password', 'setup-words', 'setup-touch', 'setup-browser', 'setup-import'];
-        const depth = step === 'guide-ext' ? 3 : step === 'guide-export' ? 4 : order.indexOf(step);
+        const depth = order.indexOf(step);
         if (depth >= 0) {
           await page.click('.actions .primary');
           await page.waitForTimeout(300);
@@ -140,10 +145,6 @@ try {
         if (depth >= 4) {
           await page.click('.actions .primary');
           await page.waitForTimeout(600);
-        }
-        if (step === 'guide-ext' || step === 'guide-export') {
-          await page.click('.cardx .btn');
-          await page.waitForTimeout(500);
         }
         if (step === 'join' || step === 'join-password') {
           await page.click('.other');

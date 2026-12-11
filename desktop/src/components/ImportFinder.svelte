@@ -6,6 +6,7 @@
   import { t } from '../lib/i18n';
   import { refreshAll, toastError } from '../lib/state.svelte';
   import { ago } from '../lib/util';
+  import { guideFound, guideStart } from '../lib/buddy';
 
   let { onimported, onpick, onopen, onfound, cards = false }: { onimported?: (n: number) => void; onpick?: (path: string) => void; onopen?: (b: Browser) => void; cards?: boolean; onfound?: (c: Candidate) => void } = $props();
 
@@ -18,7 +19,12 @@
   async function scan() {
     try {
       const list = await api.importCandidates();
-      if (found) for (const c of list) if (!seen.has(c.path)) onfound?.(c);
+      if (found)
+        for (const c of list)
+          if (!seen.has(c.path)) {
+            onfound?.(c);
+            guideFound('export', t('guide.doneFile', { name: c.name }));
+          }
       for (const c of list) seen.add(c.path);
       const keep = (found ?? []).filter((c) => done[c.path] !== undefined && !list.some((x) => x.path === c.path));
       found = [...list, ...keep];
@@ -66,6 +72,7 @@
     opened = true;
     try {
       await api.openExportPage(b.id);
+      guideStart('export', b);
       onopen?.(b);
     } catch (e) {
       toastError(e);

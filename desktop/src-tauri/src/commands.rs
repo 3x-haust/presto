@@ -108,6 +108,21 @@ pub fn show_main(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
+pub fn buddy_show(app: tauri::AppHandle, guide: Value) {
+    crate::buddy_open(&app, guide);
+}
+
+#[tauri::command]
+pub fn buddy_done(app: tauri::AppHandle, mode: String, text: String) {
+    crate::buddy_finish(&app, &mode, &text);
+}
+
+#[tauri::command]
+pub fn buddy_hide(app: tauri::AppHandle, back: bool) {
+    crate::buddy_close(&app, back);
+}
+
+#[tauri::command]
 pub fn hide_quick(app: tauri::AppHandle) {
     crate::hide_quick(&app);
 }

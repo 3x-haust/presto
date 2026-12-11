@@ -52,7 +52,7 @@ const SETTINGS: [(&str, &str, &str); 8] = [
     ),
 ];
 
-const ACTIONS: [(&str, &str, &str); 12] = [
+const ACTIONS: [(&str, &str, &str); 13] = [
     ("show", "", "Bring the main window to the front"),
     ("hide", "", "Hide the main window"),
     ("quick", "", "Open or close quick search"),
@@ -65,6 +65,11 @@ const ACTIONS: [(&str, &str, &str); 12] = [
     ("search", "TEXT", "Search items in the main window"),
     ("new", "[type]", "Start a new item (login, card, note, ...)"),
     ("import", "", "Open the import sheet"),
+    (
+        "import-from",
+        "BROWSER",
+        "Open a browser's or app's password export and show the person where to click (chrome, arc, firefox, passwords, ...)",
+    ),
     ("export", "", "Open the export sheet"),
     ("sidebar", "show|hide|toggle", "Show or hide the sidebar"),
     ("sync-now", "", "Sync now through the cloud folder"),
@@ -228,6 +233,23 @@ impl AppHost {
             "new" => {
                 self.ui(json!({ "action": "new", "type": text_arg(args, 0) }));
                 Ok(json!({}))
+            }
+            "import-from" => {
+                let browser = text_arg(args, 0).ok_or_else(|| bad("which browser or app?"))?;
+                let want = browser.to_lowercase();
+                let b = crate::browsers::installed()
+                    .into_iter()
+                    .find(|b| b.id.to_lowercase() == want || b.name.to_lowercase() == want)
+                    .ok_or_else(|| bad(format!("{browser} is not on this computer")))?;
+                crate::browsers::open_export_page(&b.id).map_err(bad)?;
+                let _ = self
+                    .app
+                    .emit_to("main", "remote", json!({ "action": "import" }));
+                crate::buddy_open(
+                    &self.app,
+                    json!({ "mode": "export", "id": b.id, "kind": b.kind, "name": b.name, "icon": b.icon }),
+                );
+                Ok(json!({ "opened": b.name }))
             }
             "import" | "export" => {
                 self.ui(json!({ "action": action }));
