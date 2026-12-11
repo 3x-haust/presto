@@ -63,6 +63,91 @@ pub fn buddy_close(app: &AppHandle, back: bool) {
     }
 }
 
+pub fn ax_state() -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    return Some(system::ax_trusted());
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
+pub fn ax_guide(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        if system::ax_trusted() {
+            let _ = app.emit_to("main", "ax", true);
+            return;
+        }
+        let _ = std::process::Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+            .status();
+        buddy_open(
+            app,
+            json!({ "mode": "ax", "id": "presto", "kind": "ax", "name": "Presto", "icon": null }),
+        );
+        let app = app.clone();
+        std::thread::spawn(move || {
+            let start = std::time::Instant::now();
+            let mut last = None;
+            while start.elapsed() < Duration::from_secs(900) {
+                std::thread::sleep(Duration::from_millis(500));
+                if app.state::<Buddy>().0.lock().unwrap().as_deref() != Some("ax") {
+                    return;
+                }
+                if system::ax_trusted() {
+                    buddy_finish(&app, "ax", "");
+                    let _ = app.emit_to("main", "ax", true);
+                    return;
+                }
+                if let Some(frame) = system::settings_frame()
+                    && last != Some(frame)
+                {
+                    last = Some(frame);
+                    buddy_dock(&app, frame);
+                }
+            }
+        });
+    }
+    let _ = app;
+}
+
+pub fn buddy_drag(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if let Some(w) = app.get_webview_window("buddy")
+        && let Ok(ptr) = w.ns_window()
+    {
+        let ptr = ptr as usize;
+        let _ = app.run_on_main_thread(move || system::drag_app(ptr));
+    }
+    let _ = app;
+}
+
+#[cfg(target_os = "macos")]
+fn buddy_dock(app: &AppHandle, (sx, sy, sw, sh): (f64, f64, f64, f64)) {
+    let Some(w) = app.get_webview_window("buddy") else {
+        return;
+    };
+    let (bw, bh, pad, gap) = (380.0, 540.0, 18.0, 10.0);
+    let left = w
+        .available_monitors()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|m| {
+            let s = m.scale_factor();
+            let p = m.position();
+            (p.x as f64 / s, m.size().width as f64 / s)
+        })
+        .find(|(x, wd)| sx >= *x && sx < x + wd)
+        .map(|(x, _)| x)
+        .unwrap_or(0.0);
+    let x = if sx - bw + pad - gap >= left {
+        sx - bw + pad - gap
+    } else {
+        sx + sw + gap - pad
+    };
+    let y = (sy + sh - bh + 22.0).max(sy - 60.0).max(25.0);
+    let _ = w.set_position(tauri::LogicalPosition::new(x, y));
+}
+
 impl Opened {
     pub fn take(&self) -> Option<String> {
         self.0.lock().unwrap().take()
@@ -617,6 +702,9 @@ pub fn run() {
             commands::show_main,
             commands::hide_quick,
             commands::buddy_show,
+            commands::ax_state,
+            commands::ax_guide,
+            commands::buddy_drag,
             commands::buddy_done,
             commands::buddy_hide,
             commands::browser_connected,

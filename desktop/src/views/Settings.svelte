@@ -5,7 +5,7 @@
   import Switch from '../components/Switch.svelte';
   import Modal from '../components/Modal.svelte';
   import PasswordInput from '../components/PasswordInput.svelte';
-  import { api, failOf, pickFile, pickFolder } from '../lib/api';
+  import { api, failOf, inTauri, on, pickFile, pickFolder } from '../lib/api';
   import { errorText, t, type Key } from '../lib/i18n';
   import { app, copyValue, refreshStatus, toast, toastError } from '../lib/state.svelte';
   import { ago, isMac } from '../lib/util';
@@ -50,6 +50,18 @@
   }
 
   const s = $derived(app.status);
+
+  let ax = $state<boolean | null>(null);
+  let axAsked = $state(false);
+  $effect(() => {
+    if (phone) return;
+    const check = () => api.axState().then((v) => (ax = v)).catch(() => {});
+    check();
+    let off: (() => void) | undefined;
+    if (inTauri) on('ax', (v: boolean) => (ax = v)).then((f) => (off = f));
+    window.addEventListener('focus', check);
+    return () => (off?.(), window.removeEventListener('focus', check));
+  });
 
   $effect(() => {
     if (app.status && !app.status.locked && !shareKey) api.shareKey().then((r) => (shareKey = r)).catch(() => {});
@@ -157,6 +169,16 @@
                   <div class="text"><b>{t('set.quick')}</b></div>
                   <span class="keys">{shortcut}</span>
                 </div>
+                {#if ax !== null}
+                  <div class="row">
+                    <div class="text"><b>{t('access.name')}</b><span>{t('access.hint')}</span></div>
+                    {#if ax}
+                      <span class="granted"><Icon name="check" size={14} stroke={2.4} />{t('access.granted')}</span>
+                    {:else}
+                      <button class="btn" onclick={() => ((axAsked = true), api.axGuide().catch(toastError))}>{axAsked ? t('access.waiting') : t('access.allow')}</button>
+                    {/if}
+                  </div>
+                {/if}
               {/if}
             </div>
             {#if !phone}
@@ -346,6 +368,14 @@
 {/if}
 
 <style>
+  .granted {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ok);
+    font-size: var(--text-md);
+    font-weight: var(--w-semibold);
+  }
   .settings {
     flex: 1;
     min-height: 0;

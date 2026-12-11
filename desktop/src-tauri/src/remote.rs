@@ -52,7 +52,7 @@ const SETTINGS: [(&str, &str, &str); 8] = [
     ),
 ];
 
-const ACTIONS: [(&str, &str, &str); 13] = [
+const ACTIONS: [(&str, &str, &str); 14] = [
     ("show", "", "Bring the main window to the front"),
     ("hide", "", "Hide the main window"),
     ("quick", "", "Open or close quick search"),
@@ -71,6 +71,11 @@ const ACTIONS: [(&str, &str, &str); 13] = [
         "Open a browser's or app's password export and show the person where to click (chrome, arc, firefox, passwords, ...)",
     ),
     ("export", "", "Open the export sheet"),
+    (
+        "accessibility",
+        "",
+        "Ask for the Accessibility permission and walk the person through System Settings",
+    ),
     ("sidebar", "show|hide|toggle", "Show or hide the sidebar"),
     ("sync-now", "", "Sync now through the cloud folder"),
     ("devices-sync", "", "Sync now with devices on this network"),
@@ -263,6 +268,10 @@ impl AppHost {
                 };
                 self.config_set("sidebar", if hidden { "hidden" } else { "shown" }, agent)?;
                 Ok(json!({ "sidebar": if hidden { "hidden" } else { "shown" } }))
+            }
+            "accessibility" => {
+                crate::ax_guide(&self.app);
+                Ok(json!({ "accessibility": crate::ax_state() }))
             }
             "sync-now" => self.core.sync_now().map_err(fail),
             "devices-sync" => self.core.peers_sync().map_err(fail),

@@ -7,7 +7,7 @@
   import { api, inTauri, on } from '../lib/api';
   import { t, type Key } from '../lib/i18n';
 
-  type Guide = { mode: 'ext' | 'export'; id: string; kind: string; name: string; icon: string | null };
+  type Guide = { mode: 'ext' | 'export' | 'ax'; id: string; kind: string; name: string; icon: string | null };
   type Art =
     | { art: 'row' }
     | { art: 'auth' }
@@ -15,12 +15,15 @@
     | { art: 'menu'; anchor: 'dots' | 'file'; items: Key[] }
     | { art: 'confirm'; title: string; ok: string }
     | { art: 'format'; format: string }
-    | { art: 'store' };
+    | { art: 'store' }
+    | { art: 'drop' }
+    | { art: 'locked' }
+    | { art: 'switch' };
   type Step = Art & { text: string };
 
   const q = new URLSearchParams(location.search);
   let guide = $state<Guide | null>(
-    q.get('guide') ? { mode: q.get('guide') as 'ext' | 'export', id: q.get('id') ?? 'chrome', kind: q.get('kind') ?? 'chromium', name: q.get('name') ?? 'Chrome', icon: null } : null,
+    q.get('guide') ? { mode: q.get('guide') as 'ext' | 'export' | 'ax', id: q.get('id') ?? 'chrome', kind: q.get('kind') ?? 'chromium', name: q.get('name') ?? 'Chrome', icon: null } : null,
   );
   let done = $state(q.get('done') ?? '');
   let current = $state(Number(q.get('step') ?? 0));
@@ -35,6 +38,12 @@
     if (!guide) return [];
     const auth: Step = { art: 'auth', text: t('buddy.s.auth') };
     const save: Step = { art: 'save', text: t('buddy.s.save') };
+    if (guide.mode === 'ax')
+      return [
+        { art: 'drop', text: t('buddy.s.axDrag') },
+        auth,
+        { art: 'switch', text: t('buddy.s.axSwitch') },
+      ];
     if (guide.mode === 'ext') {
       const fx = guide.kind === 'firefox';
       return [
@@ -47,7 +56,7 @@
     if (key === 'firefox')
       return [menu('dots', 'buddy.menu.exportPw', t('buddy.s.dots')), { art: 'confirm', title: t('buddy.confirm.export'), ok: t('buddy.btn.export'), text: t('buddy.s.confirmExport') }, auth, save];
     if (key === 'passwords')
-      return [menu('file', 'buddy.menu.exportAll', t('buddy.s.filePasswords')), { art: 'confirm', title: t('buddy.confirm.export'), ok: t('buddy.btn.exportPw'), text: t('buddy.s.confirmPasswords') }, save];
+      return [{ art: 'locked', text: t('buddy.s.unlock') }, menu('file', 'buddy.menu.exportAll', t('buddy.s.filePasswords')), { art: 'confirm', title: t('buddy.confirm.export'), ok: t('buddy.btn.exportPw'), text: t('buddy.s.confirmPasswords') }, save];
     if (key === '1password')
       return [menu('file', 'buddy.menu.export', t('buddy.s.fileExport')), { art: 'auth', text: t('buddy.s.authApp', { name: guide.name }) }, { art: 'format', format: 'CSV', text: t('buddy.s.format', { format: 'CSV' }) }, save];
     if (key === 'bitwarden')
@@ -88,8 +97,11 @@
       leaving = false;
       hop++;
     }).then((f) => offs.push(f));
+    on('buddy-step', (i: number) => {
+      if (current < i) current = i;
+    }).then((f) => offs.push(f));
     on('buddy-done', (p: { text: string }) => {
-      done = p.text;
+      done = p.text || t('access.done');
       hop++;
       setTimeout(back, 2200);
     }).then((f) => offs.push(f));
@@ -117,8 +129,8 @@
 
     <section class="card">
       <header data-tauri-drag-region>
-        <AppIcon name={guide.name} icon={guide.icon} size={18} />
-        <b data-tauri-drag-region>{guide.mode === 'ext' ? t('guide.extTitle', { name: guide.name }) : t('guide.exportTitle', { name: guide.name })}</b>
+        {#if guide.mode === 'ax'}<Logo size={18} />{:else}<AppIcon name={guide.name} icon={guide.icon} size={18} />{/if}
+        <b data-tauri-drag-region>{guide.mode === 'ax' ? t('buddy.axTitle') : guide.mode === 'ext' ? t('guide.extTitle', { name: guide.name }) : t('guide.exportTitle', { name: guide.name })}</b>
         <button class="btn quiet icon close" onclick={back} title={t('guide.back')} aria-label={t('guide.back')}><Icon name="x" size={12} stroke={2.2} /></button>
       </header>
 
@@ -128,6 +140,13 @@
           <p class="sub">{t('buddy.home')}</p>
         </div>
       {:else if step}
+        {#if guide.mode === 'ax'}
+          <div class="grab" role="button" tabindex="-1" onpointerdown={(e) => (e.preventDefault(), api.buddyDrag().catch(() => {}))}>
+            <span class="grab-icon"><Logo size={40} /></span>
+            <span class="grab-text"><b>Presto</b><span>{t('buddy.grab')}</span></span>
+            <span class="grab-arrow"><Icon name="arrowRight" size={16} stroke={2.2} /></span>
+          </div>
+        {/if}
         {#key current}
           <div class="art">
             {#if step.art === 'row'}
@@ -136,6 +155,38 @@
                 <div class="group">
                   <div class="row dim"><span>{t('buddy.row.import')}</span><span class="plain">{t('buddy.row.importBtn')}</span></div>
                   <div class="row"><span>{t('buddy.row.export')}</span>{@render target(t('buddy.row.exportBtn'))}</div>
+                </div>
+              </div>
+            {:else if step.art === 'locked'}
+              <div class="win sheet locked">
+                <AppIcon name={guide.name} icon={guide.icon} size={28} />
+                <p class="ask">{t('buddy.lock.title')}</p>
+                {@render target(t('buddy.lock.btn'))}
+              </div>
+            {:else if step.art === 'drop'}
+              <div class="win page">
+                <p class="crumb">{t('buddy.ax.pane')}</p>
+                <div class="group">
+                  {#each [52, 38] as w}
+                    <div class="row dim"><span class="app"><span class="blank"></span><span class="bar-line" style="width:{w}px"></span></span><span class="toggle"></span></div>
+                  {/each}
+                  <div class="row slot">
+                    <span class="hit bare wide-slot"><span class="ring"></span><span class="here">{t('buddy.here')}</span></span>
+                    <span class="ghost"><Logo size={22} /><svg width="16" height="20" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1.5v16.2l4.3-4.1 2.8 6.6 2.9-1.2-2.8-6.5h6z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" /></svg></span>
+                  </div>
+                </div>
+              </div>
+            {:else if step.art === 'switch'}
+              <div class="win page">
+                <p class="crumb">{t('buddy.ax.pane')}</p>
+                <div class="group">
+                  {#each [52, 38] as w}
+                    <div class="row dim"><span class="app"><span class="blank"></span><span class="bar-line" style="width:{w}px"></span></span><span class="toggle"></span></div>
+                  {/each}
+                  <div class="row">
+                    <span class="app"><Logo size={16} />Presto</span>
+                    <span class="hit bare"><span class="ring"></span><span class="toggle"></span><span class="here">{t('buddy.here')}</span><svg class="cursor" width="16" height="20" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1.5v16.2l4.3-4.1 2.8 6.6 2.9-1.2-2.8-6.5h6z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" /></svg></span>
+                  </div>
                 </div>
               </div>
             {:else if step.art === 'auth'}
@@ -188,7 +239,7 @@
             </li>
           {/each}
         </ol>
-        <p class="wait"><span class="pulse"></span>{guide.mode === 'ext' ? t('guide.waitExt') : t('guide.waitFile')}</p>
+        <p class="wait"><span class="pulse"></span>{guide.mode === 'ax' ? t('buddy.waitAx') : guide.mode === 'ext' ? t('guide.waitExt') : t('guide.waitFile')}</p>
       {/if}
     </section>
   </div>
@@ -548,6 +599,159 @@
     align-items: center;
     gap: 8px;
   }
+  .locked {
+    width: 200px;
+    align-items: center;
+    gap: 8px;
+  }
+  .grab {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 10px 14px 10px 10px;
+    border-radius: var(--r-lg);
+    box-shadow: inset 0 0 0 1.5px var(--border-strong);
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .grab:hover {
+    background: var(--bg-hover);
+  }
+  .grab:active {
+    cursor: grabbing;
+  }
+  .grab-icon {
+    display: grid;
+    animation: wiggle 2.4s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%,
+    70%,
+    100% {
+      transform: rotate(0);
+    }
+    78% {
+      transform: rotate(-6deg);
+    }
+    86% {
+      transform: rotate(5deg);
+    }
+  }
+  .grab-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+  }
+  .grab-text b {
+    font-size: var(--text-md);
+    color: var(--fg);
+  }
+  .grab-arrow {
+    display: grid;
+    color: var(--fg-2);
+    animation: push 1.4s ease-in-out infinite;
+  }
+  @keyframes push {
+    50% {
+      transform: translateX(4px);
+    }
+  }
+  .slot {
+    position: relative;
+  }
+  .wide-slot {
+    position: absolute !important;
+    inset: 5px 6px;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1.5px var(--focus-line) !important;
+    border: 0;
+  }
+  .wide-slot .ring {
+    display: none;
+  }
+  .wide-slot .here {
+    left: calc(100% + 16px);
+  }
+  .ghost {
+    position: absolute;
+    left: 40%;
+    top: 6px;
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+    animation: carry 2.4s ease-in-out infinite;
+  }
+  .ghost svg {
+    margin: 0 0 -8px -6px;
+  }
+  @keyframes carry {
+    0% {
+      transform: translate(-130px, -50px);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    60%,
+    85% {
+      transform: translate(0, 0);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(0, 0);
+      opacity: 0;
+    }
+  }
+  .app {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: var(--w-medium);
+  }
+  .blank {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: var(--bg-selected);
+  }
+  .bar-line {
+    height: 7px;
+    border-radius: 4px;
+    background: var(--bg-selected);
+  }
+  .toggle {
+    position: relative;
+    display: block;
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background: var(--bg-selected);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+  .hit.bare {
+    height: auto;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .hit.bare .ring {
+    inset: -4px;
+  }
   .storewin {
     display: flex;
     align-items: center;
@@ -632,7 +836,10 @@
     .bunny.jump,
     .ring,
     .here,
-    .cursor {
+    .cursor,
+    .grab-icon,
+    .grab-arrow,
+    .ghost {
       animation: none;
     }
   }

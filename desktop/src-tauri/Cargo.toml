@@ -46,6 +46,6 @@ tauri-plugin-presto-device = { path = "../../mobile/device" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSNotification", "NSDistributedNotificationCenter", "NSOperation", "NSObject", "NSData", "NSDictionary", "NSFileManager", "NSGeometry", "NSURL", "NSError", "block2", "objc2-core-foundation"] }
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSRunningApplication", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSNotification", "NSDistributedNotificationCenter", "NSOperation", "NSObject", "NSData", "NSDictionary", "NSFileManager", "NSGeometry", "NSURL", "NSError", "NSArray", "NSValue", "block2", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSGraphicsContext", "NSRunningApplication", "libc", "NSEvent", "NSPasteboard", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSView", "NSWindow", "NSApplication", "NSResponder", "objc2-core-foundation"] }
 block2 = "0.6"

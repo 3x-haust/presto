@@ -4,7 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import PasswordInput from '../components/PasswordInput.svelte';
   import WordGrid from '../components/WordGrid.svelte';
-  import { api, failOf, inTauri, onFileDrop, pickSave } from '../lib/api';
+  import { api, failOf, inTauri, on, onFileDrop, pickSave } from '../lib/api';
   import { errorText, t } from '../lib/i18n';
   import { app, refreshAll, toastError, copyValue } from '../lib/state.svelte';
   import { phone } from '../lib/platform';
@@ -15,7 +15,7 @@
 
   let { onfinish }: { onfinish: () => void } = $props();
 
-  type Step = 'welcome' | 'password' | 'words' | 'touch' | 'browser' | 'import' | 'join';
+  type Step = 'welcome' | 'password' | 'words' | 'touch' | 'access' | 'browser' | 'import' | 'join';
   let step = $state<Step>('welcome');
   let imported = $state(0);
   let picked = $state<string | null>(null);
@@ -31,6 +31,11 @@
   let shake = $state(false);
   let made = $state<{ words: string[]; secretKey: string; kitPath: string; offerBiometric: boolean } | null>(null);
   let understood = $state(false);
+  let ax = $state<boolean | null>(null);
+  let axAsked = $state(false);
+
+  if (!phone) api.axState().then((v) => (ax = v)).catch(() => {});
+  if (inTauri && !phone) on('ax', (v: boolean) => (ax = v));
   let kitSaved = $state(false);
 
   const tooShort = $derived(pw.length > 0 && pw.length < 8);
@@ -133,7 +138,12 @@
 
   function afterTouch() {
     if (phone) return done();
-    step = 'browser';
+    step = ax === false ? 'access' : 'browser';
+  }
+
+  function askAccess() {
+    axAsked = true;
+    api.axGuide().catch(toastError);
   }
 
   async function turnOnTouch() {
@@ -172,7 +182,7 @@
   });
 </script>
 
-<Shell width={step === 'words' ? 520 : step === 'browser' || step === 'import' ? 560 : 400}>
+<Shell width={step === 'words' ? 520 : step === 'access' ? 460 : step === 'browser' || step === 'import' ? 560 : 400}>
   {#if step === 'welcome'}
     <div class="head hero">
       <div class="mark"><Logo size={96} halo /></div>
@@ -263,6 +273,24 @@
       <button class="btn primary pill" disabled={bioBusy} onclick={turnOnTouch}>{t('onb.touchOn')}</button>
       <button class="btn quiet other" onclick={skipTouch}>{t('onb.later')}</button>
     </div>
+  {:else if step === 'access'}
+    <div class="head hero">
+      <StepIcon name="wand" />
+      <h1>{t('access.title')}</h1>
+      <p>{t('access.body')}</p>
+    </div>
+    <div class="card perm">
+      <div class="perm-text"><b>{t('access.name')}</b><span>{t('access.hint')}</span></div>
+      {#if ax}
+        <span class="granted"><Icon name="check" size={14} stroke={2.4} />{t('access.granted')}</span>
+      {:else}
+        <button class="btn primary" onclick={askAccess}>{axAsked ? t('access.waiting') : t('access.allow')}</button>
+      {/if}
+    </div>
+    <div class="actions row">
+      {#if made?.offerBiometric}<button class="btn round" onclick={() => (step = 'touch')} aria-label={t('common.back')}><Icon name="arrowLeft" size={16} stroke={2} /></button>{/if}
+      <button class="btn primary pill" onclick={() => (step = 'browser')}>{ax ? t('onb.continue') : t('onb.later')}<Icon name="arrowRight" size={15} stroke={2.2} /></button>
+    </div>
   {:else if step === 'browser'}
     <div class="head hero">
       <StepIcon name="puzzle" />
@@ -271,7 +299,7 @@
     </div>
     <BrowserConnect cards />
     <div class="actions row">
-      {#if made?.offerBiometric}<button class="btn round" onclick={() => (step = 'touch')} aria-label={t('common.back')}><Icon name="arrowLeft" size={16} stroke={2} /></button>{/if}
+      {#if ax !== null || made?.offerBiometric}<button class="btn round" onclick={() => (step = ax !== null ? 'access' : 'touch')} aria-label={t('common.back')}><Icon name="arrowLeft" size={16} stroke={2} /></button>{/if}
       <button class="btn primary pill" onclick={() => (step = 'import')}>{app.browser ? t('onb.continue') : t('onb.skip')}<Icon name="arrowRight" size={15} stroke={2.2} /></button>
     </div>
   {:else if step === 'import'}
@@ -391,5 +419,29 @@
   }
   .center {
     text-align: center;
+  }
+  .perm {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
+  }
+  .perm-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .perm-text span {
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+  }
+  .granted {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ok);
+    font-weight: var(--w-semibold);
   }
 </style>

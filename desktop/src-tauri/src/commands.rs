@@ -108,6 +108,21 @@ pub fn show_main(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
+pub fn ax_state() -> Option<bool> {
+    crate::ax_state()
+}
+
+#[tauri::command]
+pub fn buddy_drag(app: tauri::AppHandle) {
+    crate::buddy_drag(&app);
+}
+
+#[tauri::command]
+pub fn ax_guide(app: tauri::AppHandle) {
+    crate::ax_guide(&app);
+}
+
+#[tauri::command]
 pub fn buddy_show(app: tauri::AppHandle, guide: Value) {
     crate::buddy_open(&app, guide);
 }
