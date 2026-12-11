@@ -4,10 +4,11 @@ use std::sync::Arc;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject, NSObjectProtocol, ProtocolObject};
-use objc2::{AnyThread, MainThreadMarker, MainThreadOnly, define_class, msg_send};
+use objc2::{AnyThread, ClassType, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
     NSApp, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession, NSDraggingSource,
-    NSEvent, NSEventModifierFlags, NSEventType, NSRunningApplication, NSWindow, NSWorkspace,
+    NSEvent, NSEventModifierFlags, NSEventType, NSPanel, NSRunningApplication, NSWindow,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
     NSWorkspaceScreensDidSleepNotification, NSWorkspaceSessionDidResignActiveNotification,
     NSWorkspaceWillSleepNotification,
 };
@@ -35,6 +36,43 @@ define_class!(
         }
     }
 );
+
+define_class!(
+    #[unsafe(super(NSPanel))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "PrestoFloatingPanel"]
+    struct FloatingPanel;
+
+    impl FloatingPanel {
+        #[unsafe(method(canBecomeKeyWindow))]
+        fn can_become_key(&self) -> bool {
+            true
+        }
+
+        #[unsafe(method(canBecomeMainWindow))]
+        fn can_become_main(&self) -> bool {
+            false
+        }
+    }
+);
+
+pub fn float_without_activating(window: usize) {
+    unsafe {
+        let raw = window as *mut AnyObject;
+        let _ = objc2::runtime::AnyObject::set_class(&*raw, FloatingPanel::class());
+        let panel = &*(window as *const NSPanel);
+        panel.setStyleMask(panel.styleMask() | NSWindowStyleMask::NonactivatingPanel);
+        panel.setFloatingPanel(true);
+        panel.setHidesOnDeactivate(false);
+        panel.setBecomesKeyOnlyIfNeeded(true);
+        panel.setCollectionBehavior(
+            NSWindowCollectionBehavior::CanJoinAllSpaces
+                | NSWindowCollectionBehavior::FullScreenAuxiliary
+                | NSWindowCollectionBehavior::Stationary
+                | NSWindowCollectionBehavior::IgnoresCycle,
+        );
+    }
+}
 
 pub fn app_bundle() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;

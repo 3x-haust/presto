@@ -58,6 +58,7 @@ pub fn buddy_finish(app: &AppHandle, mode: &str, text: &str) {
         guide::finish(app, mode, text);
         return;
     }
+    ghost_hide(app);
     let state = app.state::<Buddy>();
     let mut active = state.0.lock().unwrap();
     if active.as_deref() == Some(mode) {
@@ -80,6 +81,7 @@ pub fn pointer_next(app: &AppHandle) {
 }
 
 pub fn buddy_close(app: &AppHandle, back: bool) {
+    ghost_hide(app);
     *app.state::<Buddy>().0.lock().unwrap() = None;
     #[cfg(desktop)]
     if let Some(w) = app.get_webview_window("buddy") {
@@ -151,6 +153,7 @@ pub fn ax_guide(app: &AppHandle) {
 }
 
 pub fn buddy_drag(app: &AppHandle) {
+    let _ = app.emit_to("ghost", "ghost-pause", ());
     #[cfg(target_os = "macos")]
     if let Some(w) = app.get_webview_window("buddy")
         && let Ok(ptr) = w.ns_window()
@@ -162,7 +165,7 @@ pub fn buddy_drag(app: &AppHandle) {
 }
 
 #[cfg(target_os = "macos")]
-fn buddy_dock(app: &AppHandle, (sx, sy, sw, _sh): (f64, f64, f64, f64)) {
+fn buddy_dock(app: &AppHandle, (sx, sy, sw, sh): (f64, f64, f64, f64)) {
     let Some(w) = app.get_webview_window("buddy") else {
         return;
     };
@@ -185,6 +188,41 @@ fn buddy_dock(app: &AppHandle, (sx, sy, sw, _sh): (f64, f64, f64, f64)) {
         sx + sw
     };
     let _ = w.set_position(tauri::LogicalPosition::new(x, sy));
+    ghost_place(
+        app,
+        (x + width / 2.0, sy + 62.0),
+        (sx + sw * 0.64, sy + sh * 0.42),
+    );
+}
+
+#[cfg(target_os = "macos")]
+fn ghost_place(app: &AppHandle, from: (f64, f64), to: (f64, f64)) {
+    let Some(g) = app.get_webview_window("ghost") else {
+        return;
+    };
+    let pad = 70.0;
+    let left = from.0.min(to.0) - pad;
+    let top = from.1.min(to.1) - pad - 60.0;
+    let right = from.0.max(to.0) + pad;
+    let bottom = from.1.max(to.1) + pad;
+    let _ = g.set_ignore_cursor_events(true);
+    let _ = g.set_size(tauri::LogicalSize::new(right - left, bottom - top));
+    let _ = g.set_position(tauri::LogicalPosition::new(left, top));
+    let _ = app.emit_to(
+        "ghost",
+        "ghost",
+        json!({ "from": [from.0 - left, from.1 - top], "to": [to.0 - left, to.1 - top] }),
+    );
+    let _ = app.emit_to("buddy", "ghost-sync", ());
+    let _ = g.show();
+}
+
+fn ghost_hide(app: &AppHandle) {
+    #[cfg(desktop)]
+    if let Some(g) = app.get_webview_window("ghost") {
+        let _ = g.hide();
+    }
+    let _ = app;
 }
 
 impl Opened {
@@ -814,6 +852,13 @@ pub fn run() {
                     let _ = c.lock();
                 });
             }));
+            for label in ["buddy", "pointer", "ghost"] {
+                if let Some(w) = handle.get_webview_window(label)
+                    && let Ok(ns) = w.ns_window()
+                {
+                    system::float_without_activating(ns as usize);
+                }
+            }
         }
         let watcher = core.clone();
         std::thread::spawn(move || {

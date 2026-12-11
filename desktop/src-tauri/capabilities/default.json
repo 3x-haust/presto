@@ -6,7 +6,8 @@
     "main",
     "quick",
     "buddy",
-    "pointer"
+    "pointer",
+    "ghost"
   ],
   "permissions": [
     "core:default",

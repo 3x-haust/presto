@@ -74,6 +74,24 @@
         "focusable": false,
         "acceptFirstMouse": true,
         "visibleOnAllWorkspaces": true
+      },
+      {
+        "label": "ghost",
+        "title": "Presto Ghost",
+        "url": "index.html?view=ghost",
+        "width": 400,
+        "height": 400,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "focus": false,
+        "focusable": false,
+        "acceptFirstMouse": true,
+        "visibleOnAllWorkspaces": true
       }
     ],
     "security": {

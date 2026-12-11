@@ -9,6 +9,7 @@
   import Quick from './views/Quick.svelte';
   import Buddy from './views/Buddy.svelte';
   import Pointer from './views/Pointer.svelte';
+  import Ghost from './views/Ghost.svelte';
   import Prompts from './views/Prompts.svelte';
   import Toast from './components/Toast.svelte';
   import Logo from './components/Logo.svelte';
@@ -52,6 +53,8 @@
   <Buddy />
 {:else if view === 'pointer'}
   <Pointer />
+{:else if view === 'ghost'}
+  <Ghost />
 {:else if view === 'quick'}
   <Quick />
 {:else if app.booting || !app.status}
@@ -64,11 +67,11 @@
   <Main />
 {/if}
 
-{#if view !== 'quick' && view !== 'buddy' && view !== 'pointer'}
+{#if view !== 'quick' && view !== 'buddy' && view !== 'pointer' && view !== 'ghost'}
   <Prompts />
   {#if ownFrame}<WindowBar />{/if}
 {/if}
-{#if view !== 'buddy' && view !== 'pointer'}<Toast />{/if}
+{#if view !== 'buddy' && view !== 'pointer' && view !== 'ghost'}<Toast />{/if}
 
 <style>
   .boot {
