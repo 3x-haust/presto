@@ -88,6 +88,10 @@ const KNOWN: [Known; 11] = [
     },
 ];
 
+pub fn bundle_of(id: &str) -> Option<&'static str> {
+    KNOWN.iter().find(|k| k.id == id).map(|k| k.bundle)
+}
+
 #[cfg(target_os = "macos")]
 mod mac {
     use std::path::PathBuf;

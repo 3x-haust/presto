@@ -113,6 +113,16 @@ pub fn ax_state() -> Option<bool> {
 }
 
 #[tauri::command]
+pub fn pointer_next(app: tauri::AppHandle) {
+    crate::pointer_next(&app);
+}
+
+#[tauri::command]
+pub fn pointer_hide(app: tauri::AppHandle, back: bool) {
+    crate::pointer_close(&app, back);
+}
+
+#[tauri::command]
 pub fn buddy_drag(app: tauri::AppHandle) {
     crate::buddy_drag(&app);
 }
