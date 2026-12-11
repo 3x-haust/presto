@@ -48,6 +48,15 @@
           <button class="btn primary" onclick={() => answer(true)}>{t('common.allow')}</button>
         {/snippet}
       </Modal>
+    {:else if p.kind === 'setting-ask'}
+      <Modal title={t('ask.settingTitle', { agent: p.agent })} onclose={() => answer(false)} width={400}>
+        <p class="what">{p.what}</p>
+        {#snippet footer()}
+          <span class="timer">{t('ask.expires', { n: left })}</span>
+          <button class="btn" onclick={() => answer(false)}>{t('common.deny')}</button>
+          <button class="btn primary" onclick={() => answer(true)}>{t('common.allow')}</button>
+        {/snippet}
+      </Modal>
     {:else if p.kind === 'save-ask'}
       <Modal title={p.update ? t('ask.updateTitle') : t('ask.saveTitle')} onclose={() => answer(false)} width={400}>
         <div class="item">
@@ -83,6 +92,11 @@
 {/if}
 
 <style>
+  .what {
+    color: var(--fg);
+    font-size: var(--text-md);
+    line-height: 1.5;
+  }
   .item {
     display: flex;
     align-items: center;

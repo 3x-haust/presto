@@ -234,6 +234,13 @@ impl Server {
                 self.inner.host.show_unlock();
                 Ok(json!({}))
             }
+            "app" => {
+                self.need(kind, Kind::Cli)?;
+                let action =
+                    s("action").ok_or_else(|| Fail::new("bad-request", "action is missing"))?;
+                let args = msg.get("args").cloned().unwrap_or(Value::Null);
+                self.inner.host.app(&action, &args, agent.as_deref())
+            }
             "lock" => {
                 let home = Home::open(None).map_err(Fail::from)?;
                 if let Ok(doc) = home.read_doc() {

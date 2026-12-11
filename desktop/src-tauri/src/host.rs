@@ -14,7 +14,7 @@ pub struct AppHost {
 }
 
 impl AppHost {
-    fn touch_id(&self, reason: &str) -> Option<bool> {
+    pub(crate) fn touch_id(&self, reason: &str) -> Option<bool> {
         let home = self.core.home().ok()?;
         if !self.core.bio_available(&home) {
             return None;
@@ -92,6 +92,15 @@ impl Host for AppHost {
         self.core.forget_cache();
         use tauri::Emitter;
         let _ = self.app.emit("show-unlock", json!({}));
+    }
+
+    fn app(
+        &self,
+        action: &str,
+        args: &serde_json::Value,
+        agent: Option<&str>,
+    ) -> Result<serde_json::Value, presto_bridge::Fail> {
+        self.remote(action, args, agent)
     }
 
     fn changed(&self) {

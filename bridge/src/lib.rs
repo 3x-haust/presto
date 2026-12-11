@@ -47,6 +47,9 @@ pub trait Host: Send + Sync + 'static {
     }
     fn show_unlock(&self);
     fn changed(&self) {}
+    fn app(&self, _action: &str, _args: &Value, _agent: Option<&str>) -> Result<Value, Fail> {
+        Err(Fail::new("no-app", "the Presto app is not running"))
+    }
 }
 
 #[derive(Debug)]

@@ -240,6 +240,27 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    #[command(
+        about = "See or change the app's settings (no key: list them; key: show one; key value: set it)"
+    )]
+    Config {
+        key: Option<String>,
+        value: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Tell the running app to do something; see presto actions")]
+    Do {
+        action: String,
+        args: Vec<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "List what presto do can tell the app to do")]
+    Actions {
+        #[arg(long)]
+        json: bool,
+    },
     #[command(hide = true, name = "__clear-clipboard")]
     ClearClipboard { seconds: u64 },
 }
@@ -337,6 +358,30 @@ fn main() {
         eprintln!("{} {e:#}", style::error_prefix());
         std::process::exit(1);
     }
+}
+
+fn app_call(home: &Home, action: &str, args: Value) -> Result<Value> {
+    let agent = ask::agent();
+    let mut client = presto_bridge::client::Client::connect(&home.dir, agent.as_deref())
+        .map_err(|_| anyhow!("the Presto app is not running; open it first"))?;
+    client.call(json!({ "op": "app", "action": action, "args": args }))
+}
+
+fn print_setting(s: &Value) {
+    let value = match &s["value"] {
+        Value::String(v) => v.clone(),
+        other => other.to_string(),
+    };
+    println!(
+        "{:<22} {:<14} {}",
+        style::bold(s["key"].as_str().unwrap_or("")),
+        value,
+        style::dim(format!(
+            "{} ({})",
+            s["about"].as_str().unwrap_or(""),
+            s["choices"].as_str().unwrap_or("")
+        ))
+    );
 }
 
 fn parse_minutes(text: &str) -> Result<u64> {
@@ -591,6 +636,65 @@ fn run(cli: Cli) -> Result<()> {
                     "url": reply["url"],
                 }))?
             );
+            Ok(())
+        }
+        Cmd::Config { key, value, json } => {
+            let (action, args) = match (&key, &value) {
+                (None, _) => ("config.list", json!([])),
+                (Some(k), None) => ("config.get", json!([k])),
+                (Some(k), Some(v)) => ("config.set", json!([k, v])),
+            };
+            let reply = app_call(&home, action, args)?;
+            if json {
+                let mut out = reply;
+                if let Some(o) = out.as_object_mut() {
+                    o.remove("id");
+                    o.remove("ok");
+                }
+                println!("{}", serde_json::to_string(&out)?);
+            } else if key.is_none() {
+                for s in reply["settings"].as_array().into_iter().flatten() {
+                    print_setting(s);
+                }
+            } else {
+                print_setting(&reply);
+            }
+            Ok(())
+        }
+        Cmd::Do { action, args, json } => {
+            let reply = app_call(&home, &action, json!(args))?;
+            let mut out = reply;
+            if let Some(o) = out.as_object_mut() {
+                o.remove("id");
+                o.remove("ok");
+            }
+            if json {
+                println!("{}", serde_json::to_string(&out)?);
+            } else if out.as_object().is_some_and(|o| !o.is_empty()) {
+                println!("{}", serde_json::to_string_pretty(&out)?);
+            } else {
+                println!("{}", style::done("Done."));
+            }
+            Ok(())
+        }
+        Cmd::Actions { json } => {
+            let reply = app_call(&home, "actions", json!([]))?;
+            if json {
+                println!("{}", serde_json::to_string(&reply["actions"])?);
+            } else {
+                for a in reply["actions"].as_array().into_iter().flatten() {
+                    let name = format!(
+                        "{} {}",
+                        a["name"].as_str().unwrap_or(""),
+                        a["args"].as_str().unwrap_or("")
+                    );
+                    println!(
+                        "{:<36} {}",
+                        style::bold(name.trim_end()),
+                        style::dim(a["about"].as_str().unwrap_or(""))
+                    );
+                }
+            }
             Ok(())
         }
         Cmd::InstallBrowser { bridge } => install_browser(bridge),

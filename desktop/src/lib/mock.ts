@@ -89,6 +89,8 @@ function sample(): MockItem[] {
 }
 
 const state = {
+  sidebarHidden: false as boolean,
+  sidebarWidth: 232,
   exists: params.get('state') !== 'setup',
   locked: ['locked', 'setup'].includes(params.get('state') ?? ''),
   bio: params.get('bio') !== '0',
@@ -149,6 +151,7 @@ function status(): Status {
     biometric: { available: state.bio, enabled: state.bio && state.bioEnabled, offered: state.bioOffered, verifyDays: state.verifyDays, due: false },
     agentDefault: state.agentDefault,
     alwaysWhileLocked: state.always,
+    ui: { sidebarHidden: state.sidebarHidden ?? false, sidebarWidth: state.sidebarWidth ?? 232 },
     canPair: !['ios', 'android'].includes(params.get('platform') ?? ''),
     peers: state.peers,
   };
@@ -536,6 +539,11 @@ const handlers: Record<string, (a: any) => any> = {
     if (on && (!password || password === 'wrongpass' || String(password).length < 8)) fail('wrong-password', 'wrong password');
     state.always = !!on;
     return status();
+  },
+  ui_set: ({ key, value }) => {
+    if (key === 'sidebarHidden') state.sidebarHidden = !!value;
+    if (key === 'sidebarWidth') state.sidebarWidth = Number(value);
+    return { sidebarHidden: state.sidebarHidden ?? false, sidebarWidth: state.sidebarWidth ?? 232 };
   },
   set_agent_default: ({ access }) => {
     state.agentDefault = access;

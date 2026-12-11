@@ -5,6 +5,8 @@ pub mod prefs;
 
 #[cfg(all(unix, desktop))]
 mod host;
+#[cfg(all(unix, desktop))]
+mod remote;
 #[cfg(target_os = "macos")]
 mod system;
 
@@ -82,7 +84,7 @@ pub fn hide_quick(app: &AppHandle) {
 }
 
 #[cfg(desktop)]
-fn toggle_quick(app: &AppHandle) {
+pub(crate) fn toggle_quick(app: &AppHandle) {
     let Some(w) = app.get_webview_window("quick") else {
         return;
     };
@@ -545,6 +547,7 @@ pub fn run() {
             commands::sync_off,
             commands::sync_now,
             commands::set_agent_default,
+            commands::ui_set,
             commands::set_always_while_locked,
             commands::prompt_answer,
             commands::show_main,
