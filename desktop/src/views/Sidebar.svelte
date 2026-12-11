@@ -183,11 +183,11 @@
   }
   .top {
     flex: none;
-    height: var(--h-titlebar);
+    height: calc(var(--h-titlebar) + var(--gap));
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    padding: 0 var(--sp-2);
+    padding: var(--gap) var(--sp-2) 0;
   }
   .top :global(.btn) {
     -webkit-app-region: no-drag;
