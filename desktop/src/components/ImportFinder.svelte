@@ -14,20 +14,23 @@
   let sources = $state<Browser[]>([]);
   let done = $state<Record<string, number | 'busy' | 'trashed'>>({});
   let opened = $state(false);
+  let guiding = false;
   const seen = new Set<string>();
 
   async function scan() {
     try {
       const list = await api.importCandidates();
-      if (found)
-        for (const c of list)
-          if (!seen.has(c.path)) {
-            onfound?.(c);
-            guideFound('export', t('guide.doneFile', { name: c.name }));
-          }
+      const fresh = found ? list.filter((c) => !seen.has(c.path)) : [];
       for (const c of list) seen.add(c.path);
+      for (const c of fresh) onfound?.(c);
       const keep = (found ?? []).filter((c) => done[c.path] !== undefined && !list.some((x) => x.path === c.path));
       found = [...list, ...keep];
+      const first = fresh[0];
+      if (first && guiding) {
+        guiding = false;
+        const n = await take(first);
+        guideFound('export', n === null ? t('guide.doneFile', { name: first.name }) : n ? t('guide.doneImport', { n }) : t('guide.doneSame'));
+      } else if (first) guideFound('export', t('guide.doneFile', { name: first.name }));
     } catch {
       found ??= [];
     }
@@ -46,16 +49,18 @@
     return () => clearInterval(timer);
   });
 
-  async function take(c: Candidate) {
+  async function take(c: Candidate): Promise<number | null> {
     done[c.path] = 'busy';
     try {
       const r = await api.importCommit(c.path);
       done[c.path] = r.imported;
       await refreshAll();
       onimported?.(r.imported);
+      return r.imported;
     } catch (e) {
       delete done[c.path];
       toastError(e);
+      return null;
     }
   }
 
@@ -72,6 +77,7 @@
     opened = true;
     try {
       await api.openExportPage(b.id);
+      guiding = true;
       guideStart('export', b);
       onopen?.(b);
     } catch (e) {
