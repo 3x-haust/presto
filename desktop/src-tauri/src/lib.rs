@@ -3,6 +3,10 @@ pub mod browsers;
 mod commands;
 pub mod prefs;
 
+#[cfg(target_os = "macos")]
+mod ax;
+#[cfg(target_os = "macos")]
+mod guide;
 #[cfg(all(unix, desktop))]
 mod host;
 #[cfg(all(unix, desktop))]
@@ -34,6 +38,11 @@ pub struct Buddy(Mutex<Option<String>>);
 
 pub fn buddy_open(app: &AppHandle, guide: serde_json::Value) {
     let mode = guide["mode"].as_str().unwrap_or("export").to_owned();
+    if mode != "ax" {
+        #[cfg(target_os = "macos")]
+        guide::open(app, guide);
+        return;
+    }
     *app.state::<Buddy>().0.lock().unwrap() = Some(mode);
     #[cfg(desktop)]
     if let Some(w) = app.get_webview_window("buddy") {
@@ -44,12 +53,30 @@ pub fn buddy_open(app: &AppHandle, guide: serde_json::Value) {
 }
 
 pub fn buddy_finish(app: &AppHandle, mode: &str, text: &str) {
+    if mode != "ax" {
+        #[cfg(target_os = "macos")]
+        guide::finish(app, mode, text);
+        return;
+    }
     let state = app.state::<Buddy>();
     let mut active = state.0.lock().unwrap();
     if active.as_deref() == Some(mode) {
         *active = None;
         let _ = app.emit_to("buddy", "buddy-done", json!({ "text": text }));
     }
+}
+
+pub fn pointer_close(app: &AppHandle, back: bool) {
+    #[cfg(target_os = "macos")]
+    guide::close(app, back);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, back);
+}
+
+pub fn pointer_next(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    guide::next(app);
+    let _ = app;
 }
 
 pub fn buddy_close(app: &AppHandle, back: bool) {
@@ -61,6 +88,19 @@ pub fn buddy_close(app: &AppHandle, back: bool) {
     if back {
         show_main(app);
     }
+}
+
+#[cfg(target_os = "macos")]
+fn guide_state() -> guide::Pointer {
+    guide::Pointer::default()
+}
+
+#[cfg(not(target_os = "macos"))]
+struct NoPointer;
+
+#[cfg(not(target_os = "macos"))]
+fn guide_state() -> NoPointer {
+    NoPointer
 }
 
 pub fn ax_state() -> Option<bool> {
@@ -122,11 +162,11 @@ pub fn buddy_drag(app: &AppHandle) {
 }
 
 #[cfg(target_os = "macos")]
-fn buddy_dock(app: &AppHandle, (sx, sy, sw, sh): (f64, f64, f64, f64)) {
+fn buddy_dock(app: &AppHandle, (sx, sy, sw, _sh): (f64, f64, f64, f64)) {
     let Some(w) = app.get_webview_window("buddy") else {
         return;
     };
-    let (bw, bh, pad, gap) = (380.0, 540.0, 18.0, 10.0);
+    let width = 400.0;
     let left = w
         .available_monitors()
         .unwrap_or_default()
@@ -139,13 +179,12 @@ fn buddy_dock(app: &AppHandle, (sx, sy, sw, sh): (f64, f64, f64, f64)) {
         .find(|(x, wd)| sx >= *x && sx < x + wd)
         .map(|(x, _)| x)
         .unwrap_or(0.0);
-    let x = if sx - bw + pad - gap >= left {
-        sx - bw + pad - gap
+    let x = if sx - width >= left {
+        sx - width
     } else {
-        sx + sw + gap - pad
+        sx + sw
     };
-    let y = (sy + sh - bh + 22.0).max(sy - 60.0).max(25.0);
-    let _ = w.set_position(tauri::LogicalPosition::new(x, y));
+    let _ = w.set_position(tauri::LogicalPosition::new(x, sy));
 }
 
 impl Opened {
@@ -224,7 +263,7 @@ pub fn buddy_place(app: &AppHandle) {
     let size = w
         .outer_size()
         .map(|s| s.to_logical::<f64>(scale))
-        .unwrap_or(tauri::LogicalSize::new(380.0, 540.0));
+        .unwrap_or(tauri::LogicalSize::new(400.0, 420.0));
     let _ = w.set_position(tauri::LogicalPosition::new(
         x + aw - size.width,
         y + ah - size.height,
@@ -619,6 +658,7 @@ pub fn run() {
         .manage(core.clone())
         .manage(Opened::default())
         .manage(Buddy::default())
+        .manage(guide_state())
         .on_page_load(|webview, payload| {
             if webview.label() == "main"
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
@@ -705,6 +745,8 @@ pub fn run() {
             commands::ax_state,
             commands::ax_guide,
             commands::buddy_drag,
+            commands::pointer_next,
+            commands::pointer_hide,
             commands::buddy_done,
             commands::buddy_hide,
             commands::browser_connected,

@@ -559,6 +559,8 @@ const handlers: Record<string, (a: any) => any> = {
   ax_state: () => false,
   ax_guide: () => ({}),
   buddy_drag: () => ({}),
+  pointer_hide: () => ({}),
+  pointer_next: () => ({}),
   buddy_done: () => ({}),
   buddy_hide: () => ({}),
   browser_connected: () => params.get('ext') === 'on',
