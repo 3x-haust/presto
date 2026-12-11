@@ -2,10 +2,10 @@
   import Icon from '../components/Icon.svelte';
   import NewItem from './sheets/NewItem.svelte';
   import { t } from '../lib/i18n';
-  import { app, remember, visibleItems } from '../lib/state.svelte';
+  import { app, closeSettings, remember, visibleItems } from '../lib/state.svelte';
   import { tip } from '../lib/util';
 
-  let { mode, sideButton, bare = false }: { mode: 'wide' | 'medium' | 'compact'; sideButton: boolean; bare?: boolean } = $props();
+  let { mode, sideButton, back = false, bare = false }: { mode: 'wide' | 'medium' | 'compact'; sideButton: boolean; back?: boolean; bare?: boolean } = $props();
 
   let plusBtn = $state<HTMLButtonElement>();
 
@@ -48,6 +48,9 @@
 <div class="toolbar drag" class:bare data-tauri-drag-region>
   {#if sideButton}
     <button class="btn quiet icon side" onclick={nav} title={mode === 'wide' ? tip(t('nav.showSidebar'), '⌃⌘S') : t('nav.menu')} aria-label={mode === 'wide' ? t('nav.showSidebar') : t('nav.menu')}><Icon name="sidebar" /></button>
+  {/if}
+  {#if back}
+    <button class="btn quiet back" onclick={closeSettings} title={tip(t('common.back'), 'Esc')}><Icon name="chevronLeft" /><span>{t('common.back')}</span></button>
   {/if}
   {#if !bare}
     <label class="search">
@@ -93,6 +96,7 @@
     align-items: center;
     gap: var(--sp-2);
     padding: 0 var(--sp-3);
+    transition: padding var(--dur-slow) var(--ease-out);
   }
   :global(.inset.side-hidden) .toolbar,
   :global(.inset:not(.wide)) .toolbar {
@@ -104,6 +108,16 @@
   }
   .side {
     color: var(--fg-2);
+    animation: fade-in var(--dur-slow) var(--ease-out);
+  }
+  .back {
+    gap: 2px;
+    padding-left: 4px;
+    font-weight: var(--w-semibold);
+    animation: fade-in var(--dur-slow) var(--ease-out);
+  }
+  .back :global(svg) {
+    color: var(--fg-icon);
   }
   .search {
     flex: 1;

@@ -13,7 +13,7 @@
   import Icon from '../components/Icon.svelte';
   import { api, inTauri, on, onFileDrop, pickFile } from '../lib/api';
   import { t } from '../lib/i18n';
-  import { app, lockNow, refreshBrowser, remember, visibleItems } from '../lib/state.svelte';
+  import { app, closeSettings, lockNow, openSettings, refreshBrowser, remember, visibleItems } from '../lib/state.svelte';
   import { cmdKey, isMac, typingTarget } from '../lib/util';
   import { platform } from '../lib/platform';
 
@@ -24,6 +24,41 @@
   const inset = (inTauri && isMac) || fakeChrome;
   const itemsPage = $derived(app.page.kind === 'items');
   const sideHidden = $derived(mode === 'wide' && app.sidebarHidden);
+  const sideW = $derived(mode === 'wide' && !app.sidebarHidden ? app.sideWidth : 0);
+  const SIDE_DEFAULT = 232;
+  let resizing = $state(false);
+  let snapping = $state(false);
+  let snapTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function grip(e: PointerEvent) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    resizing = true;
+    const start = app.sideWidth;
+    const move = (ev: PointerEvent) => {
+      const hide = ev.clientX < 130;
+      if (hide !== app.sidebarHidden) {
+        app.sidebarHidden = hide;
+        snapping = true;
+        clearTimeout(snapTimer);
+        snapTimer = setTimeout(() => (snapping = false), 260);
+      }
+      app.sideWidth = hide ? start : Math.round(Math.min(360, Math.max(180, ev.clientX)));
+    };
+    const up = () => {
+      resizing = false;
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      remember('sideWidth', app.sideWidth);
+      remember('sidebarHidden', app.sidebarHidden);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
 
   function toggleSidebar() {
     if (mode === 'wide') remember('sidebarHidden', !app.sidebarHidden);
@@ -31,7 +66,7 @@
   }
 
   $effect(() => {
-    const side = mode === 'wide' && !app.sidebarHidden ? 220 : 0;
+    const side = sideW;
     const list = (itemsPage || app.page.kind === 'settings') && mode !== 'compact' ? 300 : 0;
     const left = side + list;
     document.documentElement.style.setProperty('--toast-x', mode === 'compact' ? '50%' : `${left + (width - left) / 2}px`);
@@ -73,7 +108,7 @@
           app.sheet = { name: 'export' };
           break;
         case 'settings':
-          app.page = { kind: 'settings' };
+          openSettings();
           break;
         case 'find':
           app.page = { kind: 'items' };
@@ -153,7 +188,10 @@
       toggleSidebar();
     } else if (cmd && e.key === ',') {
       e.preventDefault();
-      app.page = { kind: 'settings' };
+      openSettings();
+    } else if (e.key === 'Escape' && app.page.kind === 'settings' && !typingTarget(e) && !document.querySelector('[role="dialog"], [role="menu"]')) {
+      e.preventDefault();
+      closeSettings();
     } else if (cmd && e.key.toLowerCase() === 'o') {
       e.preventDefault();
       openShareFile();
@@ -173,13 +211,16 @@
 
 <svelte:window onkeydown={keys} />
 
-<div class="main {mode}" class:inset class:items={itemsPage} class:side-hidden={sideHidden} data-pane={app.compactPane}>
+<div class="main {mode}" class:inset class:items={itemsPage} class:side-hidden={sideHidden} class:resizing={resizing && !snapping} data-pane={app.compactPane} style="--side:{sideW}px; --side-full:{app.sideWidth}px">
   {#if fakeChrome}
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
   {/if}
 
-  {#if mode === 'wide' && !app.sidebarHidden}
-    <Sidebar {mode} />
+  {#if mode === 'wide'}
+    <div class="side" inert={app.sidebarHidden}><Sidebar {mode} /></div>
+    {#if !app.sidebarHidden || resizing}
+      <div class="grip" role="separator" aria-orientation="vertical" aria-label={t('nav.resizeSidebar')} onpointerdown={grip} ondblclick={() => remember('sideWidth', SIDE_DEFAULT)}></div>
+    {/if}
   {:else if app.compactPane === 'nav'}
     <div class="drawer-backdrop" role="presentation" onclick={() => (app.compactPane = 'list')}></div>
     <div class="drawer"><Sidebar {mode} /></div>
@@ -206,11 +247,11 @@
       </div>
     {:else}
       <section class="page">
-        <Toolbar {mode} sideButton={mode !== 'wide' || sideHidden} bare />
+        <Toolbar {mode} sideButton={mode === 'wide' ? sideHidden : app.page.kind !== 'settings'} back={app.page.kind === 'settings' && (mode !== 'wide' || sideHidden)} bare />
         {#if app.page.kind === 'watchtower'}<Watchtower />
         {:else if app.page.kind === 'activity'}<Activity />
         {:else if app.page.kind === 'generator'}<Generator />
-        {:else if app.page.kind === 'settings'}<Settings section={app.page.section} {mode} />
+        {:else if app.page.kind === 'settings'}<Settings section={app.page.section} {mode} nav={mode !== 'wide' || sideHidden} />
         {/if}
       </section>
     {/if}
@@ -230,8 +271,9 @@
     position: relative;
     height: 100%;
     display: grid;
-    grid-template-columns: var(--w-sidebar) minmax(0, 1fr);
+    grid-template-columns: var(--side) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
+    transition: grid-template-columns var(--dur-slow) var(--ease-out);
     overflow: hidden;
     padding-top: var(--h-osbar);
     background:
@@ -239,7 +281,37 @@
       radial-gradient(24% 26% at 20% 106%, var(--glow-a), transparent 72%),
       var(--bg-window);
   }
-  .main.side-hidden,
+  .main.resizing {
+    transition: none;
+    cursor: col-resize;
+    user-select: none;
+  }
+  .main.resizing .right {
+    transition: none;
+  }
+  .side {
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    transition: opacity var(--dur-slow) var(--ease-out);
+  }
+  .side :global(.sidebar) {
+    width: var(--side-full);
+  }
+  .side[inert] {
+    opacity: 0;
+  }
+  .grip {
+    position: absolute;
+    top: var(--h-osbar);
+    bottom: 0;
+    left: calc(var(--side) - 4px);
+    z-index: 5;
+    width: 8px;
+    cursor: col-resize;
+    -webkit-app-region: no-drag;
+    touch-action: none;
+  }
   .main.medium,
   .main.compact {
     grid-template-columns: minmax(0, 1fr);
@@ -251,6 +323,7 @@
     flex-direction: column;
     overflow: hidden;
     padding: var(--gap) var(--gap) var(--gap) 0;
+    transition: padding var(--dur-slow) var(--ease-out);
   }
   .side-hidden .right,
   .medium .right {
