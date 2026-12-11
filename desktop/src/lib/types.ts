@@ -30,6 +30,7 @@ export interface Status {
   biometric: { available: boolean; enabled: boolean; offered: boolean; verifyDays: number; due: boolean };
   agentDefault: Access;
   alwaysWhileLocked: boolean;
+  ui?: { sidebarHidden: boolean; sidebarWidth: number };
   testStore?: boolean;
   platform?: string;
   canPair?: boolean;
@@ -162,6 +163,13 @@ export interface Fail {
   message: string;
 }
 
+export interface SettingAsk {
+  prompt: number;
+  timeout: number;
+  agent: string;
+  what: string;
+}
+
 export interface AgentAsk {
   prompt: number;
   timeout: number;
@@ -191,5 +199,6 @@ export interface PasskeyAsk {
 
 export type Prompt =
   | ({ kind: 'agent-ask' } & AgentAsk)
+  | ({ kind: 'setting-ask' } & SettingAsk)
   | ({ kind: 'save-ask' } & SaveAsk)
   | ({ kind: 'passkey-ask' } & PasskeyAsk);

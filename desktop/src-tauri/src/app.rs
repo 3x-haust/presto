@@ -172,7 +172,7 @@ pub struct AppCore {
     peer_ticks: AtomicU64,
 }
 
-fn access_name(a: Access) -> &'static str {
+pub fn access_name(a: Access) -> &'static str {
     match a {
         Access::Always => "always",
         Access::Unlocked => "unlocked",
@@ -415,6 +415,7 @@ impl AppCore {
                 "due": prefs.password_due(now_ms()),
             },
             "agentDefault": access_name(prefs.agent_default),
+            "ui": { "sidebarHidden": prefs.sidebar_hidden, "sidebarWidth": prefs.sidebar_width },
             "alwaysWhileLocked": home.device.always_while_locked,
             "testStore": home.store.is_test(),
             "platform": std::env::consts::OS,
@@ -1880,6 +1881,28 @@ impl AppCore {
         let v = self.record_sync(home.sync_now(&mut vault));
         self.emit("changed", json!({ "from": "sync" }));
         Ok(v)
+    }
+
+    pub fn ui_set(&self, key: String, value: Value) -> Result<Value> {
+        let home = self.home()?;
+        let mut prefs = Prefs::load(&home);
+        match key.as_str() {
+            "sidebarHidden" => {
+                prefs.sidebar_hidden = value
+                    .as_bool()
+                    .ok_or_else(|| coded("invalid", "on or off"))?
+            }
+            "sidebarWidth" => {
+                let w = value
+                    .as_u64()
+                    .ok_or_else(|| coded("invalid", "a width in points"))?
+                    as u32;
+                prefs.sidebar_width = w.clamp(crate::prefs::SIDEBAR_MIN, crate::prefs::SIDEBAR_MAX);
+            }
+            _ => return Err(coded("invalid", "unknown setting")),
+        }
+        prefs.save(&home)?;
+        Ok(json!({ "sidebarHidden": prefs.sidebar_hidden, "sidebarWidth": prefs.sidebar_width }))
     }
 
     pub fn set_agent_default(&self, access: String) -> Result<Value> {

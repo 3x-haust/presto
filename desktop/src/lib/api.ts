@@ -127,6 +127,7 @@ export const api = {
   syncOff: () => call<Status>('sync_off'),
   syncNow: () => call<SyncResult>('sync_now'),
   setAgentDefault: (access: string) => call<Status>('set_agent_default', { access }),
+  uiSet: (key: string, value: unknown) => call<{ sidebarHidden: boolean; sidebarWidth: number }>('ui_set', { key, value }),
   setAlwaysWhileLocked: (on: boolean, password: string | null) => call<Status>('set_always_while_locked', { on, password }),
   promptAnswer: (prompt: number, allow: boolean) => call('prompt_answer', { prompt, allow }),
   showMain: () => call('show_main'),

@@ -446,6 +446,7 @@ const en = {
   'recv.done': 'Added “{title}”',
 
   'ask.agentTitle': '{agent} wants to sign in',
+  'ask.settingTitle': '{agent} wants to change a setting',
   'ask.agentBody': '{agent} won’t see the password.',
   'ask.why': 'Reason',
   'ask.saveTitle': 'Save login?',
@@ -1050,6 +1051,7 @@ const ko: Dict = {
   'recv.done': '“{title}” 추가됨',
 
   'ask.agentTitle': '{agent}의 로그인 요청',
+  'ask.settingTitle': '{agent}의 설정 변경 요청',
   'ask.agentBody': '{agent}에게 비밀번호는 표시되지 않아요.',
   'ask.why': '이유',
   'ask.saveTitle': '로그인 정보를 저장할까요?',

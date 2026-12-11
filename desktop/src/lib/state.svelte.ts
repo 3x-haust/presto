@@ -68,11 +68,24 @@ function remembered<T>(key: string, fallback: T): T {
   }
 }
 
-export function remember(key: 'sidebarHidden' | 'sideWidth' | 'folded' | 'startHidden', value: unknown) {
+const OWNED = { sidebarHidden: 'sidebarHidden', sideWidth: 'sidebarWidth' } as const;
+
+function keep(key: string, value: unknown) {
   (app as Record<string, unknown>)[key] = value;
   try {
     localStorage.setItem(`presto.${key}`, JSON.stringify(value));
   } catch {}
+}
+
+export function remember(key: 'sidebarHidden' | 'sideWidth' | 'folded' | 'startHidden', value: unknown) {
+  keep(key, value);
+  if (key in OWNED) api.uiSet(OWNED[key as keyof typeof OWNED], value).catch(() => {});
+}
+
+export function applyUi(ui: { sidebarHidden: boolean; sidebarWidth: number } | undefined) {
+  if (!ui) return;
+  if (ui.sidebarHidden !== app.sidebarHidden) keep('sidebarHidden', ui.sidebarHidden);
+  if (ui.sidebarWidth !== app.sideWidth) keep('sideWidth', ui.sidebarWidth);
 }
 
 let beforeSettings: Page = { kind: 'items' };
@@ -112,9 +125,15 @@ export function toastError(e: unknown) {
   toast(errorText(failOf(e)), 'error');
 }
 
+let uiLoaded = false;
+
 export async function refreshStatus() {
   try {
     app.status = await api.status();
+    if (!uiLoaded && app.status) {
+      uiLoaded = true;
+      applyUi(app.status.ui);
+    }
   } catch (e) {
     toastError(e);
   }
@@ -246,7 +265,8 @@ export async function wireEvents() {
   await on('show-unlock', () => {
     app.showUnlockPulse++;
   });
-  for (const kind of ['agent-ask', 'save-ask', 'passkey-ask'] as const) {
+  await on('ui', (ui) => applyUi(ui));
+  for (const kind of ['agent-ask', 'setting-ask', 'save-ask', 'passkey-ask'] as const) {
     await on(kind, (p) => {
       app.prompts = [...app.prompts, { kind, ...p }];
     });

@@ -97,6 +97,7 @@ commands! {
     sync_off();
     sync_now();
     set_agent_default(access: String);
+    ui_set(key: String, value: Value);
     set_always_while_locked(on: bool, password: Option<String>);
     prompt_answer(prompt: u64, allow: bool);
 }

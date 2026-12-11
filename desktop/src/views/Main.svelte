@@ -135,6 +135,34 @@
           break;
       }
     }).then((off) => offs.push(off));
+    on('remote', (p: { action: string; page?: string; section?: string | null; text?: string; type?: string | null }) => {
+      app.compactPane = 'list';
+      switch (p.action) {
+        case 'open':
+          if (p.page === 'settings') openSettings(p.section ?? undefined);
+          else {
+            app.page = { kind: p.page as 'items' | 'watchtower' | 'generator' | 'activity' };
+            app.editing = null;
+          }
+          break;
+        case 'search':
+          app.page = { kind: 'items' };
+          app.editing = null;
+          app.query = p.text ?? '';
+          break;
+        case 'new':
+          app.page = { kind: 'items' };
+          if (p.type) app.editing = { id: null, type: p.type };
+          else app.sheet = { name: 'new-item' };
+          break;
+        case 'import':
+          app.sheet = { name: 'import' };
+          break;
+        case 'export':
+          app.sheet = { name: 'export' };
+          break;
+      }
+    }).then((off) => offs.push(off));
     onFileDrop(handleDrop).then((off) => offs.push(off));
     const opened = async () => {
       const p = await api.takeOpenedFile().catch(() => null);
