@@ -6,13 +6,13 @@
   import { lang, t } from '../lib/i18n';
 
   type Start = { mode: 'ext' | 'export'; name: string };
-  type View = { show: boolean; key: 'press' | 'menu' | 'save' | 'auth' | 'unlock'; label: string | null; labels: string[]; aimed: boolean; up: boolean; trusted: boolean; more: boolean };
+  type View = { show: boolean; key: 'press' | 'menu' | 'save' | 'auth' | 'unlock'; label: string | null; labels: string[]; aimed: boolean; up: boolean; side?: 'up' | 'down' | 'left' | 'right'; trusted: boolean; more: boolean };
 
   const q = new URLSearchParams(location.search);
   let start = $state<Start>({ mode: (q.get('guide') as Start['mode']) ?? 'export', name: q.get('name') ?? 'Chrome' });
   let view = $state<View | null>(
     q.get('key')
-      ? { show: true, key: q.get('key') as View['key'], label: q.get('label'), labels: (q.get('labels') ?? '').split(','), aimed: q.get('aimed') === '1', up: q.get('up') !== '0', trusted: true, more: q.get('more') === '1' }
+      ? { show: true, key: q.get('key') as View['key'], label: q.get('label'), labels: (q.get('labels') ?? '').split(','), aimed: q.get('aimed') === '1', up: q.get('up') !== '0', side: (q.get('side') as View['side']) ?? undefined, trusted: true, more: q.get('more') === '1' }
       : null,
   );
   let done = $state(q.get('done') ?? '');
@@ -26,7 +26,7 @@
     return code % 28 ? '을' : '를';
   }
 
-  const name = $derived(view?.label ?? view?.labels[lang === 'ko' ? 0 : 1] ?? view?.labels[0] ?? '');
+  const name = $derived((view?.label ?? view?.labels[lang === 'ko' ? 0 : 1] ?? view?.labels[0] ?? '').replace(/(\.\.\.|…)$/, ''));
 
   const title = $derived.by(() => {
     if (done) return done;
@@ -63,17 +63,19 @@
 </script>
 
 {#if view || done}
-  <div class="stage" class:hidden={!done && !view?.show} class:down={!done && view && !view.up}>
+  <div class="stage {done ? 'up' : (view?.side ?? (view?.up === false ? 'down' : 'up'))}" class:hidden={!done && !view?.show}>
     <div class="bubble">
       {#if !done && view?.aimed}<svg class="tail" width="24" height="11" viewBox="0 0 24 11" aria-hidden="true"><path class="fill" d="M0 11 C7 11 9 1.5 12 1.5 C15 1.5 17 11 24 11 Z" /><path class="edge" d="M0 10.5 C7 10.5 9 1 12 1 C15 1 17 10.5 24 10.5" /></svg>{/if}
       <span class="face" class:hop={!!done}>
         <span class="bunny">{@html symbol}</span>
         {#if done}<span class="badge"><Icon name="check" size={10} stroke={3} /></span>{/if}
       </span>
-      <span class="words">
-        <span class="title">{title}</span>
-        {#if then}<span class="then">{then}</span>{/if}
-      </span>
+      {#key title}
+        <span class="words">
+          <span class="title">{title}</span>
+          {#if then}<span class="then">{then}</span>{/if}
+        </span>
+      {/key}
       {#if !done && view?.more}
         <button class="next" onclick={() => api.pointerNext().catch(() => {})} title={t('common.next')} aria-label={t('common.next')}><Icon name="arrowRight" size={15} stroke={2.4} /></button>
       {/if}
@@ -121,6 +123,16 @@
   .down .bubble {
     top: 9px;
   }
+  .left .bubble,
+  .right .bubble {
+    top: 11px;
+  }
+  .left .bubble {
+    left: 12px;
+  }
+  .right .bubble {
+    right: 12px;
+  }
   .tail {
     position: absolute;
     left: 19px;
@@ -139,6 +151,19 @@
     top: auto;
     bottom: -10px;
     transform: scaleY(-1);
+  }
+  .left .tail,
+  .right .tail {
+    top: 25.5px;
+  }
+  .left .tail {
+    left: -17px;
+    transform: rotate(-90deg);
+  }
+  .right .tail {
+    left: auto;
+    right: -17px;
+    transform: rotate(90deg);
   }
   .face {
     position: relative;
@@ -175,6 +200,12 @@
     box-shadow: 0 0 0 2px var(--bg-panel);
     animation: pop 360ms var(--ease-spring) 200ms both;
   }
+  @keyframes swap {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
   @keyframes bob {
     0%,
     100% {
@@ -196,6 +227,7 @@
     }
   }
   .words {
+    animation: swap 260ms var(--ease-out) both;
     flex: 1;
     min-width: 0;
     display: flex;
