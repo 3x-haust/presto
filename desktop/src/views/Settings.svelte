@@ -9,11 +9,9 @@
   import { errorText, t, type Key } from '../lib/i18n';
   import { app, copyValue, refreshStatus, toast, toastError } from '../lib/state.svelte';
   import { ago, isMac } from '../lib/util';
+  import { SECTIONS } from '../lib/sections';
 
-  let { section, mode = 'wide' }: { section?: string; mode?: 'wide' | 'medium' | 'compact' } = $props();
-
-  const ALL = ['general', 'security', 'agents', 'sync', 'sharing', 'data'] as const;
-  const SECTIONS = phone ? ALL.filter((s) => s !== 'agents') : ALL;
+  let { section, mode = 'wide', nav = true }: { section?: string; mode?: 'wide' | 'medium' | 'compact'; nav?: boolean } = $props();
   const LOCKS: [number, Key][] = [
     [15, 'set.lock15m'],
     [60, 'set.lock1h'],
@@ -24,7 +22,7 @@
     [0, 'set.lockNever'],
   ];
 
-  let current = $state<string>('general');
+  const current = $derived(section && SECTIONS.some(([id]) => id === section) ? section : 'general');
   let shareKey = $state<{ key: string; check: string } | null>(null);
   let syncBusy = $state(false);
   let alwaysAsk = $state(false);
@@ -52,10 +50,6 @@
   }
 
   const s = $derived(app.status);
-
-  $effect(() => {
-    if (section && (SECTIONS as readonly string[]).includes(section)) current = section;
-  });
 
   $effect(() => {
     if (app.status && !app.status.locked && !shareKey) api.shareKey().then((r) => (shareKey = r)).catch(() => {});
@@ -125,14 +119,16 @@
   <svg class="ud" width="8" height="12" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.2 4.2 2.8-2.8 2.8 2.8M1.2 7.8 4 10.6l2.8-2.8" /></svg>
 {/snippet}
 
-<div class="settings" class:compact={mode === 'compact'}>
-  <nav class="sections" aria-label={t('set.title')}>
-    {#each SECTIONS as id}
-      <button class="sec" class:on={current === id} aria-current={current === id ? 'page' : undefined} onclick={() => (current = id)}>
-        <span>{t(`set.${id}` as Key)}</span>
-      </button>
-    {/each}
-  </nav>
+<div class="settings" class:compact={mode === 'compact'} class:solo={!nav}>
+  {#if nav}
+    <nav class="sections" aria-label={t('set.title')}>
+      {#each SECTIONS as [id]}
+        <button class="sec" class:on={current === id} aria-current={current === id ? 'page' : undefined} onclick={() => (app.page = { kind: 'settings', section: id })}>
+          <span>{t(`set.${id}` as Key)}</span>
+        </button>
+      {/each}
+    </nav>
+  {/if}
 
   <div class="wrap">
     {#if s}
@@ -355,6 +351,9 @@
     min-height: 0;
     display: grid;
     grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .settings.solo {
+    grid-template-columns: minmax(0, 1fr);
   }
   .settings.compact {
     grid-template-columns: minmax(0, 1fr);

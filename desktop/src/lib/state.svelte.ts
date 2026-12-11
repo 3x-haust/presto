@@ -52,6 +52,7 @@ export const app = $state({
   findings: [] as Finding[],
   browser: null as boolean | null,
   sidebarHidden: remembered('sidebarHidden', false),
+  sideWidth: remembered('sideWidth', 232),
   folded: remembered('folded', [] as string[]),
   startHidden: remembered('startHidden', false),
 });
@@ -67,11 +68,23 @@ function remembered<T>(key: string, fallback: T): T {
   }
 }
 
-export function remember(key: 'sidebarHidden' | 'folded' | 'startHidden', value: unknown) {
+export function remember(key: 'sidebarHidden' | 'sideWidth' | 'folded' | 'startHidden', value: unknown) {
   (app as Record<string, unknown>)[key] = value;
   try {
     localStorage.setItem(`presto.${key}`, JSON.stringify(value));
   } catch {}
+}
+
+let beforeSettings: Page = { kind: 'items' };
+
+export function openSettings(section?: string) {
+  if (app.page.kind !== 'settings') beforeSettings = app.page;
+  app.page = { kind: 'settings', section };
+  app.editing = null;
+}
+
+export function closeSettings() {
+  app.page = beforeSettings.kind === 'settings' ? { kind: 'items' } : beforeSettings;
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;

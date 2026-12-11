@@ -2,8 +2,10 @@
   import Icon from '../components/Icon.svelte';
   import { t } from '../lib/i18n';
   import { phone } from '../lib/platform';
-  import { app, issueCount, lockNow, remember, type Filter, type Page } from '../lib/state.svelte';
+  import { app, closeSettings, issueCount, lockNow, openSettings, remember, type Filter, type Page } from '../lib/state.svelte';
   import { tip, until } from '../lib/util';
+  import { SECTIONS } from '../lib/sections';
+  import type { Key } from '../lib/i18n';
 
   let { mode = 'wide' }: { mode?: 'wide' | 'medium' | 'compact' } = $props();
 
@@ -57,6 +59,14 @@
   });
 
   const isItems = $derived(app.page.kind === 'items');
+  const inSettings = $derived(mode === 'wide' && app.page.kind === 'settings');
+  const setSection = $derived(app.page.kind === 'settings' ? (app.page.section ?? 'general') : null);
+
+  function gear() {
+    if (app.page.kind === 'settings') closeSettings();
+    else openSettings();
+    app.compactPane = 'list';
+  }
   const locks = $derived(app.status?.locksAt ?? null);
   const issues = $derived.by(() => {
     void app.findings;
@@ -79,7 +89,8 @@
     {/if}
   </div>
 
-  <div class="scroll">
+  <div class="track" class:settings={inSettings}>
+  <div class="scroll" inert={inSettings}>
     <div class="rows">
       <button class="row" class:on={isItems && same(app.filter, { kind: 'all' })} onclick={() => pick({ kind: 'all' })}>
         <Icon name="grid" /><span>{t('nav.all')}</span><em>{app.items.length}</em>
@@ -132,6 +143,22 @@
     {/if}
   </div>
 
+  <div class="scroll" inert={!inSettings} aria-label={t('set.title')}>
+    <div class="rows">
+      <button class="row back" onclick={closeSettings}>
+        <Icon name="chevronLeft" /><span>{t('common.back')}</span>
+      </button>
+    </div>
+    <div class="rows">
+      {#each SECTIONS as [id, icon]}
+        <button class="row" class:on={setSection === id} aria-current={setSection === id ? 'page' : undefined} onclick={() => openSettings(id)}>
+          <Icon name={icon} /><span>{t(`set.${id}` as Key)}</span>
+        </button>
+      {/each}
+    </div>
+  </div>
+  </div>
+
   <div class="bottom">
     <span class="status" title={clipLeft > 0 ? t('copy.clears', { n: clipLeft }) : ''}>
       {#if clipLeft > 0}
@@ -140,7 +167,7 @@
         {locks === 0 ? t('nav.noAutoLock') : locks ? t('nav.locksIn', { when: until(locks) }) : ''}
       {/if}
     </span>
-    <button class="btn quiet icon" class:on={app.page.kind === 'settings'} onclick={() => go({ kind: 'settings' })} title={tip(t('nav.settings'), '⌘,')} aria-label={t('nav.settings')}><Icon name="gear" /></button>
+    <button class="btn quiet icon" class:on={app.page.kind === 'settings'} onclick={gear} title={tip(t('nav.settings'), '⌘,')} aria-label={t('nav.settings')}><Icon name="gear" /></button>
     <button class="btn quiet icon" onclick={lockNow} title={tip(t('nav.lock'), '⌘L')} aria-label={t('nav.lock')}><Icon name="lock" /></button>
   </div>
 </nav>
@@ -149,6 +176,7 @@
   .sidebar {
     height: 100%;
     min-width: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     background: transparent;
@@ -164,10 +192,27 @@
   .top :global(.btn) {
     -webkit-app-region: no-drag;
   }
-  .scroll {
+  .track {
     flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 100% 100%;
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+  .track.settings {
+    transform: translateX(-100%);
+  }
+  .scroll {
+    min-width: 0;
     overflow: auto;
     padding: 0 var(--sp-2) var(--sp-3);
+    transition: opacity var(--dur-slow) var(--ease-out);
+  }
+  .scroll[inert] {
+    opacity: 0;
+  }
+  .back {
+    color: var(--fg-2);
   }
   .rows {
     display: flex;
