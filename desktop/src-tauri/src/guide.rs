@@ -8,9 +8,9 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::ax::{self, Frame};
 
 const WIDTH: f64 = 340.0;
-const HEIGHT: f64 = 68.0;
-const TIP: f64 = 30.0;
-const GAP: f64 = 6.0;
+const HEIGHT: f64 = 84.0;
+const TIP: f64 = 35.0;
+const GAP: f64 = 2.0;
 
 #[derive(Default)]
 pub struct Pointer {
@@ -112,7 +112,7 @@ fn spots(mode: &str, id: &str, kind: &str) -> Vec<Spot> {
             press("save", SAVE),
         ],
         (_, "passwords") => vec![
-            press("press", &["암호 사용", "Use Password"]),
+            press("unlock", &["암호 사용", "Use Password"]),
             bar(FILE),
             menu(
                 "press",
@@ -185,7 +185,7 @@ fn place(app: &AppHandle, target: Option<Frame>, window: Option<Frame>) -> (f64,
         let below = y + h + GAP;
         let up = below + HEIGHT <= sy + sh - 8.0;
         let top = if up { below } else { y - GAP - HEIGHT };
-        let left = (cx - WIDTH + TIP).clamp(sx + 8.0, sx + sw - WIDTH - 8.0);
+        let left = (cx - TIP).clamp(sx + 8.0, sx + sw - WIDTH - 8.0);
         return (left, top.clamp(sy, sy + sh - HEIGHT), up);
     }
     let (x, y, w, h) = window.unwrap_or_else(|| screen_of(app, 400.0, 400.0));

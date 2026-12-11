@@ -363,7 +363,7 @@ fn main() {
 fn app_call(home: &Home, action: &str, args: Value) -> Result<Value> {
     let agent = ask::agent();
     let mut client = presto_bridge::client::Client::connect(&home.dir, agent.as_deref())
-        .map_err(|_| anyhow!("the Presto app is not running; open it first"))?;
+        .map_err(|e| anyhow!("the Presto app is not running; open it first ({e:#})"))?;
     client.call(json!({ "op": "app", "action": action, "args": args }))
 }
 

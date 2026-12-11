@@ -59,7 +59,10 @@ define_class!(
 pub fn float_without_activating(window: usize) {
     unsafe {
         let raw = window as *mut AnyObject;
-        let _ = objc2::runtime::AnyObject::set_class(&*raw, FloatingPanel::class());
+        unsafe extern "C" {
+            fn object_setClass(object: *mut AnyObject, class: *const objc2::runtime::AnyClass);
+        }
+        object_setClass(raw, FloatingPanel::class());
         let panel = &*(window as *const NSPanel);
         panel.setStyleMask(panel.styleMask() | NSWindowStyleMask::NonactivatingPanel);
         panel.setFloatingPanel(true);
