@@ -38,6 +38,24 @@
         "skipTaskbar": true,
         "center": true,
         "shadow": true
+      },
+      {
+        "label": "buddy",
+        "title": "Presto Guide",
+        "url": "index.html?view=buddy",
+        "width": 380,
+        "height": 540,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "focus": false,
+        "focusable": false,
+        "acceptFirstMouse": true,
+        "visibleOnAllWorkspaces": true
       }
     ],
     "security": {

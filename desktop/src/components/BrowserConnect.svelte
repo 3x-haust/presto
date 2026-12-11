@@ -6,6 +6,7 @@
   import { t } from '../lib/i18n';
   import { app, toastError } from '../lib/state.svelte';
   import { CHROME_STORE, FIREFOX_STORE } from '../lib/stores';
+  import { guideFound, guideStart } from '../lib/buddy';
 
   let { onconnected, onopen, cards = false }: { onconnected?: () => void; onopen?: (b: Browser) => void; cards?: boolean } = $props();
 
@@ -31,7 +32,10 @@
       } catch {
         app.browser = false;
       }
-      if (app.browser && !was) onconnected?.();
+      if (app.browser && !was) {
+        onconnected?.();
+        guideFound('ext', t('guide.doneExt'));
+      }
     };
     poll();
     const timer = setInterval(poll, 1500);
@@ -42,6 +46,7 @@
     picked = b.id;
     try {
       await api.openInBrowser(b.id, b.kind === 'firefox' ? FIREFOX_STORE : CHROME_STORE);
+      guideStart('ext', b);
       onopen?.(b);
     } catch (e) {
       toastError(e);

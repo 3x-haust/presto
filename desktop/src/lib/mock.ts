@@ -555,6 +555,9 @@ const handlers: Record<string, (a: any) => any> = {
   },
   show_main: () => ({}),
   hide_quick: () => ({}),
+  buddy_show: () => ({}),
+  buddy_done: () => ({}),
+  buddy_hide: () => ({}),
   browser_connected: () => params.get('ext') === 'on',
   browsers_installed: () => [
     { id: 'chrome', name: 'Google Chrome', kind: 'chromium', icon: null, running: true },

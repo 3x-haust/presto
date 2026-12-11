@@ -12,9 +12,6 @@
   import ImportFinder from '../components/ImportFinder.svelte';
   import ImportSheet from './sheets/ImportSheet.svelte';
   import StepIcon from '../components/StepIcon.svelte';
-  import Guide from '../components/Guide.svelte';
-  import { dock, undock } from '../lib/dock';
-  import type { Browser } from '../lib/api';
 
   let { onfinish }: { onfinish: () => void } = $props();
 
@@ -24,26 +21,6 @@
   let picked = $state<string | null>(null);
   let bioBusy = $state(false);
   let bioError = $state('');
-  let guide = $state<{ mode: 'ext' | 'export'; target: Browser } | null>(null);
-  let guideDone = $state('');
-
-  function openGuide(mode: 'ext' | 'export', target: Browser) {
-    guide = { mode, target };
-    guideDone = '';
-    dock().catch(() => {});
-  }
-
-  function closeGuide() {
-    guide = null;
-    guideDone = '';
-    undock().catch(() => {});
-  }
-
-  function finishGuide(text: string) {
-    if (!guide || guideDone) return;
-    guideDone = text;
-    setTimeout(closeGuide, 1200);
-  }
   let code = $state('');
   let joinedFrom = $state('');
   let jpw = $state('');
@@ -292,7 +269,7 @@
       <h1>{t('onb.browserTitle')}</h1>
       <p>{t('onb.browserBody')}</p>
     </div>
-    <BrowserConnect cards onopen={(b) => openGuide('ext', b)} onconnected={() => guide?.mode === 'ext' && finishGuide(t('guide.doneExt'))} />
+    <BrowserConnect cards />
     <div class="actions row">
       {#if made?.offerBiometric}<button class="btn round" onclick={() => (step = 'touch')} aria-label={t('common.back')}><Icon name="arrowLeft" size={16} stroke={2} /></button>{/if}
       <button class="btn primary pill" onclick={() => (step = 'import')}>{app.browser ? t('onb.continue') : t('onb.skip')}<Icon name="arrowRight" size={15} stroke={2.2} /></button>
@@ -307,8 +284,6 @@
       cards
       onimported={(n) => (imported += n)}
       onpick={(p) => (picked = p)}
-      onopen={(b) => openGuide('export', b)}
-      onfound={(c) => guide?.mode === 'export' && finishGuide(t('guide.doneFile', { name: c.name }))}
     />
     <div class="actions row">
       <button class="btn round" onclick={() => (step = 'browser')} aria-label={t('common.back')}><Icon name="arrowLeft" size={16} stroke={2} /></button>
@@ -317,9 +292,6 @@
   {/if}
 </Shell>
 
-{#if guide}
-  <div class="guide-layer"><Guide target={guide.target} mode={guide.mode} done={guideDone} onback={closeGuide} /></div>
-{/if}
 
 {#if picked}
   <ImportSheet path={picked} onclose={() => (picked = null)} />
@@ -368,12 +340,6 @@
     height: 38px;
     padding: 0;
     border-radius: var(--r-full);
-  }
-  .guide-layer {
-    position: fixed;
-    inset: 0;
-    z-index: 80;
-    animation: fade-in var(--dur) var(--ease);
   }
   .form {
     display: flex;

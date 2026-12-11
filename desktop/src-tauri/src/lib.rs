@@ -29,6 +29,40 @@ use crate::app::AppCore;
 #[derive(Default)]
 pub struct Opened(Mutex<Option<String>>);
 
+#[derive(Default)]
+pub struct Buddy(Mutex<Option<String>>);
+
+pub fn buddy_open(app: &AppHandle, guide: serde_json::Value) {
+    let mode = guide["mode"].as_str().unwrap_or("export").to_owned();
+    *app.state::<Buddy>().0.lock().unwrap() = Some(mode);
+    #[cfg(desktop)]
+    if let Some(w) = app.get_webview_window("buddy") {
+        buddy_place(app);
+        let _ = w.show();
+        let _ = app.emit_to("buddy", "buddy", guide);
+    }
+}
+
+pub fn buddy_finish(app: &AppHandle, mode: &str, text: &str) {
+    let state = app.state::<Buddy>();
+    let mut active = state.0.lock().unwrap();
+    if active.as_deref() == Some(mode) {
+        *active = None;
+        let _ = app.emit_to("buddy", "buddy-done", json!({ "text": text }));
+    }
+}
+
+pub fn buddy_close(app: &AppHandle, back: bool) {
+    *app.state::<Buddy>().0.lock().unwrap() = None;
+    #[cfg(desktop)]
+    if let Some(w) = app.get_webview_window("buddy") {
+        let _ = w.hide();
+    }
+    if back {
+        show_main(app);
+    }
+}
+
 impl Opened {
     pub fn take(&self) -> Option<String> {
         self.0.lock().unwrap().take()
@@ -81,6 +115,35 @@ pub fn hide_quick(app: &AppHandle) {
         let _ = w.hide();
     }
     let _ = app;
+}
+
+#[cfg(desktop)]
+pub fn buddy_place(app: &AppHandle) {
+    let Some(w) = app.get_webview_window("buddy") else {
+        return;
+    };
+    let anchor = app.get_webview_window("main").unwrap_or_else(|| w.clone());
+    let Ok(Some(mon)) = anchor.current_monitor() else {
+        return;
+    };
+    let scale = mon.scale_factor();
+    let area = mon.work_area();
+    let (x, y) = (
+        area.position.x as f64 / scale,
+        area.position.y as f64 / scale,
+    );
+    let (aw, ah) = (
+        area.size.width as f64 / scale,
+        area.size.height as f64 / scale,
+    );
+    let size = w
+        .outer_size()
+        .map(|s| s.to_logical::<f64>(scale))
+        .unwrap_or(tauri::LogicalSize::new(380.0, 540.0));
+    let _ = w.set_position(tauri::LogicalPosition::new(
+        x + aw - size.width,
+        y + ah - size.height,
+    ));
 }
 
 #[cfg(desktop)]
@@ -470,6 +533,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(core.clone())
         .manage(Opened::default())
+        .manage(Buddy::default())
         .on_page_load(|webview, payload| {
             if webview.label() == "main"
                 && matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
@@ -552,6 +616,9 @@ pub fn run() {
             commands::prompt_answer,
             commands::show_main,
             commands::hide_quick,
+            commands::buddy_show,
+            commands::buddy_done,
+            commands::buddy_hide,
             commands::browser_connected,
         ]);
     #[cfg(desktop)]
