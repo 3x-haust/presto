@@ -17,6 +17,7 @@ const shots = [
   ['01b-setup-password', 'state=setup', WIDE, 'setup-password'],
   ['02-setup-words', 'state=setup', WIDE, 'setup-words'],
   ['02b-setup-touch', 'state=setup&bio=on', WIDE, 'setup-touch'],
+  ['02bb-setup-access', 'state=setup&bio=on', WIDE, 'setup-access'],
   ['02c-setup-browser', 'state=setup&bio=on&ext=on', WIDE, 'setup-browser'],
   ['02d-setup-import', 'state=setup&bio=on', WIDE, 'setup-import'],
   ['02e-buddy-store', 'view=buddy&guide=ext&kind=chromium&name=Chrome&step=0', { width: 380, height: 540 }],
@@ -24,7 +25,10 @@ const shots = [
   ['02g-buddy-row', 'view=buddy&guide=export&kind=chromium&name=Chrome&step=0', { width: 380, height: 540 }],
   ['02h-buddy-save', 'view=buddy&guide=export&kind=chromium&name=Chrome&step=1', { width: 380, height: 540 }],
   ['02i-buddy-menu', 'view=buddy&guide=export&kind=firefox&id=firefox&name=Firefox&step=0', { width: 380, height: 540 }],
-  ['02j-buddy-file', 'view=buddy&guide=export&kind=manager&id=passwords&name=Passwords&step=0', { width: 380, height: 540 }],
+  ['02j-buddy-file', 'view=buddy&guide=export&kind=manager&id=passwords&name=Passwords&step=1', { width: 380, height: 540 }],
+  ['02jj-buddy-locked', 'view=buddy&guide=export&kind=manager&id=passwords&name=Passwords&step=0', { width: 380, height: 540 }],
+  ['02l-buddy-ax-drop', 'view=buddy&guide=ax&step=0', { width: 380, height: 540 }],
+  ['02m-buddy-ax-switch', 'view=buddy&guide=ax&step=2', { width: 380, height: 540 }],
   ['02k-buddy-done', 'view=buddy&guide=export&kind=chromium&name=Chrome&done=Chrome%20Passwords.csv', { width: 380, height: 540 }],
   ['03-unlock', 'state=locked'],
   ['04-unlock-touchid', 'state=locked&bio=on&touch=wait'],
@@ -121,7 +125,7 @@ try {
           await page.addStyleTag({ content: `#app { padding-top: ${top}px !important; padding-bottom: ${bottom}px !important; }` });
         }
         await page.waitForTimeout(500);
-        const order = ['setup-password', 'setup-words', 'setup-touch', 'setup-browser', 'setup-import'];
+        const order = ['setup-password', 'setup-words', 'setup-touch', 'setup-access', 'setup-browser', 'setup-import'];
         const depth = order.indexOf(step);
         if (depth >= 0) {
           await page.click('.actions .primary');
@@ -143,6 +147,10 @@ try {
           await page.waitForTimeout(500);
         }
         if (depth >= 4) {
+          await page.click('.actions .primary');
+          await page.waitForTimeout(600);
+        }
+        if (depth >= 5) {
           await page.click('.actions .primary');
           await page.waitForTimeout(600);
         }
