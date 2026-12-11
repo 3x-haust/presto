@@ -9,6 +9,7 @@
   let granted = $state(q.get('granted') === '1');
   let dragging = $state(false);
   let leaving = $state(false);
+  let sync = $state(0);
 
   function back(home: boolean) {
     leaving = true;
@@ -34,6 +35,7 @@
       granted = false;
       leaving = false;
     }).then((f) => offs.push(f));
+    on('ghost-sync', () => sync++).then((f) => offs.push(f));
     on('buddy-done', () => {
       granted = true;
       setTimeout(() => back(true), 1600);
@@ -46,7 +48,7 @@
   <button class="close" onclick={() => back(false)} title={t('guide.back')} aria-label={t('guide.back')}><Icon name="x" size={11} stroke={2.6} /></button>
 
   <div class="head" data-tauri-drag-region>
-    <span class="icon" class:dragging role="button" tabindex="-1" title={t('perm.dragHint')} onpointerdown={grab}><Logo size={76} /></span>
+    {#key sync}<span class="icon" class:dragging class:lending={!granted && !dragging} role="button" tabindex="-1" title={t('perm.dragHint')} onpointerdown={grab}><Logo size={76} /></span>{/key}
     <h1 data-tauri-drag-region>{t('perm.title')}</h1>
   </div>
 
@@ -131,6 +133,26 @@
   }
   .icon:active {
     cursor: grabbing;
+  }
+  .icon.lending {
+    animation: lend 2.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+  @keyframes lend {
+    0%,
+    5% {
+      filter: none;
+      opacity: 1;
+    }
+    12%,
+    80% {
+      filter: grayscale(1);
+      opacity: 0.5;
+    }
+    95%,
+    100% {
+      filter: none;
+      opacity: 1;
+    }
   }
   .icon.dragging {
     filter: grayscale(1);
