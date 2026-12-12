@@ -238,4 +238,7 @@ const Figure = styled.figure`
     .kd-title { font-size: 14.5px; }
     .kd-sub { font-size: 12px; }
   }
+  @media (max-width: 399px) {
+    .kd-sub, .kd-mono, .kd-label, .kd-label-mono { font-size: 13.6px; }
+  }
 `;

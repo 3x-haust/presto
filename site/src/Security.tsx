@@ -559,6 +559,8 @@ const Page = styled.div`
     .cell:nth-child(odd) { padding-left: 0; border-left: 0; }
     .cell:nth-child(even) { padding-right: 0; }
     .two { grid-template-columns: 1fr; gap: 36px; }
+    .jumps a { position: relative; }
+    .jumps a::after { content: ""; position: absolute; inset: min(0px, calc(50% - 22px)); }
   }
   @media (max-width: 640px) {
     .lede { font-size: 17px; }
@@ -607,12 +609,12 @@ const Band = styled.section`
   .band-note .dot-now { background: linear-gradient(90deg, var(--green) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--green); }
   .band-note p { flex: 1 1 24em; color: var(--b-ink-2); font-size: 15px; }
   @media (max-width: 960px) {
-    .band-in { grid-template-columns: 1fr; gap: 48px; }
+    .band-in { grid-template-columns: 1fr; gap: 48px; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
     .band-in > figure { position: static; }
     .band-rules { grid-template-columns: 1fr 1fr; gap: 28px; }
   }
   @media (max-width: 640px) {
-    .band-in { padding-left: 28px; padding-right: 28px; padding-top: 72px; }
+    .band-in { padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right)); padding-top: 72px; }
     .band-rules { grid-template-columns: 1fr; gap: 24px; padding-top: 56px; padding-bottom: 72px; }
   }
 `;
