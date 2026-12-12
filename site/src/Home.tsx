@@ -180,7 +180,7 @@ const Hero = styled.section`
   @media (max-width: 640px) {
     .hero-intro { padding: 40px 22px 32px; }
     .hero-stage { aspect-ratio: 1.05; }
-    .window { width: 150%; }
+    .window { left: -132%; top: 9%; width: 263%; }
     .dock { gap: 5px; padding: 4px; border-radius: 13px; bottom: 10px; }
     .dock-app { width: 30px; height: 30px; }
     .dock-ico { width: 17px; height: 17px; }
@@ -223,6 +223,9 @@ const Story = styled(motion.section)`
   .tilt-plane img { width: 100%; border-radius: 22px; }
   .tilt-sharp { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(100deg, transparent 18%, #000 34%, #000 58%, transparent 76%); mask-image: linear-gradient(100deg, transparent 18%, #000 34%, #000 58%, transparent 76%); }
   .tilt-soft img { filter: blur(5px); opacity: 0.85; }
+  @media (max-width: 960px) {
+    && { padding-left: max(clamp(20px, 5vw, 88px), env(safe-area-inset-left)); padding-right: max(clamp(20px, 5vw, 88px), env(safe-area-inset-right)); }
+  }
   @media (max-width: 640px) {
     .tilt-plane { width: 900px; margin-left: -380px; }
   }
@@ -364,7 +367,12 @@ function VaultSection() {
       <h2>
         {L("금고는 내 클라우드 폴더에 있고,", "Your vault sits in your cloud folder.")}
         <br />
-        {L("열 수 있는 건 내 기기뿐이에요.", "Only your devices can open it.")}
+        {L(
+          <>
+            열 수 있는 건 <span className="nw">내 기기뿐이에요.</span>
+          </>,
+          <>Only your devices can open it.</>,
+        )}
       </h2>
       <p className="vault-lede">
         {L(
@@ -417,7 +425,7 @@ function VaultSection() {
           <span className="v-file">k3Jx9aQw2Lm0.presto</span>
         </div>
       </div>
-      <p className="clouds">iCloud Drive · Dropbox · Google Drive · OneDrive · WebDAV</p>
+      <p className="clouds">{"iCloud\u00a0Drive\u00a0· Dropbox\u00a0· Google\u00a0Drive\u00a0· OneDrive\u00a0· WebDAV"}</p>
     </Vault>
   );
 }
@@ -445,6 +453,11 @@ const Vault = styled(motion.section)`
     .v-wire { width: auto; padding: 8px 0; }
     .v-wire::before { left: 50%; right: auto; top: -10px; bottom: -10px; border-top: 0; border-left: 1.5px dashed color-mix(in srgb, var(--ok) 60%, transparent); }
     .v-wire span:last-child { position: relative; background: var(--page); padding: 2px 6px; }
+  }
+  @media (max-width: 899px) {
+    .v-wire { font-size: 12px; }
+    .nw { white-space: nowrap; }
+    .clouds { text-wrap: balance; }
   }
 `;
 
@@ -564,11 +577,11 @@ const Band = styled(motion.section)`
   .ask-btns .b { padding: 7px 14px; border-radius: 9px; box-shadow: inset 0 0 0 1px rgb(20 24 40 / 0.14); font-weight: 500; }
   .ask-btns .b-dark { background: #1b1d22; color: #fff; box-shadow: none; }
   @media (max-width: 960px) {
-    .band-in { grid-template-columns: 1fr; gap: 48px; padding-left: 24px; padding-right: 24px; }
+    .band-in { grid-template-columns: 1fr; gap: 48px; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
     .ask { right: 0; }
   }
   @media (max-width: 640px) {
-    .band-in { padding: 72px 24px; }
+    .band-in { padding-top: 72px; padding-bottom: 72px; }
     pre { padding: 16px 16px 22px; font-size: 12px; }
     .agents-art { padding-bottom: 0; }
     .ask { position: relative; width: 100%; margin-top: -24px; }
@@ -691,6 +704,8 @@ const Get = styled(motion.section)`
   .plat-when.first { color: var(--ok); font-weight: 600; }
   @media (max-width: 960px) {
     && { grid-template-columns: 1fr; gap: 48px; }
+    .free a { position: relative; }
+    .free a::after { content: ""; position: absolute; inset: min(0px, calc(50% - 22px)); }
   }
   @media (max-width: 640px) {
     .plats li { grid-template-columns: 22px 1fr auto; }

@@ -183,14 +183,18 @@ const Root = styled.div`
 
 
   @media (max-width: 960px) {
-    .top-in { padding: 0 20px; }
+    .top { padding-top: env(safe-area-inset-top); }
+    .top-in { padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
+    main { padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
     .nav .nav-faq, .nav .nav-gh { display: none; }
     .block { padding-left: 24px; padding-right: 24px; }
+    .brand, .nav a, .nav .lang, .btn, .more-link { position: relative; }
+    .brand::after, .nav a::after, .nav .lang::after, .btn::after, .more-link::after { content: ""; position: absolute; inset: min(0px, calc(50% - 22px)); }
   }
   @media (max-width: 640px) {
     --r: 22px;
     --gap: 8px;
-    main { padding: 0 8px; }
+    main { padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); }
     .wrap { padding: 0 20px; }
     .nav .lang { display: none; }
     .wordmark { height: 22px; }
