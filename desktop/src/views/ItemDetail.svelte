@@ -3,6 +3,7 @@
   import { phone } from '../lib/platform';
   import { onMount, untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
+  import Bunny from '../components/Bunny.svelte';
   import ItemIcon from '../components/ItemIcon.svelte';
   import Menu, { type MenuEntry } from '../components/Menu.svelte';
   import Modal from '../components/Modal.svelte';
@@ -332,7 +333,7 @@
     <button class="btn quiet purge" onclick={remove}>{t('trash.purge')}</button>
   {:else if item}
     {#if item.type === 'login' && site && !phone}
-      <button class="btn" onclick={() => command('open-fill')} title={tip(t('detail.openFill'), '⌘↩')}>{t('detail.openFill')}</button>
+      <button class="btn primary" onclick={() => command('open-fill')} title={tip(t('detail.openFill'), '⌘↩')}>{t('detail.openFill')}</button>
     {/if}
     <button class="btn" onclick={edit} title={tip(t('common.edit'), '⌘E')}>{t('common.edit')}</button>
     <span class="gap"></span>
@@ -379,7 +380,7 @@
 <div class="scroll">
   {#if !item}
     {#if app.items.length}
-      <p class="none">{t('detail.pick')}</p>
+      <div class="none"><Bunny size={56} /><p>{t('detail.pick')}</p></div>
     {:else if mode !== 'compact'}
       <div class="welcome">
         <h2>{t('onb.importTitle')}</h2>
@@ -628,11 +629,17 @@
   }
   .none {
     height: 80%;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
     font-size: var(--text-lg);
     font-weight: var(--w-medium);
     color: var(--fg-3);
+  }
+  .none :global(.bunny) {
+    opacity: 0.9;
   }
   article {
     max-width: 560px;
