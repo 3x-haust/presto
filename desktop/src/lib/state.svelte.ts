@@ -40,6 +40,8 @@ export const app = $state({
   query: '',
   sort: 'name' as 'name' | 'recent',
   selected: null as string | null,
+  picked: [] as string[],
+  askDelete: null as string[] | null,
   editing: null as { id: string | null; type: string } | null,
   sheet: null as Sheet | null,
   prompts: [] as Prompt[],

@@ -77,6 +77,8 @@ commands! {
     item_delete(id: String);
     item_passkey_delete(id: String, credential_id: String);
     item_favorite(id: String, on: bool);
+    items_delete(ids: Vec<String>);
+    items_favorite(ids: Vec<String>, on: bool);
     item_set_access(id: String, access: Option<String>);
     activity(id: Option<String>);
     generate(options: GenOptions);

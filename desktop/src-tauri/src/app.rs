@@ -1481,6 +1481,40 @@ impl AppCore {
         Ok(json!({}))
     }
 
+    pub fn items_delete(&self, ids: Vec<String>) -> Result<Value> {
+        let (home, mut vault) = self.open()?;
+        let now = now_ms();
+        let mut gone = Vec::new();
+        for id in &ids {
+            let Ok(item) = vault.get(id) else { continue };
+            vault.delete(id, now)?;
+            gone.push((id.clone(), item.title));
+        }
+        Self::store(&home, &mut vault)?;
+        for (id, title) in &gone {
+            let _ = activity::note(&home, "you", id, title, "delete", None);
+        }
+        self.emit("changed", json!({ "from": "app" }));
+        Ok(json!({ "deleted": gone.len() }))
+    }
+
+    pub fn items_favorite(&self, ids: Vec<String>, on: bool) -> Result<Value> {
+        let (home, mut vault) = self.open()?;
+        let now = now_ms();
+        for id in &ids {
+            let Ok(mut item) = vault.get(id) else {
+                continue;
+            };
+            if item.favorite != on {
+                item.favorite = on;
+                vault.update(id, item, now)?;
+            }
+        }
+        Self::store(&home, &mut vault)?;
+        self.emit("changed", json!({ "from": "app" }));
+        Ok(json!({}))
+    }
+
     pub fn item_set_access(&self, id: String, access: Option<String>) -> Result<Value> {
         let (home, mut vault) = self.open()?;
         let mut item = vault.get(&id)?;

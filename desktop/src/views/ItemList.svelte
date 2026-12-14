@@ -5,7 +5,10 @@
   import Menu, { type MenuEntry } from '../components/Menu.svelte';
   import { KINDS } from '../lib/kinds';
   import { t, typeName } from '../lib/i18n';
-  import { app, groupedItems } from '../lib/state.svelte';
+  import { app, copyField, groupedItems, refreshItems, toastError, visibleItems } from '../lib/state.svelte';
+  import { api } from '../lib/api';
+  import { popup } from '../lib/context';
+  import type { Overview } from '../lib/types';
 
   let { mode }: { mode: 'wide' | 'medium' | 'compact' } = $props();
 
@@ -50,9 +53,66 @@
   });
 
   function select(id: string) {
+    app.picked = [];
     app.selected = id;
     app.editing = null;
     if (mode === 'compact') app.compactPane = 'detail';
+  }
+
+  function click(e: MouseEvent, id: string) {
+    if (e.metaKey || e.ctrlKey) {
+      const base = app.picked.length ? app.picked : app.selected ? [app.selected] : [];
+      app.picked = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+      app.selected = id;
+      if (app.picked.length === 1) select(app.picked[0]);
+      return;
+    }
+    if (e.shiftKey && app.selected) {
+      const ids = visibleItems().map((i) => i.id);
+      const a = ids.indexOf(app.selected);
+      const b = ids.indexOf(id);
+      if (a >= 0 && b >= 0) {
+        const range = ids.slice(Math.min(a, b), Math.max(a, b) + 1);
+        app.picked = [...new Set([...app.picked, ...range])];
+        return;
+      }
+    }
+    select(id);
+  }
+
+  async function favorite(ids: string[], on: boolean) {
+    try {
+      await api.itemsFavorite(ids, on);
+      await refreshItems();
+    } catch (e) {
+      toastError(e);
+    }
+  }
+
+  function context(e: MouseEvent, item: Overview) {
+    e.preventDefault();
+    if (app.picked.length > 1 && app.picked.includes(item.id)) {
+      const ids = [...app.picked];
+      const allFav = app.items.filter((i) => ids.includes(i.id)).every((i) => i.favorite);
+      popup([
+        { label: allFav ? t('pick.unfavorite') : t('pick.favorite'), onselect: () => favorite(ids, !allFav) },
+        'sep',
+        { label: t('pick.delete', { n: ids.length }), onselect: () => (app.askDelete = ids) },
+      ]);
+      return;
+    }
+    if (app.selected !== item.id || app.picked.length) select(item.id);
+    const login = item.type === 'login';
+    popup([
+      ...(item.hasPassword ? [{ label: t('quick.copyPassword'), onselect: () => copyField(item.id, 'password') }] : []),
+      ...(login ? [{ label: t('quick.copyUser'), onselect: () => copyField(item.id, 'username') }] : []),
+      ...(item.totp ? [{ label: t('quick.copyCode'), onselect: () => copyField(item.id, 'totp') }] : []),
+      ...(item.hasPassword || login || item.totp ? (['sep'] as const) : []),
+      { label: item.favorite ? t('detail.unfavorite') : t('detail.favorite'), onselect: () => favorite([item.id], !item.favorite) },
+      { label: t('common.edit'), onselect: () => ((app.selected = item.id), (app.editing = { id: item.id, type: item.type })) },
+      'sep',
+      { label: `${t('common.delete')}…`, onselect: () => (app.askDelete = [item.id]) },
+    ]);
   }
 </script>
 
@@ -85,11 +145,12 @@
         {#each g.items as item (item.id)}
           <button
             class="row"
-            class:on={app.selected === item.id}
+            class:on={app.picked.length ? app.picked.includes(item.id) : app.selected === item.id}
             data-item={item.id}
             role="option"
-            aria-selected={app.selected === item.id}
-            onclick={() => select(item.id)}
+            aria-selected={app.picked.length ? app.picked.includes(item.id) : app.selected === item.id}
+            onclick={(e) => click(e, item.id)}
+            oncontextmenu={(e) => context(e, item)}
           >
             <ItemIcon type={item.type} title={item.title} sites={item.sites} size={30} />
             <span class="text">

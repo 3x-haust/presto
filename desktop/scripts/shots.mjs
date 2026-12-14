@@ -36,6 +36,8 @@ const shots = [
   ['06-empty', 'state=empty'],
   ['06c-pick', 'ext=on', WIDE, null, 'pick'],
   ['07-items', '', WIDE, null, 'detail'],
+  ['07b-picked', '', WIDE, null, 'picked'],
+  ['07c-picked-delete', '', WIDE, null, 'picked-delete'],
   ['08-item-revealed', '', WIDE, null, 'revealed-pw'],
   ['08b-copied', '', WIDE, null, 'copied'],
   ['08c-agent-menu', '', WIDE, null, 'agent-menu'],

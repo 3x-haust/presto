@@ -469,6 +469,16 @@ const handlers: Record<string, (a: any) => any> = {
     item(id).favorite = on;
     return {};
   },
+  items_delete: ({ ids }) => {
+    const gone = state.items.filter((x) => ids.includes(x.id));
+    state.items = state.items.filter((x) => !ids.includes(x.id));
+    for (const i of gone) note(i, 'delete');
+    return { deleted: gone.length };
+  },
+  items_favorite: ({ ids, on }) => {
+    for (const i of state.items) if (ids.includes(i.id)) i.favorite = on;
+    return {};
+  },
   item_set_access: ({ id, access }) => {
     item(id).access = access && access !== 'default' ? access : null;
     return {};

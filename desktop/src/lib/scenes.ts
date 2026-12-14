@@ -27,6 +27,14 @@ export async function play(scene: string) {
     case 'detail':
       app.selected = first;
       break;
+    case 'picked':
+      app.selected = first;
+      app.picked = app.items.slice(0, 4).map((i) => i.id);
+      break;
+    case 'picked-delete':
+      app.picked = app.items.slice(0, 4).map((i) => i.id);
+      app.askDelete = [...app.picked];
+      break;
     case 'reveal':
       app.selected = first;
       await wait(150);

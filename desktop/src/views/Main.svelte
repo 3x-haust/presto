@@ -10,10 +10,12 @@
   import Settings from './Settings.svelte';
   import Sheets from './Sheets.svelte';
   import Toolbar from './Toolbar.svelte';
+  import Picked from './Picked.svelte';
+  import Modal from '../components/Modal.svelte';
   import Icon from '../components/Icon.svelte';
   import { api, inTauri, on, onFileDrop, pickFile } from '../lib/api';
   import { t } from '../lib/i18n';
-  import { app, closeSettings, lockNow, openSettings, refreshBrowser, remember, visibleItems } from '../lib/state.svelte';
+  import { app, closeSettings, lockNow, openSettings, refreshBrowser, refreshItems, remember, toast, toastError, visibleItems } from '../lib/state.svelte';
   import { cmdKey, isMac, typingTarget } from '../lib/util';
   import { platform } from '../lib/platform';
 
@@ -197,10 +199,36 @@
     };
   });
 
+  const asking = $derived(app.askDelete ? app.items.filter((i) => app.askDelete!.includes(i.id)) : []);
+
+  async function removeAsked() {
+    const ids = app.askDelete ?? [];
+    app.askDelete = null;
+    try {
+      const r = await api.itemsDelete(ids);
+      app.picked = [];
+      if (app.selected && ids.includes(app.selected)) app.selected = null;
+      if (mode === 'compact') app.compactPane = 'list';
+      await refreshItems();
+      if (ids.length > 1) toast(t('pick.deleted', { n: r.deleted }), 'info');
+    } catch (e) {
+      toastError(e);
+    }
+  }
+
   function keys(e: KeyboardEvent) {
-    if (app.sheet || app.prompts.length) return;
+    if (app.sheet || app.prompts.length || app.askDelete) return;
     const cmd = cmdKey(e);
-    if (cmd && e.key.toLowerCase() === 'f') {
+    if (cmd && !e.shiftKey && e.key.toLowerCase() === 'a' && itemsPage && !app.editing && !typingTarget(e)) {
+      e.preventDefault();
+      app.picked = visibleItems().map((i) => i.id);
+    } else if (e.key === 'Escape' && app.picked.length && !typingTarget(e) && !document.querySelector('[role="dialog"], [role="menu"]')) {
+      e.preventDefault();
+      app.picked = [];
+    } else if (app.picked.length > 1 && !typingTarget(e) && (e.key === 'Delete' || (cmd && e.key === 'Backspace'))) {
+      e.preventDefault();
+      app.askDelete = [...app.picked];
+    } else if (cmd && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       app.page = { kind: 'items' };
       app.compactPane = 'list';
@@ -227,6 +255,7 @@
       const list = visibleItems();
       if (!list.length) return;
       e.preventDefault();
+      app.picked = [];
       const i = list.findIndex((x) => x.id === app.selected);
       const next = e.key === 'ArrowDown' ? Math.min(list.length - 1, i + 1) : Math.max(0, i - 1);
       app.selected = list[i < 0 ? 0 : next].id;
@@ -267,6 +296,8 @@
           <section class="detail">
             {#if app.editing}
               {#key `${app.editing.id}:${app.editing.type}`}<ItemEditor {mode} />{/key}
+            {:else if app.picked.length > 1}
+              <Picked />
             {:else}
               <ItemDetail {mode} />
             {/if}
@@ -293,6 +324,16 @@
 </div>
 
 <Sheets />
+
+{#if app.askDelete && asking.length}
+  <Modal title={asking.length === 1 ? t('detail.deleteTitle', { title: asking[0].title }) : t('pick.deleteTitle', { n: asking.length })} onclose={() => (app.askDelete = null)} width={380}>
+    <p>{t('detail.deleteBody')}</p>
+    {#snippet footer()}
+      <button class="btn" onclick={() => (app.askDelete = null)}>{t('common.cancel')}</button>
+      <button class="btn danger" onclick={removeAsked}>{t('common.delete')}</button>
+    {/snippet}
+  </Modal>
+{/if}
 
 <style>
   .main {
