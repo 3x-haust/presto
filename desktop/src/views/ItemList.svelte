@@ -97,17 +97,18 @@
       popup([
         { label: allFav ? t('pick.unfavorite') : t('pick.favorite'), onselect: () => favorite(ids, !allFav) },
         'sep',
-        { label: t('pick.delete', { n: ids.length }), onselect: () => (app.askDelete = ids) },
+        { label: `${t('common.delete')}…`, onselect: () => (app.askDelete = ids) },
       ]);
       return;
     }
     if (app.selected !== item.id || app.picked.length) select(item.id);
     const login = item.type === 'login';
     popup([
-      ...(item.hasPassword ? [{ label: t('quick.copyPassword'), onselect: () => copyField(item.id, 'password') }] : []),
       ...(login ? [{ label: t('quick.copyUser'), onselect: () => copyField(item.id, 'username') }] : []),
+      ...(item.hasPassword ? [{ label: t('quick.copyPassword'), onselect: () => copyField(item.id, 'password') }] : []),
       ...(item.totp ? [{ label: t('quick.copyCode'), onselect: () => copyField(item.id, 'totp') }] : []),
-      ...(item.hasPassword || login || item.totp ? (['sep'] as const) : []),
+      ...(item.sites[0] ? [{ label: t('pick.copySite'), onselect: () => api.copyText(item.sites[0], false).catch(toastError) }] : []),
+      ...(item.hasPassword || login || item.totp || item.sites[0] ? (['sep'] as const) : []),
       { label: item.favorite ? t('detail.unfavorite') : t('detail.favorite'), onselect: () => favorite([item.id], !item.favorite) },
       { label: t('common.edit'), onselect: () => ((app.selected = item.id), (app.editing = { id: item.id, type: item.type })) },
       'sep',
