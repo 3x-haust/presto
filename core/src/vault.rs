@@ -306,7 +306,50 @@ impl Vault {
         self.doc
             .live_ids()
             .map(|id| (id.to_owned(), self.get(id)))
+            .filter(|(_, i)| !matches!(i, Ok(item) if item.trashed_at.is_some()))
             .collect()
+    }
+
+    pub fn trashed(&self) -> Vec<(String, Item)> {
+        self.doc
+            .live_ids()
+            .filter_map(|id| Some((id.to_owned(), self.get(id).ok()?)))
+            .filter(|(_, i)| i.trashed_at.is_some())
+            .collect()
+    }
+
+    pub fn trash(&mut self, id: &str, now: u64) -> Result<()> {
+        let mut item = self.get(id)?;
+        if item.trashed_at.is_some() {
+            return Ok(());
+        }
+        item.trashed_at = Some(now);
+        self.write(id, &item, now)
+    }
+
+    pub fn restore(&mut self, id: &str, now: u64) -> Result<()> {
+        let mut item = self.get(id)?;
+        if item.trashed_at.is_none() {
+            return Ok(());
+        }
+        item.trashed_at = None;
+        self.write(id, &item, now)
+    }
+
+    pub fn purge_trash(&mut self, now: u64, keep_ms: u64) -> Result<usize> {
+        let old: Vec<String> = self
+            .trashed()
+            .into_iter()
+            .filter(|(_, i)| {
+                i.trashed_at
+                    .is_some_and(|t| now.saturating_sub(t) >= keep_ms)
+            })
+            .map(|(id, _)| id)
+            .collect();
+        for id in &old {
+            self.delete(id, now)?;
+        }
+        Ok(old.len())
     }
 
     pub fn add(&mut self, mut item: Item, now: u64) -> Result<String> {
@@ -582,6 +625,26 @@ mod tests {
             Err(Error::WrongRecovery)
         ));
         assert!(Vault::create("short", "a", 1).is_err());
+    }
+
+    #[test]
+    fn trash_hides_restores_and_purges_after_keep_time() {
+        let c = Vault::create("correct horse", "a", 10).unwrap();
+        let mut v = c.vault;
+        let a = v.add(login("a", "x"), 11).unwrap();
+        let b = v.add(login("b", "y"), 12).unwrap();
+        v.trash(&a, 20).unwrap();
+        v.trash(&b, 50).unwrap();
+        assert!(v.items().is_empty());
+        assert_eq!(v.trashed().len(), 2);
+        let mut other = reopen(&v, "b");
+        assert_eq!(other.trashed().len(), 2);
+        v.restore(&b, 60).unwrap();
+        assert_eq!(v.items().len(), 1);
+        assert_eq!(v.get(&b).unwrap().updated_at, 12);
+        assert_eq!(v.purge_trash(40, 20).unwrap(), 1);
+        assert!(v.get(&a).is_err());
+        assert_eq!(other.purge_trash(100, 1000).unwrap(), 0);
     }
 
     #[test]

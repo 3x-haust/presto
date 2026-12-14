@@ -15,7 +15,7 @@
   import Icon from '../components/Icon.svelte';
   import { api, inTauri, on, onFileDrop, pickFile } from '../lib/api';
   import { t } from '../lib/i18n';
-  import { app, closeSettings, lockNow, openSettings, refreshBrowser, refreshItems, remember, toast, toastError, visibleItems } from '../lib/state.svelte';
+  import { app, closeSettings, lockNow, openSettings, refreshBrowser, refreshItems, remember, toastError, trashItems, visibleItems } from '../lib/state.svelte';
   import { cmdKey, isMac, typingTarget } from '../lib/util';
   import { platform } from '../lib/platform';
 
@@ -199,18 +199,17 @@
     };
   });
 
-  const asking = $derived(app.askDelete ? app.items.filter((i) => app.askDelete!.includes(i.id)) : []);
+  const asking = $derived(app.askDelete ? app.trash.filter((i) => app.askDelete!.includes(i.id)) : []);
 
   async function removeAsked() {
     const ids = app.askDelete ?? [];
     app.askDelete = null;
     try {
-      const r = await api.itemsDelete(ids);
+      await api.itemsPurge(ids);
       app.picked = [];
       if (app.selected && ids.includes(app.selected)) app.selected = null;
       if (mode === 'compact') app.compactPane = 'list';
       await refreshItems();
-      if (ids.length > 1) toast(t('pick.deleted', { n: r.deleted }), 'info');
     } catch (e) {
       toastError(e);
     }
@@ -227,7 +226,8 @@
       app.picked = [];
     } else if (app.picked.length > 1 && !typingTarget(e) && (e.key === 'Delete' || (cmd && e.key === 'Backspace'))) {
       e.preventDefault();
-      app.askDelete = [...app.picked];
+      if (app.filter.kind === 'deleted') app.askDelete = [...app.picked];
+      else trashItems([...app.picked]);
     } else if (cmd && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       app.page = { kind: 'items' };
@@ -326,8 +326,8 @@
 <Sheets />
 
 {#if app.askDelete && asking.length}
-  <Modal title={asking.length === 1 ? t('detail.deleteTitle', { title: asking[0].title }) : t('pick.deleteTitle', { n: asking.length })} onclose={() => (app.askDelete = null)} width={380}>
-    <p>{t('detail.deleteBody')}</p>
+  <Modal title={asking.length === 1 ? t('trash.purgeOne', { title: asking[0].title }) : t('trash.purgeTitle', { n: asking.length })} onclose={() => (app.askDelete = null)} width={380}>
+    <p>{t('trash.purgeBody')}</p>
     {#snippet footer()}
       <button class="btn" onclick={() => (app.askDelete = null)}>{t('common.cancel')}</button>
       <button class="btn danger" onclick={removeAsked}>{t('common.delete')}</button>

@@ -11,7 +11,7 @@
   import { api, openSite } from '../lib/api';
   import { fieldLabel, t, type Key } from '../lib/i18n';
   import { SENSITIVE, siteHost } from '../lib/kinds';
-  import { app, copyField, issuesOf, once, refreshItems, toast, toastError } from '../lib/state.svelte';
+  import { app, copyField, issuesOf, once, refreshItems, restoreItems, toast, toastError, trashItems } from '../lib/state.svelte';
   import { ago, date, isMac, kb, tip, typingTarget } from '../lib/util';
   import type { Access, ActivityEntry, Detail, Problem } from '../lib/types';
 
@@ -22,7 +22,6 @@
   let totp = $state<{ code: string; left: number; period: number } | null>(null);
   let acts = $state<ActivityEntry[]>([]);
   let showRecords = $state(false);
-  let confirmDelete = $state(false);
   let passkeyToDelete = $state<{ credentialId: string; rpId: string } | null>(null);
   let flash = $state<string | null>(null);
   let large = $state<{ value: string; held: boolean } | null>(null);
@@ -176,15 +175,12 @@
 
   async function remove() {
     if (!item) return;
-    try {
-      await api.itemDelete(item.id);
-      confirmDelete = false;
-      app.selected = null;
-      if (mode === 'compact') app.compactPane = 'list';
-      await refreshItems();
-    } catch (e) {
-      toastError(e);
+    if (item.trashedAt) {
+      app.askDelete = [item.id];
+      return;
     }
+    if (mode === 'compact') app.compactPane = 'list';
+    await trashItems([item.id]);
   }
 
   async function removePasskey() {
@@ -252,7 +248,7 @@
       command('open-fill');
     } else if (e.key === 'Backspace') {
       e.preventDefault();
-      confirmDelete = true;
+      remove();
     }
   }
 
@@ -293,7 +289,7 @@
     ...(passwordField ? [{ label: t('detail.largeType'), icon: 'textSize', kbd: isMac ? t('detail.largeHint') : '', onselect: () => showLarge(false) }] : []),
     ...(mainField || userField || item?.totp ? (['sep'] as MenuEntry[]) : []),
     { label: t('detail.share'), icon: 'share', onselect: () => item && (app.sheet = { name: 'share', id: item.id, title: item.title }) },
-    { label: `${t('common.delete')}…`, icon: 'trash', kbd: kb('⌘⌫'), danger: true, onselect: () => (confirmDelete = true) },
+    { label: t('common.delete'), icon: 'trash', kbd: kb('⌘⌫'), danger: true, onselect: remove },
   ]);
 
   function actionText(a: string) {
@@ -330,7 +326,11 @@
     <span class="where"><Icon name="folder" size={14} />{item.folder}</span>
   {/if}
   <span class="spacer"></span>
-  {#if item}
+  {#if item?.trashedAt}
+    <span class="left">{t('trash.left', { n: Math.max(1, 30 - Math.floor((Date.now() - item.trashedAt) / 86_400_000)) })}</span>
+    <button class="btn" onclick={() => item && restoreItems([item.id])}>{t('trash.restore')}</button>
+    <button class="btn quiet purge" onclick={remove}>{t('trash.purge')}</button>
+  {:else if item}
     {#if item.type === 'login' && site && !phone}
       <button class="btn" onclick={() => command('open-fill')} title={tip(t('detail.openFill'), '⌘↩')}>{t('detail.openFill')}</button>
     {/if}
@@ -545,16 +545,6 @@
       {/each}
     </div>
   </div>
-{/if}
-
-{#if confirmDelete && item}
-  <Modal title={t('detail.deleteTitle', { title: item.title })} onclose={() => (confirmDelete = false)} width={380}>
-    <p>{t('detail.deleteBody')}</p>
-    {#snippet footer()}
-      <button class="btn" onclick={() => (confirmDelete = false)}>{t('common.cancel')}</button>
-      <button class="btn danger" onclick={remove}>{t('common.delete')}</button>
-    {/snippet}
-  </Modal>
 {/if}
 
 {#if passkeyToDelete}
@@ -1026,5 +1016,13 @@
     .scroll {
       padding: var(--sp-4) var(--sp-4) var(--sp-8);
     }
+  }
+  .left {
+    margin-right: var(--sp-2);
+    font-size: var(--text-sm);
+    color: var(--fg-2);
+  }
+  .purge {
+    color: var(--danger);
   }
 </style>

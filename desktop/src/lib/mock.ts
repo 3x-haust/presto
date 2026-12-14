@@ -3,6 +3,7 @@ import type { Access, ActivityEntry, Draft, Finding, ItemType, Status, Peer } fr
 type Field = { label: string; value: string; secret: boolean };
 type MockItem = {
   id: string;
+  trashedAt?: number | null;
   type: ItemType;
   title: string;
   sites: string[];
@@ -192,6 +193,7 @@ function overview(i: MockItem) {
     subtitle: subtitle(i),
     sites: i.sites,
     favorite: i.favorite,
+    trashedAt: i.trashedAt ?? null,
     folder: i.folder,
     tags: i.tags,
     totp: !!i.totp,
@@ -395,7 +397,7 @@ const handlers: Record<string, (a: any) => any> = {
   },
   items_list: () => {
     need();
-    return { items: state.items.map(overview), unreadable: 0 };
+    return { items: state.items.filter((i) => !i.trashedAt).map(overview), unreadable: 0, trash: state.items.filter((i) => i.trashedAt).map(overview) };
   },
   item_open: ({ id }) => {
     need();
@@ -456,7 +458,7 @@ const handlers: Record<string, (a: any) => any> = {
   },
   item_delete: ({ id }) => {
     const i = item(id);
-    state.items = state.items.filter((x) => x.id !== id);
+    i.trashedAt = Date.now();
     note(i, 'delete');
     return {};
   },
@@ -471,9 +473,20 @@ const handlers: Record<string, (a: any) => any> = {
   },
   items_delete: ({ ids }) => {
     const gone = state.items.filter((x) => ids.includes(x.id));
-    state.items = state.items.filter((x) => !ids.includes(x.id));
-    for (const i of gone) note(i, 'delete');
+    for (const i of gone) {
+      i.trashedAt = Date.now();
+      note(i, 'delete');
+    }
     return { deleted: gone.length };
+  },
+  items_restore: ({ ids }) => {
+    for (const i of state.items) if (ids.includes(i.id)) i.trashedAt = null;
+    return {};
+  },
+  items_purge: ({ ids }) => {
+    const n = state.items.filter((x) => ids.includes(x.id) && x.trashedAt).length;
+    state.items = state.items.filter((x) => !(ids.includes(x.id) && x.trashedAt));
+    return { deleted: n };
   },
   items_favorite: ({ ids, on }) => {
     for (const i of state.items) if (ids.includes(i.id)) i.favorite = on;

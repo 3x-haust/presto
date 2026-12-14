@@ -5,6 +5,7 @@ import type { Finding, Overview, Prompt, Status } from './types';
 export type Filter =
   | { kind: 'all' }
   | { kind: 'favorites' }
+  | { kind: 'deleted' }
   | { kind: 'folder'; name: string }
   | { kind: 'tag'; name: string };
 
@@ -33,6 +34,7 @@ export const app = $state({
   status: null as Status | null,
   booting: true,
   items: [] as Overview[],
+  trash: [] as Overview[],
   unreadable: 0,
   filter: { kind: 'all' } as Filter,
   category: null as string | null,
@@ -150,10 +152,12 @@ export async function refreshItems() {
   try {
     const r = await api.itemsList();
     app.items = r.items;
+    app.trash = r.trash ?? [];
     app.unreadable = r.unreadable;
     app.revision++;
     refreshFindings();
-    if (app.selected && !r.items.some((i) => i.id === app.selected)) app.selected = null;
+    if (app.selected && !r.items.some((i) => i.id === app.selected) && !app.trash.some((i) => i.id === app.selected)) app.selected = null;
+    app.picked = app.picked.filter((id) => r.items.some((i) => i.id === id) || app.trash.some((i) => i.id === id));
   } catch (e) {
     const f = failOf(e);
     if (f.code === 'locked') {
@@ -283,7 +287,7 @@ export type Group = { key: string; title: string; items: Overview[] };
 function filtered(): Overview[] {
   const q = app.query.trim().toLowerCase();
   const f = app.filter;
-  const list = app.items.filter((i) => {
+  const list = (f.kind === 'deleted' ? app.trash : app.items).filter((i) => {
     if (f.kind === 'favorites' && !i.favorite) return false;
     if (f.kind === 'folder' && i.folder !== f.name) return false;
     if (f.kind === 'tag' && !i.tags.includes(f.name)) return false;
@@ -297,6 +301,7 @@ function filtered(): Overview[] {
       (i.folder ?? '').toLowerCase().includes(q)
     );
   });
+  if (f.kind === 'deleted') return list.sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
   return list.sort((a, b) =>
     app.sort === 'recent' ? b.updatedAt - a.updatedAt : a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
   );
@@ -318,6 +323,31 @@ export function groupedItems(): Group[] {
     return groups;
   }
   return [{ key: 'all', title: '', items: list }];
+}
+
+export async function trashItems(ids: string[]) {
+  if (!ids.length) return;
+  try {
+    await api.itemsDelete(ids);
+    app.picked = [];
+    if (app.selected && ids.includes(app.selected)) app.selected = null;
+    await refreshItems();
+    toast(ids.length > 1 ? t('trash.movedN', { n: ids.length }) : t('trash.moved'), 'info');
+  } catch (e) {
+    toastError(e);
+  }
+}
+
+export async function restoreItems(ids: string[]) {
+  if (!ids.length) return;
+  try {
+    await api.itemsRestore(ids);
+    app.picked = [];
+    await refreshItems();
+    toast(t('trash.restored'), 'info');
+  } catch (e) {
+    toastError(e);
+  }
 }
 
 export function visibleItems(): Overview[] {

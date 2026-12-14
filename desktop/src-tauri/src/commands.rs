@@ -79,6 +79,8 @@ commands! {
     item_favorite(id: String, on: bool);
     items_delete(ids: Vec<String>);
     items_favorite(ids: Vec<String>, on: bool);
+    items_restore(ids: Vec<String>);
+    items_purge(ids: Vec<String>);
     item_set_access(id: String, access: Option<String>);
     activity(id: Option<String>);
     generate(options: GenOptions);

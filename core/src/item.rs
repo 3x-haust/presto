@@ -166,6 +166,8 @@ pub struct Item {
     pub history: Vec<PasswordChange>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub passkeys: Vec<crate::passkey::Passkey>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trashed_at: Option<u64>,
     pub created_at: u64,
     pub updated_at: u64,
 }
@@ -214,6 +216,7 @@ impl Item {
             access: None,
             history: Vec::new(),
             passkeys: Vec::new(),
+            trashed_at: None,
             created_at: 0,
             updated_at: 0,
         }
