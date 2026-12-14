@@ -43,26 +43,17 @@ const os: [BrandName, string][] = [
   ["chrome", "Chrome"],
 ];
 
-const dock: [string, GlyphName | null][] = [
-  ["d-folder", "folder"],
-  ["d-globe", "globe"],
-  ["d-presto", null],
-  ["d-term", "terminal"],
-  ["d-gear", "gear"],
-];
-
 function HeroSection() {
   const L = useL();
   return (
     <Hero className="hero" aria-labelledby="hero-title">
-      <motion.div className="panel hero-intro" {...enter(0)}>
-        <AppIcon className="hero-icon" />
+      <motion.div className="hero-intro" {...enter(0)}>
         <h1 id="hero-title">
           {L("비밀번호,", "Stop typing")}
           <br />
           {L("이제 안 쳐도 돼요.", "passwords.")}
-          <span className="sub">{L("로그인 칸을 누르면 Presto가 채워요.", "Tap the sign-in field and Presto fills it.")}</span>
         </h1>
+        <p className="sub">{L("로그인 칸을 누르면 Presto가 채워요. 비밀번호는 내 클라우드 폴더에 보관해요.", "Tap a sign-in field to fill it. Your passwords stay in your own cloud folder.")}</p>
         <div className="cta">
           <Link className="btn btn-dark btn-lg" href="#download">
             <DownIcon />
@@ -80,21 +71,10 @@ function HeroSection() {
           ))}
         </ul>
       </motion.div>
-      <motion.figure className="panel hero-stage" {...enter(1)}>
+      <motion.figure className="hero-stage" {...enter(1)}>
         <Shot name="app" className="window" alt={L("Presto Mac 앱: 항목 목록과 GitHub 로그인", "The Presto Mac app: the item list and a GitHub login")} />
-        <div className="dock" aria-hidden="true">
-          {dock.map(([cls, glyph]) => (
-            <span key={cls} className={`dock-app ${cls}`}>
-              {glyph ? <Icon name={glyph} className="dock-ico" /> : <Mark />}
-            </span>
-          ))}
-          <span className="dock-sep" />
-          <span className="dock-app d-trash">
-            <Icon name="trash" className="dock-ico" />
-          </span>
-        </div>
       </motion.figure>
-      <motion.figure className="panel hero-phone" {...enter(2)}>
+      <motion.figure className="hero-phone" {...enter(2)}>
         <div className="phone">
           <div className="phone-screen">
             <Shot name="phone" className="screen" alt={L("iPhone의 Presto: 항목 목록", "Presto on iPhone: the item list")} />
@@ -124,37 +104,22 @@ function HeroSection() {
 }
 
 const Hero = styled.section`
-  && { display: grid; grid-template-columns: minmax(400px, 0.3fr) minmax(0, 1fr) minmax(270px, 0.26fr); gap: var(--gap); height: min(calc(100vh - 2 * var(--gap)), 800px); min-height: 620px; margin-bottom: var(--gap); }
-  .panel { margin: 0; }
-  .hero-intro { display: flex; flex-direction: column; justify-content: flex-end; gap: 28px; padding: 40px; }
-  .hero-icon { width: 80px; height: 80px; }
-  h1 { font-family: var(--display); font-size: clamp(30px, 2.5vw, 42px); line-height: 1.1; letter-spacing: -0.035em; font-weight: 600; }
-  [data-lang="ko"] & h1 { line-height: 1.22; letter-spacing: -0.025em; }
-  h1 .sub { display: block; margin-top: 4px; color: var(--ink-3); font-weight: 500; }
-  .os { display: flex; gap: 20px; color: var(--ink-2); }
+  && {
+    position: relative; display: grid; grid-template-columns: 41% 59%; align-items: center;
+    margin: 64px auto 0; min-height: clamp(580px, 51vw, 720px); overflow: hidden;
+    background: color-mix(in srgb,var(--green) 8%,var(--page)); border-radius: var(--r);
+  }
+  figure { margin: 0; }
+  .hero-intro { padding: 64px 0 64px 10%; }
+  h1 { font: 650 clamp(42px, 4.1vw, 62px)/1.08 var(--display); letter-spacing: -.055em; }
+  [data-lang="ko"] & h1 { line-height: 1.16; }
+  .sub { margin: 24px 0 32px; font-size: clamp(17px,1.35vw,20px); color: var(--ink-2); max-width: 18em; text-wrap: pretty; }
+  .cta a:last-child { background: none; text-decoration: underline; text-underline-offset: 5px; }
+  .os { margin-top: 36px; display: flex; gap: 20px; color: var(--ink-2); }
   .os .logo { width: 19px; height: 19px; fill: currentColor; }
-
-  .hero-stage { position: relative; background: var(--stage); }
-  .window { position: absolute; left: 9%; top: 12%; width: 122%; }
-  .window img { width: 100%; border-radius: 12px; box-shadow: 0 0 0 0.5px var(--win-edge), 0 40px 80px -30px rgb(20 30 60 / 0.5), 0 12px 24px -12px rgb(20 30 60 / 0.3); }
-  .dock { position: absolute; left: 50%; bottom: 16px; z-index: 2; display: flex; align-items: center; gap: 7px; padding: 6px; border-radius: 19px; transform: translateX(-50%); background: rgb(255 255 255 / 0.32); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.55), 0 12px 30px -12px rgb(20 30 60 / 0.35); }
-  .dock-app { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22.5%; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 2px 5px rgb(0 0 0 / 0.12); }
-  .dock-ico { width: 24px; height: 24px; stroke-width: 1.7; }
-  .d-folder { background: linear-gradient(180deg, #6cc4ff, #2f8ef0); color: #fff; }
-  .d-globe { background: linear-gradient(180deg, #ffffff, #e9edf2); color: #2f7bf0; }
-  .d-presto { background: var(--tile); }
-  .d-presto .mark { width: 72%; height: 72%; }
-  .d-presto::after { content: ""; position: absolute; bottom: -5px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: rgb(0 0 0 / 0.55); }
-  .d-term { background: linear-gradient(180deg, #3a3c41, #1c1d20); color: #e9eaec; }
-  .d-gear { background: linear-gradient(180deg, #d9dbe0, #a9adb5); color: #44474d; }
-  .d-trash { background: rgb(255 255 255 / 0.35); color: #5b5f66; box-shadow: none; }
-  .dock-sep { width: 1px; height: 34px; margin: 0 2px; background: rgb(0 0 0 / 0.15); }
-  [data-scheme="dark"] & .dock { background: rgb(30 32 36 / 0.45); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 12px 30px -12px rgb(0 0 0 / 0.6); }
-  [data-scheme="dark"] & .d-presto::after { background: rgb(255 255 255 / 0.7); }
-  [data-scheme="dark"] & .dock-sep { background: rgb(255 255 255 / 0.15); }
-  [data-scheme="dark"] & .d-trash { background: rgb(255 255 255 / 0.08); color: #b5b8be; }
-
-  .hero-phone { display: grid; place-items: center; padding: 28px; background: var(--stage-2); }
+  .hero-stage { width: 83%; margin-left: 2%; transform: translateY(-5%); }
+  .window img { width: 100%; border-radius: 12px; box-shadow: 0 22px 44px -18px rgb(12 54 37 / .38); }
+  .hero-phone { position: absolute; right: 3%; bottom: 10%; width: 14.5%; }
   .phone { width: min(100%, 270px); padding: 9px; border-radius: 48px; background: #101112; box-shadow: inset 0 0 0 1.5px #3b3d41, inset 0 0 0 4px #1d1e20, 0 30px 60px -18px rgb(20 40 30 / 0.55); }
   .phone-screen { position: relative; border-radius: 39px; overflow: hidden; }
   .screen img { width: 100%; height: auto; }
@@ -166,26 +131,42 @@ const Hero = styled.section`
   [data-scheme="dark"] & .status { color: #fff; }
   [data-scheme="dark"] & .home-bar { background: #fff; }
 
-  @media (max-width: 1180px) {
-    && { grid-template-columns: minmax(320px, 0.42fr) minmax(0, 1fr); }
-    .hero-phone { display: none; }
+  @media (max-width: 1260px) {
+    .phone { padding: 6px; border-radius: 32px; }
+    .phone-screen { border-radius: 26px; }
+    .status { height: 28px; padding-inline: 14px; font-size: 10px; }
+    .island { width: 40%; height: 15px; left: 30%; margin: 0; }
+    .home-bar { width: 40%; margin-left: -20%; }
+    .sb svg { height: 6px; }
   }
-  @media (max-width: 960px) {
-    && { grid-template-columns: 1fr; height: auto; min-height: 0; }
-    .hero-intro { padding: 48px 28px 36px; }
-    .hero-stage { aspect-ratio: 1.3; }
-    .window { left: 7%; top: 10%; width: 120%; }
-    .hero-phone { display: grid; padding: 40px 28px; }
+  @media (min-width: 821px) and (max-width: 1040px) {
+    && { min-height: 480px; }
+    .hero-intro { padding-block: 40px; }
+    h1 { font-size: 4vw; }
+    .hero-phone { bottom: 14%; width: 16%; }
+  }
+  @media (max-width: 820px) {
+    && { grid-template-columns: 1fr; padding-bottom: 11%; }
+    .hero-intro { padding: 52px 7% 42px; }
+    .sub { margin: 18px 0 24px; max-width: 24em; }
+    .os { margin-top: 24px; }
+    .hero-stage { margin-left: 6%; width: 78%; transform: none; }
+    .hero-phone { right: 5%; bottom: 4%; width: 21%; }
   }
   @media (max-width: 640px) {
-    .hero-intro { padding: 40px 22px 32px; }
-    .hero-stage { aspect-ratio: 1.05; }
-    .window { left: -132%; top: 9%; width: 263%; }
-    .dock { gap: 5px; padding: 4px; border-radius: 13px; bottom: 10px; }
-    .dock-app { width: 30px; height: 30px; }
-    .dock-ico { width: 17px; height: 17px; }
-    .dock-sep { height: 24px; }
-    .phone { width: 230px; }
+    && { margin-top: 56px; padding-bottom: 20%; border-radius: 20px; }
+    .hero-intro { padding: 36px 6% 32px; }
+    h1 { font-size: clamp(30px,9.3vw,46px); }
+    .cta .btn { font-size: 15px; padding-inline: 16px; }
+    .hero-stage { width: 88%; }
+    .hero-phone { width: 28%; }
+    .phone { padding: 4px; border-radius: 20px; }
+    .phone-screen { border-radius: 16px; }
+    .status { height: 15px; font-size: 6px; padding: 0 8px; }
+    .sb { gap: 1px; }
+    .sb svg { height: 4px; }
+    .island { height: 9px; top: 3px; }
+    .home-bar { bottom: 3px; height: 2px; }
   }
 `;
 
@@ -621,17 +602,15 @@ function MoreSection() {
 
 const More = styled(motion.section)`
   && { margin-top: 24px; font-size: 16px; }
-  .feats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px 40px; margin-top: 56px; }
-  .feats li { display: grid; gap: 4px; align-content: start; }
-  .feats div { display: grid; gap: 4px; }
-  .feats strong { margin-top: 14px; font-weight: 600; font-size: 17px; }
-  .feats span { color: var(--ink-2); font-size: 15px; }
-  .feat-ico { width: 30px; height: 30px; stroke-width: 1.3; color: var(--ink); }
-  @media (max-width: 1180px) {
-    .feats { grid-template-columns: repeat(2, 1fr); }
-  }
+  .feats { margin-top: 42px; }
+  .feats li { display: flex; gap: 18px; align-items: center; border-top: 1px solid var(--line); padding: 20px 0; }
+  .feats div { display: grid; grid-template-columns: minmax(180px, 32%) 1fr; gap: 8px; flex: 1; }
+  .feats strong { font-weight: 600; font-size: 18px; }
+  .feats span { color: var(--ink-2); }
+  .feat-ico { width: 24px; height: 24px; stroke-width: 1.5; color: var(--ok); }
   @media (max-width: 640px) {
-    .feats { grid-template-columns: 1fr 1fr; gap: 36px 20px; }
+    .feats div { grid-template-columns: 1fr; }
+    .feats li { align-items: start; }
   }
 `;
 
@@ -801,7 +780,6 @@ function EndingSection() {
 
 const Ending = styled(motion.section)`
   && { position: relative; display: grid; justify-items: center; gap: 22px; padding: clamp(100px, 12vw, 180px) 24px; text-align: center; }
-  &&::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(900px, 100%); height: 420px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(56 239 125 / 0.16), transparent); z-index: -1; }
   .ending-mark { height: 72px; width: auto; color: var(--ink); }
   p { font-size: 20px; color: var(--ink-2); }
   .cta { justify-content: center; margin-top: 10px; }
