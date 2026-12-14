@@ -1488,7 +1488,7 @@ impl AppCore {
         for id in &ids {
             let Ok(item) = vault.get(id) else { continue };
             vault.delete(id, now)?;
-            gone.push((id.clone(), item.title));
+            gone.push((id.clone(), item.title.clone()));
         }
         Self::store(&home, &mut vault)?;
         for (id, title) in &gone {
