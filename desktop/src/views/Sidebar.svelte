@@ -98,6 +98,9 @@
       <button class="row" class:on={isItems && same(app.filter, { kind: 'favorites' })} onclick={() => pick({ kind: 'favorites' })}>
         <Icon name="star" /><span>{t('nav.favorites')}</span><em>{counts.fav || ''}</em>
       </button>
+      <button class="row" class:on={isItems && same(app.filter, { kind: 'deleted' })} onclick={() => pick({ kind: 'deleted' })}>
+        <Icon name="trash" /><span>{t('trash.title')}</span><em>{app.trash.length || ''}</em>
+      </button>
     </div>
 
     <div class="rows">

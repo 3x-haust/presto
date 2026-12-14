@@ -79,6 +79,7 @@ export interface Overview {
   hasPassword: boolean;
   createdAt: number;
   updatedAt: number;
+  trashedAt?: number | null;
 }
 
 export interface FieldView {

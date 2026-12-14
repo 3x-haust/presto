@@ -24,6 +24,8 @@ pub const VERIFY_CHOICES: [u32; 4] = [0, 14, 30, 90];
 pub const CLIPBOARD_SECONDS: u64 = 30;
 const SESSION_CACHE: Duration = Duration::from_secs(3);
 
+const TRASH_KEEP_MS: u64 = 30 * 24 * 60 * 60 * 1000;
+
 #[derive(Debug)]
 pub struct Coded(pub &'static str, pub String);
 
@@ -1113,11 +1115,15 @@ impl AppCore {
             "hasPassword": item.password_field().is_some_and(|k| !item.fields[k].is_empty()),
             "createdAt": item.created_at,
             "updatedAt": item.updated_at,
+            "trashedAt": item.trashed_at,
         })
     }
 
     pub fn items_list(&self) -> Result<Value> {
-        let (home, vault) = self.open()?;
+        let (home, mut vault) = self.open()?;
+        if vault.purge_trash(now_ms(), TRASH_KEEP_MS)? > 0 {
+            Self::store(&home, &mut vault)?;
+        }
         let default = Prefs::load(&home).agent_default;
         let mut items = Vec::new();
         let mut unreadable = 0;
@@ -1127,7 +1133,12 @@ impl AppCore {
                 Err(_) => unreadable += 1,
             }
         }
-        Ok(json!({ "items": items, "unreadable": unreadable }))
+        let trash: Vec<Value> = vault
+            .trashed()
+            .into_iter()
+            .map(|(id, item)| self.overview(&id, &item, default))
+            .collect();
+        Ok(json!({ "items": items, "unreadable": unreadable, "trash": trash }))
     }
 
     pub fn item_open(&self, id: String) -> Result<Value> {
@@ -1448,7 +1459,7 @@ impl AppCore {
     pub fn item_delete(&self, id: String) -> Result<Value> {
         let (home, mut vault) = self.open()?;
         let title = vault.get(&id)?.title.clone();
-        vault.delete(&id, now_ms())?;
+        vault.trash(&id, now_ms())?;
         Self::store(&home, &mut vault)?;
         let _ = activity::note(&home, "you", &id, &title, "delete", None);
         self.emit("changed", json!({ "from": "app" }));
@@ -1487,7 +1498,7 @@ impl AppCore {
         let mut gone = Vec::new();
         for id in &ids {
             let Ok(item) = vault.get(id) else { continue };
-            vault.delete(id, now)?;
+            vault.trash(id, now)?;
             gone.push((id.clone(), item.title.clone()));
         }
         Self::store(&home, &mut vault)?;
@@ -1496,6 +1507,34 @@ impl AppCore {
         }
         self.emit("changed", json!({ "from": "app" }));
         Ok(json!({ "deleted": gone.len() }))
+    }
+
+    pub fn items_restore(&self, ids: Vec<String>) -> Result<Value> {
+        let (home, mut vault) = self.open()?;
+        let now = now_ms();
+        for id in &ids {
+            if vault.get(id).is_ok() {
+                vault.restore(id, now)?;
+            }
+        }
+        Self::store(&home, &mut vault)?;
+        self.emit("changed", json!({ "from": "app" }));
+        Ok(json!({}))
+    }
+
+    pub fn items_purge(&self, ids: Vec<String>) -> Result<Value> {
+        let (home, mut vault) = self.open()?;
+        let now = now_ms();
+        let mut n = 0;
+        for id in &ids {
+            if vault.get(id).is_ok_and(|i| i.trashed_at.is_some()) {
+                vault.delete(id, now)?;
+                n += 1;
+            }
+        }
+        Self::store(&home, &mut vault)?;
+        self.emit("changed", json!({ "from": "app" }));
+        Ok(json!({ "deleted": n }))
     }
 
     pub fn items_favorite(&self, ids: Vec<String>, on: bool) -> Result<Value> {

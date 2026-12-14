@@ -1,4 +1,5 @@
-import { app, remember } from './state.svelte';
+import { app, refreshItems, remember } from './state.svelte';
+import { api } from './api';
 import { mockEmit } from './mock';
 import { lang, t } from './i18n';
 
@@ -31,11 +32,14 @@ export async function play(scene: string) {
       app.selected = first;
       app.picked = app.items.slice(0, 4).map((i) => i.id);
       break;
-    case 'picked-delete':
-      app.selected = app.items[0]?.id ?? null;
-      app.picked = app.items.slice(0, 4).map((i) => i.id);
-      app.askDelete = [...app.picked];
+    case 'trash': {
+      const ids = app.items.slice(0, 3).map((i) => i.id);
+      await api.itemsDelete(ids);
+      await refreshItems();
+      app.filter = { kind: 'deleted' };
+      app.selected = ids[0];
       break;
+    }
     case 'reveal':
       app.selected = first;
       await wait(150);

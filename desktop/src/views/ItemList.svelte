@@ -5,7 +5,7 @@
   import Menu, { type MenuEntry } from '../components/Menu.svelte';
   import { KINDS } from '../lib/kinds';
   import { t, typeName } from '../lib/i18n';
-  import { app, copyField, groupedItems, refreshItems, toastError, visibleItems } from '../lib/state.svelte';
+  import { app, copyField, groupedItems, refreshItems, restoreItems, toastError, trashItems, visibleItems } from '../lib/state.svelte';
   import { api } from '../lib/api';
   import { popup } from '../lib/context';
   import type { Overview } from '../lib/types';
@@ -89,15 +89,28 @@
     }
   }
 
+  const deleted = $derived(app.filter.kind === 'deleted');
+
   function context(e: MouseEvent, item: Overview) {
     e.preventDefault();
-    if (app.picked.length > 1 && app.picked.includes(item.id)) {
+    const many = app.picked.length > 1 && app.picked.includes(item.id);
+    if (deleted) {
+      if (!many && (app.selected !== item.id || app.picked.length)) select(item.id);
+      const ids = many ? [...app.picked] : [item.id];
+      popup([
+        { label: t('trash.restore'), onselect: () => restoreItems(ids) },
+        'sep',
+        { label: t('trash.purge'), onselect: () => (app.askDelete = ids) },
+      ]);
+      return;
+    }
+    if (many) {
       const ids = [...app.picked];
       const allFav = app.items.filter((i) => ids.includes(i.id)).every((i) => i.favorite);
       popup([
         { label: allFav ? t('pick.unfavorite') : t('pick.favorite'), onselect: () => favorite(ids, !allFav) },
         'sep',
-        { label: `${t('common.delete')}…`, onselect: () => (app.askDelete = ids) },
+        { label: t('common.delete'), onselect: () => trashItems(ids) },
       ]);
       return;
     }
@@ -112,7 +125,7 @@
       { label: item.favorite ? t('detail.unfavorite') : t('detail.favorite'), onselect: () => favorite([item.id], !item.favorite) },
       { label: t('common.edit'), onselect: () => ((app.selected = item.id), (app.editing = { id: item.id, type: item.type })) },
       'sep',
-      { label: `${t('common.delete')}…`, onselect: () => (app.askDelete = [item.id]) },
+      { label: t('common.delete'), onselect: () => trashItems([item.id]) },
     ]);
   }
 </script>
@@ -129,7 +142,12 @@
   </div>
 
   <div class="rows" role="listbox" aria-label={t('nav.all')}>
-    {#if app.items.length === 0}
+    {#if deleted}
+      {#if app.trash.length}<p class="note">{t('trash.note')}</p>{/if}
+    {/if}
+    {#if deleted && !app.trash.length}
+      <Empty title={t('trash.empty')} />
+    {:else if app.items.length === 0 && !deleted}
       <Empty title={t('list.empty')}>
         {#if mode === 'compact'}<button class="btn" onclick={() => (app.sheet = { name: 'import' })}>{t('set.import')}</button>{/if}
         <button class="btn" onclick={() => (app.sheet = { name: 'new-item' })}>{t('nav.newItem')}</button>
@@ -280,6 +298,13 @@
   }
   .subtitle {
     font-size: var(--text-sm);
+    color: var(--fg-2);
+  }
+  .note {
+    margin: 0;
+    padding: var(--sp-1) var(--sp-2) var(--sp-2);
+    font-size: var(--text-sm);
+    line-height: 1.45;
     color: var(--fg-2);
   }
   .unreadable {
