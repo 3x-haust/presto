@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import AppIcon from './AppIcon.svelte';
   import Icon from './Icon.svelte';
-  import { api, pickFile, type Browser, type Candidate } from '../lib/api';
+  import { api, inTauri, on, pickFile, type Browser, type Candidate } from '../lib/api';
   import { t } from '../lib/i18n';
   import { refreshAll, toastError } from '../lib/state.svelte';
   import { ago } from '../lib/util';
@@ -25,12 +25,6 @@
       for (const c of fresh) onfound?.(c);
       const keep = (found ?? []).filter((c) => done[c.path] !== undefined && !list.some((x) => x.path === c.path));
       found = [...list, ...keep];
-      const first = fresh[0];
-      if (first && guiding) {
-        guiding = false;
-        const n = await take(first);
-        guideFound('export', n === null ? t('guide.doneFile', { name: first.name }) : n ? t('guide.doneImport', { n }) : t('guide.doneSame'));
-      } else if (first) guideFound('export', t('guide.doneFile', { name: first.name }));
     } catch {
       found ??= [];
     }
@@ -46,8 +40,23 @@
       })
       .catch(() => {});
     const timer = setInterval(scan, 2500);
-    return () => clearInterval(timer);
+    let off: (() => void) | undefined;
+    if (inTauri) on('export-saved', saved).then((f) => (off = f));
+    return () => {
+      clearInterval(timer);
+      off?.();
+    };
   });
+
+  async function saved(p: { path: string; name: string }) {
+    if (!guiding) return;
+    guiding = false;
+    seen.add(p.path);
+    const c: Candidate = { path: p.path, name: p.name, source: '', count: 0, modified: Date.now() };
+    found = [c, ...(found ?? []).filter((x) => x.path !== p.path)];
+    const n = await take(c);
+    guideFound('export', n === null ? t('guide.doneFile', { name: p.name }) : n ? t('guide.doneImport', { n }) : t('guide.doneSame'));
+  }
 
   async function take(c: Candidate): Promise<number | null> {
     done[c.path] = 'busy';

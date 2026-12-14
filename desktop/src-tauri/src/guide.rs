@@ -254,6 +254,9 @@ pub fn open(app: &AppHandle, guide: Value) {
         let _ = app.emit_to("pointer", "pointer-start", &guide);
         let _ = w.show();
     }
+    if mode == "export" {
+        crate::saved::watch(app);
+    }
     let app = app.clone();
     std::thread::spawn(move || walk(app, run, bundle, spots(&mode, &id, &kind)));
 }
@@ -346,6 +349,7 @@ pub fn finish(app: &AppHandle, mode: &str, text: &str) {
     let mut active = state.mode.lock().unwrap();
     if active.as_deref() == Some(mode) {
         *active = None;
+        crate::saved::stop();
         state.run.fetch_add(1, Ordering::Relaxed);
         if let Some(w) = app.get_webview_window("pointer") {
             let _ = w.set_ignore_cursor_events(false);
@@ -357,6 +361,7 @@ pub fn finish(app: &AppHandle, mode: &str, text: &str) {
 pub fn close(app: &AppHandle, back: bool) {
     let state = app.state::<Pointer>();
     *state.mode.lock().unwrap() = None;
+    crate::saved::stop();
     state.run.fetch_add(1, Ordering::Relaxed);
     if let Some(w) = app.get_webview_window("pointer") {
         let _ = w.hide();

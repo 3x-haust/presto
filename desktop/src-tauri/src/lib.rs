@@ -12,6 +12,8 @@ mod host;
 #[cfg(all(unix, desktop))]
 mod remote;
 #[cfg(target_os = "macos")]
+mod saved;
+#[cfg(target_os = "macos")]
 mod system;
 
 use std::sync::{Arc, Mutex};
