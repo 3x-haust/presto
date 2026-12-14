@@ -752,6 +752,8 @@ pub fn run() {
             commands::item_delete,
             commands::item_passkey_delete,
             commands::item_favorite,
+            commands::items_delete,
+            commands::items_favorite,
             commands::item_set_access,
             commands::activity,
             commands::generate,

@@ -15,6 +15,7 @@
   import Logo from './components/Logo.svelte';
   import WindowBar from './components/WindowBar.svelte';
   import { ownFrame } from './lib/platform';
+  import { allowNativeMenu } from './lib/context';
 
   const view = new URLSearchParams(location.search).get('view');
   let setupActive = $state(false);
@@ -48,6 +49,8 @@
     if (app.status && !app.status.exists) setupActive = true;
   });
 </script>
+
+<svelte:window oncontextmenu={(e) => !allowNativeMenu(e.target) && e.preventDefault()} />
 
 {#if view === 'buddy'}
   <Buddy />
