@@ -346,7 +346,7 @@
     overflow: hidden;
     padding-top: var(--h-osbar);
     background:
-      radial-gradient(28% 34% at 4% 104%, var(--glow-c), transparent 72%),
+      radial-gradient(30% 36% at 4% 104%, var(--glow-green), transparent 72%),
       radial-gradient(24% 26% at 20% 106%, var(--glow-a), transparent 72%),
       var(--bg-window);
   }

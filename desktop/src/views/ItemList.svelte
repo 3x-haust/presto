@@ -2,6 +2,7 @@
   import Icon from '../components/Icon.svelte';
   import ItemIcon from '../components/ItemIcon.svelte';
   import Empty from '../components/Empty.svelte';
+  import Bunny from '../components/Bunny.svelte';
   import Menu, { type MenuEntry } from '../components/Menu.svelte';
   import { KINDS } from '../lib/kinds';
   import { t, typeName } from '../lib/i18n';
@@ -91,6 +92,11 @@
 
   const deleted = $derived(app.filter.kind === 'deleted');
 
+  function isOn(id: string | undefined) {
+    if (!id) return false;
+    return app.picked.length ? app.picked.includes(id) : app.selected === id;
+  }
+
   function context(e: MouseEvent, item: Overview) {
     e.preventDefault();
     const many = app.picked.length > 1 && app.picked.includes(item.id);
@@ -146,7 +152,7 @@
       {#if app.trash.length}<p class="note">{t('trash.note')}</p>{/if}
     {/if}
     {#if deleted && !app.trash.length}
-      <Empty title={t('trash.empty')} />
+      <div class="trash-empty"><Bunny size={44} still /><p>{t('trash.empty')}</p></div>
     {:else if app.items.length === 0 && !deleted}
       <Empty title={t('list.empty')}>
         {#if mode === 'compact'}<button class="btn" onclick={() => (app.sheet = { name: 'import' })}>{t('set.import')}</button>{/if}
@@ -161,10 +167,12 @@
     {:else}
       {#each groups as g (g.key)}
         {#if g.title}<h3 class="group">{g.title}</h3>{/if}
-        {#each g.items as item (item.id)}
+        {#each g.items as item, i (item.id)}
           <button
             class="row"
-            class:on={app.picked.length ? app.picked.includes(item.id) : app.selected === item.id}
+            class:on={isOn(item.id)}
+            class:join-up={isOn(item.id) && isOn(g.items[i - 1]?.id)}
+            class:join-down={isOn(item.id) && isOn(g.items[i + 1]?.id)}
             data-item={item.id}
             role="option"
             aria-selected={app.picked.length ? app.picked.includes(item.id) : app.selected === item.id}
@@ -277,6 +285,14 @@
   .row.on {
     background: var(--row-selected);
   }
+  .row.join-up {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .row.join-down {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
   .text {
     flex: 1;
     min-width: 0;
@@ -299,6 +315,23 @@
   .subtitle {
     font-size: var(--text-sm);
     color: var(--fg-2);
+  }
+  .trash-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-10) var(--sp-5);
+    color: var(--fg-2);
+    font-size: var(--text-md);
+    font-weight: var(--w-medium);
+  }
+  .trash-empty p {
+    margin: 0;
+  }
+  .trash-empty :global(.bunny) {
+    filter: grayscale(0.6);
+    opacity: 0.6;
   }
   .note {
     margin: 0;

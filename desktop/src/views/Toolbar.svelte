@@ -126,8 +126,8 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 0 6px 0 10px;
-    border-radius: var(--r-lg);
+    padding: 0 8px 0 12px;
+    border-radius: var(--r-full);
     background: var(--bg-sunken);
     color: var(--fg-2);
     cursor: text;

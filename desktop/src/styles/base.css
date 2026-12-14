@@ -98,7 +98,7 @@ p {
   height: var(--size-control);
   padding: 0 var(--sp-3);
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r-full);
   background: var(--bg-elev);
   color: var(--fg);
   font-size: 13.5px;
@@ -131,7 +131,7 @@ p {
 .btn.lg {
   height: var(--size-control-lg);
   padding: 0 var(--sp-5);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-full);
   font-size: var(--text-md);
 }
 

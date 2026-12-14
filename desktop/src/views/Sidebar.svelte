@@ -286,7 +286,7 @@
     font-weight: var(--w-medium);
   }
   .row.on > :global(svg) {
-    color: var(--fg);
+    color: var(--brand-ink);
   }
   .row span {
     flex: 1;
