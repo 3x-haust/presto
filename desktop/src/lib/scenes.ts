@@ -32,6 +32,7 @@ export async function play(scene: string) {
       app.picked = app.items.slice(0, 4).map((i) => i.id);
       break;
     case 'picked-delete':
+      app.selected = app.items[0]?.id ?? null;
       app.picked = app.items.slice(0, 4).map((i) => i.id);
       app.askDelete = [...app.picked];
       break;
