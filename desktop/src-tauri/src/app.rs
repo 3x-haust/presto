@@ -1563,29 +1563,31 @@ impl AppCore {
         const MAX_SIZE: u64 = 20 * 1024 * 1024;
         const MAX_FOUND: usize = 8;
         let (_, vault) = self.open()?;
-        let Some(dir) = dirs::download_dir() else {
-            return Ok(json!([]));
-        };
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            return Ok(json!([]));
-        };
         let cutoff = std::time::SystemTime::now()
             .checked_sub(MAX_AGE)
             .unwrap_or(std::time::UNIX_EPOCH);
-        let mut files: Vec<(PathBuf, std::time::SystemTime)> = entries
-            .filter_map(|e| e.ok())
-            .filter_map(|e| {
-                let path = e.path();
-                let ext = path.extension()?.to_str()?.to_ascii_lowercase();
-                if ext != "csv" && ext != "json" {
-                    return None;
-                }
-                let meta = std::fs::metadata(&path).ok()?;
-                let modified = meta.modified().ok()?;
-                (meta.is_file() && meta.len() < MAX_SIZE && modified >= cutoff)
-                    .then_some((path, modified))
-            })
-            .collect();
+        let mut files: Vec<(PathBuf, std::time::SystemTime)> = [
+            dirs::download_dir(),
+            dirs::desktop_dir(),
+            dirs::document_dir(),
+        ]
+        .into_iter()
+        .flatten()
+        .filter_map(|dir| std::fs::read_dir(dir).ok())
+        .flatten()
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            let path = e.path();
+            let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+            if ext != "csv" && ext != "json" {
+                return None;
+            }
+            let meta = std::fs::metadata(&path).ok()?;
+            let modified = meta.modified().ok()?;
+            (meta.is_file() && meta.len() < MAX_SIZE && modified >= cutoff)
+                .then_some((path, modified))
+        })
+        .collect();
         files.sort_by_key(|a| std::cmp::Reverse(a.1));
         let existing: Vec<Item> = vault
             .items()
